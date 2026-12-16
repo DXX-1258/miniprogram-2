@@ -4,7 +4,7 @@
   <text class="total-duration">{{ready ? totalDuration : '--'}} 江湖币</text>
   <text class="duration-tip">江湖币可通过完成任务获得</text>
   <view class="duration-tip" wx:if="{{ready && (a.taskHold || a.outHold)}}">可用 {{show}} · 任务冻结 {{task}} · 提现冻结 {{out}}</view>
-  <view class="duration-tip" wx:if="{{local}}">离线测试 · 不会真实收付款</view>
+  <view class="duration-tip" wx:if="{{mock}}">模拟支付 · 不会真实收付款</view>
 </view>
 <button class="detail-btn" wx:if="{{!ready}}" bindtap="getUserBalance">刷新余额</button>
 <view class="pay-form" wx:else>
@@ -28,13 +28,13 @@
         <input class="amount" type="digit" maxlength="9" placeholder="输入金额" value="{{amount}}" bindinput="input" disabled="{{busy}}" />
         <button wx:if="{{mode==='withdraw'}}" class="link" bindtap="withdrawAll">全部提现</button>
       </view>
-      <button class="primary" disabled="{{busy}}" loading="{{busy}}" bindtap="submit">{{local?'模拟':''}}{{mode==='recharge'?'微信支付':'申请提现'}}</button>
+      <button class="primary" disabled="{{busy}}" loading="{{busy}}" bindtap="submit">{{mock?'模拟':''}}{{mode==='recharge'?'微信支付':'申请提现'}}</button>
     </view>
-    <!-- 重新进入页面仍可继续处理原订单，避免重复申请。模拟按钮只会在离线模式出现。 -->
+    <!-- 重新进入页面仍可继续处理原订单，避免重复申请。模拟按钮只在模拟支付模式出现。 -->
     <view class="panel" wx:for="{{pending}}" wx:key="id">
       <view class="heading">{{item.label}}处理中 · ¥{{item.value}}</view>
       <view class="desc">{{item.id}}</view>
-      <view wx:if="{{local}}" class="line actions">
+      <view wx:if="{{mock}}" class="line actions">
         <button class="yes" data-op="ok" data-id="{{item.id}}" bindtap="process" disabled="{{busy}}">模拟成功</button>
         <button class="no" data-op="fail" data-id="{{item.id}}" bindtap="process" disabled="{{busy}}">模拟失败</button>
       </view>

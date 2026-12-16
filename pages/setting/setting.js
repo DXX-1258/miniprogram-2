@@ -29,6 +29,7 @@ Page({
       roleIndex: currentRole === 'publisher' ? 0 : 1
     });
     this.getUserInfo();
+    this.cachedGenderIndex = this.data.genderIndex;
     this.direct = options.showEdit === '1';
     if (this.direct) this.showEditModal();
     return this.loadGender();
@@ -48,7 +49,8 @@ Page({
         'userInfo.gender': gender
       });
     } catch (e) {
-      api.error(e);
+      // 读取性别失败时，原来的姓名、头像等本机资料仍然可以编辑。
+      api.toast('性别读取失败，请重新打开设置');
     } finally {
       this.setData({ loadingGender: false });
     }
@@ -161,13 +163,15 @@ Page({
     const gender = this.data.genderIndex ? userInfo.gender : '';
     this.setData({ saving: true });
     try {
-      if (this.savedGender === undefined) return api.toast('请重新打开资料页后再保存');
-      if (gender !== this.savedGender) {
+      if (this.savedGender === undefined && this.cachedGenderIndex !== this.data.genderIndex) {
+        return api.toast('请重新打开资料页后再保存性别');
+      }
+      if (this.savedGender !== undefined && gender !== this.savedGender) {
         await api.call('saveProfile', { gender, clear: !gender });
       }
       if (openid !== app.globalData.openid) return;
       const info = { ...wx.getStorageSync('userInfo'), ...userInfo, openid, gender };
-      this.savedGender = gender;
+      if (this.savedGender !== undefined) this.savedGender = gender;
       wx.setStorageSync('userInfo', info);
       app.globalData.userInfo = info;
       wx.showToast({ title: "保存成功" });

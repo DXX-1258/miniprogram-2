@@ -34,14 +34,12 @@ Page({
     this.loading = true;
     try {
       const categories = next ? [this.data.currentTab] : ['fast', 'art', 'business'];
-      const [results, original] = await Promise.all([
+      const [results, original] = await tasks.combine(
         Promise.all(categories.map(category =>
           tasks.list('market', { category }, next ? this.data.taskList.filter(t => !t.legacy) : []))),
-        next ? this.data.taskList.filter(t => t.legacy) : this.loadOriginalTasks().catch(() => {
-          api.toast('原任务加载失败，请刷新');
-          return [];
-        })
-      ]);
+        next ? this.data.taskList.filter(t => t.legacy) : this.loadOriginalTasks(),
+        categories.map(category => ({ items: this.data.allTaskData.filter(t => !t.legacy && t.taskClass === category), more: this.more && this.more[category] }))
+      );
       if (tag !== this.tag) return;
       const all = next ? this.data.allTaskData.filter(t => t.taskClass !== categories[0]) : [];
       this.more = this.more || {};

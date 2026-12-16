@@ -3,8 +3,11 @@ const crypto = require('crypto')
 function orderKey(prefix, uid, nonce) {
   return prefix + crypto.createHash('sha256').update(JSON.stringify([prefix,uid,nonce])).digest('hex').slice(0,30)
 }
-function cloudStore(db) {
+// 只有后端能指定模式。模拟任务与对应账本独立存放，原 users 个人资料两边共用。
+function cloudStore(db, mode = 'live') {
+  const tableName = name => mode === 'mock' ? name.replace(/^jh_/, 'jh_mock_') : name
   return {
+    tableName,
     async profileKey(uid) {
       const r = await db.collection('users').where({ _openid: uid }).limit(1).get()
       return r.data[0] && r.data[0]._id
@@ -22,7 +25,7 @@ function cloudStore(db) {
           async get(table,id) {
             const p = writes.get(table+'/'+id)
             if (p) return p.data
-            const r = await raw.collection(table).doc(id).get()
+            const r = await raw.collection(tableName(table)).doc(id).get()
             return r.data || null
           },
           async put(table,id,data) {
@@ -32,7 +35,7 @@ function cloudStore(db) {
           }
         })
         for (const {table,id,data} of writes.values()) {
-          const ref = raw.collection(table).doc(id)
+          const ref = raw.collection(tableName(table)).doc(id)
           // 个人资料这里只改性别，保留用户已有的姓名、头像和其他字段。
           if (table === 'users') await ref.update({ data: { gender: data.gender } })
           else await ref.set({data})
@@ -45,7 +48,7 @@ function cloudStore(db) {
       const {person, future, ...q} = filter
       if (person) q.participants = db.command.all([person])
       if (future) q.at = db.command.gt(future)
-      const r = await db.collection(table).where(q).orderBy(sort,sort==='at'?'asc':'desc')
+      const r = await db.collection(tableName(table)).where(q).orderBy(sort,sort==='at'?'asc':'desc')
         .orderBy('id','desc').skip(skip).limit(20).get()
       return r.data
     }

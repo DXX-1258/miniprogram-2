@@ -1,10 +1,15 @@
 const cloud=require('wx-server-sdk')
 cloud.init({env:cloud.DYNAMIC_CURRENT_ENV})
-const {engine,ORDER,validId,check}=require('./core')
+const {engine,ORDER,validId,check,summary}=require('./core')
 const {orderKey,cloudStore}=require('./store')
 const {payments}=require('./service')
 const {credentials,provider,notification}=require('./wechat')
-const db=cloud.database({throwOnNotFound:false}), store=cloudStore(db)
+const { fundLegacy, linkedTasks } = require('./legacy')
+const db = cloud.database({ throwOnNotFound: false })
+// 云端决定资金通道。默认仅模拟，不读取正式商户凭据，不处理正式回调或查单。
+const mode = process.env.JH_PAYMENT_MODE || 'mock'
+const expectedApp = process.env.JH_APPID || (mode === 'mock' ? 'wx2f5b4e375fd95c17' : '')
+const store = cloudStore(db, mode)
 // 小程序通过 wx.cloud.callFunction 调用 jhWallet，data.op 决定业务分支。仅允许下面列出的操作。
 const business=['getProfile','saveProfile','wallet','list','orders','ledger','publish','take','proof','reject','giveUp','cancel','settle','settleOne']
 const payment=['recharge','withdraw','query','resume','close']
@@ -33,23 +38,85 @@ async function reconcile(){
     catch(e){console.error('Reconcile pending',o.id)}
   }
 }
-exports.main=async event=>{
-  // 云端从微信调用上下文识别操作者。请求参数里的用户编号不能代替登录身份。
-  const {OPENID:uid,APPID:app}=cloud.getWXContext()
-  if(event.headers && event.body)return callback(event)
-  try{
-    if(!uid && event.Type==='Timer' && event.TriggerName==='jhReconcile')return await reconcile()
-    check(uid && app && process.env.JH_APPID===app,'请先配置小程序身份并登录')
-    const {op,params={}}=event
-    // 资料、任务和内部账本交给 core.js，涉及外部支付的操作交给 service.js。
-    if(business.includes(op)){
-      return {success:true,data:await engine(store,uid,orderKey).act(op,params)}
+// 云文件可能只允许上传者读取。只对发布者自己待验收的任务签发临时预览链接。
+// 数据库存原始文件编号，刷新时再取链接。不会开放任意文件编号的查询接口。
+async function attachPreviews(tasks) {
+  const proofs = []
+  const ids = new Set()
+  for (const task of tasks) {
+    if (!task.mine) continue
+    for (const member of task.members) {
+      if (!member.proof || !Array.isArray(member.proof.images)) continue
+      proofs.push(member.proof)
+      for (const file of member.proof.images) {
+        if (store.allowImage(file, member.uid)) ids.add(file)
+      }
     }
-    check(payment.includes(op),'操作不存在')
-    const data=await payments(store,uid,provider(credentials())).run(op,params)
-    return {success:true,data}
-  }catch(e){
-    if(!e.business)console.error('Wallet service error',e.channelCode||e.errCode||'CHECK_LOGS')
-    return {success:false,message:e.business?e.message:'结果待核实，请刷新查看原单，勿重复操作'}
+  }
+  if (!ids.size) return
+  const files = Array.from(ids)
+  const urls = new Map()
+  try {
+    for (let start = 0; start < files.length; start += 50) {
+      const { fileList } = await cloud.getTempFileURL({ fileList: files.slice(start, start + 50) })
+      for (const file of fileList) {
+        if (file.tempFileURL) urls.set(file.fileID, file.tempFileURL)
+      }
+    }
+  } catch (e) {
+    // 获取临时链接失败时仍保留凭证中的原始云文件编号和文字。
+    console.warn('凭证预览链接暂不可用')
+  }
+  for (const proof of proofs) proof.images = proof.images.map(id => urls.get(id) || id)
+}
+
+// 模拟支付也使用微信登录身份和云数据库。只处理本人在模拟账本创建的订单。
+async function mockPayment(wallet, op, params) {
+  if (op === 'recharge' || op === 'withdraw') {
+    return summary((await wallet.begin(op, params)).order)
+  }
+  if (op === 'query') return summary(await wallet.myOrder(params.id))
+  check(op === 'simulate' && typeof params.success === 'boolean', '模拟支付参数错误')
+  return wallet.finish(params.id, params.success ? 'SUCCESS' : 'FAILED', 'mock')
+}
+
+exports.main = async (event = {}) => {
+  const { OPENID: uid, APPID: app } = cloud.getWXContext()
+  if (event.headers && event.body) {
+    return mode === 'live' ? callback(event) : { statusCode: 403, body: '' }
+  }
+  if (!uid && event.Type === 'Timer' && event.TriggerName === 'jhReconcile') {
+    if (mode === 'live') return reconcile()
+    return
+  }
+  try {
+    check(mode === 'live' || mode === 'mock', '云端支付模式配置错误')
+    check(uid && app && app === expectedApp, '请检查云函数 AppID 并重新登录')
+    // sessionUid 仅用于检查缓存是否过期，实际操作人的身份只取微信上下文。
+    check(event.sessionUid === uid, '登录账号已变化，请重新登录')
+    check(event.paymentMode === mode, '小程序和云函数支付模式不一致，操作已停止')
+    const { op, params = {} } = event
+    const wallet = engine(store, uid, orderKey)
+    let data
+    if (business.includes(op)) {
+      data = await wallet.act(op, params)
+      if (op === 'list' && params.scope === 'mine' && !params.history) await attachPreviews(data)
+    } else if (op === 'linkedTasks') {
+      data = await linkedTasks(db, store, params.ids)
+    } else if (op === 'fundLegacy') {
+      check(mode === 'mock', '旧任务目前只支持模拟补冻，请先核对真实资金来源')
+      data = await fundLegacy(db, wallet, uid, params)
+    } else if (mode === 'mock') {
+      data = await mockPayment(wallet, op, params)
+    } else {
+      check(payment.includes(op), '操作不存在')
+      data = await payments(store, uid, provider(credentials())).run(op, params)
+    }
+    return { success: true, paymentMode: mode, data }
+  } catch (e) {
+    if (!e.business) console.error('Wallet service error', e.channelCode || e.errCode || 'CHECK_LOGS')
+    const missing = /collection.*(not exist|not found)|集合不存在|-502005/i.test(e.message || '')
+    return { success: false, message: e.business ? e.message :
+      missing ? '请检查云数据库集合与读写权限' : '操作结果待核实，请刷新后查看原记录' }
   }
 }

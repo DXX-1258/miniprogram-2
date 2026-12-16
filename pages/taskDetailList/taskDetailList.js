@@ -104,13 +104,11 @@ Page({
     this.loading = true
     try {
       // 一人一份凭证，避免用同一 taskId 把别人的凭证当成自己的。
-      const [result, original] = await Promise.all([
+      const [result, original] = await tasks.combine(
         tasks.list('joined', {}, next ? this.data.taskList.filter(t => !t.legacy) : []),
-        next ? this.data.taskList.filter(t => t.legacy) : this.loadOriginalTasks(openid).catch(() => {
-          api.toast('原任务加载失败，请刷新')
-          return []
-        })
-      ])
+        next ? this.data.taskList.filter(t => t.legacy) : this.loadOriginalTasks(openid),
+        { items: this.data.taskList.filter(t => !t.legacy), more: this.more }
+      )
       this.more = result.more
       this.setData({ taskList: result.items.concat(original) })
     } catch (err) {
@@ -213,7 +211,6 @@ Page({
     try {
       // 上传单张图片到云存储
       const uploadImg = async (filePath) => {
-        if (api.local) return filePath
         const res = await wx.cloud.uploadFile({
           cloudPath: 'jhProof/' + app.globalData.openid + '/' + api.nonce() + '.jpg',
           filePath: filePath

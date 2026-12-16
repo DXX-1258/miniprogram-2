@@ -13,7 +13,7 @@ function display(task) {
       ? viewerGender + '生名额已满' : '本任务未招募' + viewerGender + '生'
   }
   return {
-    ...task, _id: task.id, _openid: task.owner, taskClass: task.category,
+    ...task, mock: api.mock, _id: task.id, _openid: task.owner, taskClass: task.category,
     taskDesc: task.desc, taskAddr: task.addr, taskRemark: task.remark,
     taskTime: task.date + ' ' + task.time, takeTime: me ? api.date(me.joinedAt) : '',
     taskBoyNum: boys, taskGirlNum: girls, taskMoney: api.money(unitFen),
@@ -42,4 +42,24 @@ function submit(op, task, extra = {}) {
   })
 }
 
-module.exports = { list, submit }
+// 已补冻的旧任务由新账本展示，完成或取消也不会再回到旧列表。
+// 旧集合和新集合相互独立，任一边暂时不可用时保留另一边的记录。
+async function combine(paid, original, fallback) {
+  const [result, rows] = await Promise.all([
+    paid.catch(e => { api.error(e); return fallback }),
+    Promise.resolve(original).catch(() => { api.toast('原任务加载失败，请刷新'); return [] })
+  ])
+  if (!rows.length) return [result, rows]
+  if (result === fallback) return [result, rows.map(row => ({ ...row, linkUnknown: true }))]
+  try {
+    const ids = Array.from(new Set(rows.map(row => row._id)))
+    const linked = await api.call('linkedTasks', { ids })
+    return [result, rows.filter(row => !linked.includes(row._id))]
+  } catch (err) {
+    api.error(err)
+    // 未能确认关联关系时避免重复操作原任务。
+    return [result, rows.map(row => ({ ...row, linkUnknown: true }))]
+  }
+}
+
+module.exports = { list, submit, combine }

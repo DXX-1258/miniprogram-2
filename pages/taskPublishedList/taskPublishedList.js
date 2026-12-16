@@ -4,7 +4,7 @@ const tasks = require('../../services/tasks')
 const api = require('../../services/api')
 Page({
   data: {
-    taskList: [], busy: false, reject: null, reason: ''
+    taskList: [], mock: api.mock, busy: false, reject: null, reason: ''
   },
   onShow() {
     this.loadMyPublishTask()
@@ -85,13 +85,11 @@ Page({
     this.loading = true
     try {
       // 已发布的付费任务同时返回所有领取人及各自的凭证、结算状态。
-      const [result, original] = await Promise.all([
+      const [result, original] = await tasks.combine(
         tasks.list('mine', {}, next ? this.data.taskList.filter(t => !t.legacy) : []),
-        next ? this.data.taskList.filter(t => t.legacy) : this.loadOriginalTasks(openid).catch(() => {
-          api.toast('原任务加载失败，请刷新')
-          return []
-        })
-      ])
+        next ? this.data.taskList.filter(t => t.legacy) : this.loadOriginalTasks(openid),
+        { items: this.data.taskList.filter(t => !t.legacy), more: this.more }
+      )
       this.more = result.more
       this.setData({ taskList: result.items.concat(original) })
     } catch (err) {
@@ -104,6 +102,34 @@ Page({
     if (!dateStr) return ""
     return dateStr
   },
+  // 旧任务需要发布者主动确认。只冻结模拟余额，云端复核单价和人数后才关联旧记录。
+  async fundLegacy(e) {
+    const task = this.data.taskList.find(t => t._id === e.currentTarget.dataset.taskid)
+    if (!api.mock || this.data.busy || !task || !task.legacy || task.linkUnknown) return
+    const boys = Number(task.taskBoyNum || 0), girls = Number(task.taskGirlNum || 0)
+    const unitFen = api.parse(task.taskMoney)
+    const count = boys + girls
+    if (!unitFen || ![boys, girls].every(n => Number.isInteger(n) && n >= 0) ||
+      count < 1 || count > 20) return api.toast('请核对原任务的报酬和人数')
+    this.setData({ busy: true })
+    try {
+      const message = '每人 ' + api.money(unitFen) + ' × ' + count + ' 人，共补冻 ' +
+        api.money(unitFen * count) + ' 模拟江湖币。保留已有接单记录和有效凭证，不会扣真钱。'
+      if (!await api.confirm('确认补冻任务报酬', message)) return
+      await api.call('fundLegacy', { id: task._id, unitFen, boys, girls, desc: task.taskDesc })
+      api.toast('已关联任务，请核对领取记录')
+      await this.loadMyPublishTask()
+    } catch (err) {
+      if (err.message && err.message.includes('余额不足')) {
+        if (await api.confirm('模拟余额不足', '前往我的余额模拟充值？')) {
+          wx.navigateTo({ url: '/pages/myDuration/myDuration' })
+        }
+      } else api.error(err)
+    } finally {
+      this.setData({ busy: false })
+    }
+  },
+
   // 未满员时，单独验收保留其余名额。整单结束会释放空位对应的冻结款。
   async confirmFinish(e) {
     const { taskid, member } = e.currentTarget.dataset
@@ -114,19 +140,19 @@ Page({
       ? '支付给此人 ' + task.taskMoney + ' 江湖币，其他名额不受影响。'
       : '本次结算 ' + task.toPay + ' 江湖币。' +
         (task.open ? '结束招募并退回空缺预算 ' + task.release + ' 江湖币。' : '') + '确认后不可撤销。'
-    if (!await api.confirm(one ? '确认支付给此人' : '确认结束任务', message)) return
+    if (!await api.confirm(one ? '确认支付给此人' : '确认结束任务', message + (api.mock ? ' 本次为模拟结算。' : ''))) return
     this.setData({ busy: true })
     wx.showLoading({ title: "处理中" })
     try {
       await tasks.submit(one ? 'settleOne' : 'settle', task, { member: member || '' })
       // 沿用原来的验收通知。模拟订单不发送真实消息，通知失败也不重复付款。
-      if (!api.local) {
+      if (!api.mock) {
         for (const m of task.members) {
           if (m.settled || (one && m.uid !== member)) continue
           this.notifyTaker(taskid, m.uid).catch(() => console.warn('验收消息发送失败'))
         }
       }
-      wx.showToast({ title: "确认成功，报酬已发放", icon: "success" })
+      wx.showToast({ title: api.mock ? "模拟结算成功" : "确认成功，报酬已发放", icon: "success" })
       this.close()
     } catch (err) {
       api.error(err)
@@ -190,7 +216,7 @@ Page({
   async deleteTask(e) {
     const taskId = e.currentTarget.dataset.taskid
     const task = this.data.taskList.find(t => t._id === taskId)
-    if (!task || this.data.busy) return
+    if (!task || task.linkUnknown || this.data.busy) return
     wx.showModal({
       title: "删除任务",
       content: task.legacy ? "确定删除原云端的这条未领取任务？" : "确定删除这条未领取任务并解冻 " + task.amount + " 江湖币？",

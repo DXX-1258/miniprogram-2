@@ -17,10 +17,10 @@ module.exports = async function publish(category, data) {
   }
   const msg = '每人 ' + api.money(unitFen) + ' × ' + count + ' 人，共冻结 ' +
     api.money(unitFen * count) + ' 江湖币。空缺名额结算时解冻。'
-  if (!await api.confirm(api.local ? '模拟发布并冻结' : '确认发布并冻结', msg)) return false
+  if (!await api.confirm(api.mock ? '确认发布并冻结模拟余额' : '确认发布并冻结', msg)) return false
 
   // 同一张表单超时重试时复用原编号，避免重复发布和冻结。
-  const storage = 'jh_draft_' + (api.local ? 'preview_' : 'live_') + getApp().globalData.openid + '_' + category
+  const storage = 'jh_draft_' + (api.mock ? 'cloud_mock_' : 'live_') + getApp().globalData.openid + '_' + category
   const previous = wx.getStorageSync(storage)
   const signature = JSON.stringify(draft)
   const key = previous && previous.signature === signature ? previous.key : api.nonce()

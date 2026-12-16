@@ -1,5 +1,4 @@
-// 所有金额为整数分。领域逻辑仅依赖事务读写，生产端和离线端使用相同规则。
-// 这两个 core.js 分别供小程序离线演示和 jhWallet 云函数使用。改规则时要同步两份文件。
+// 金额一律按整数分记账。模拟和正式通道共用校验及事务规则，资金分别存放。
 // ACC 保存当前账户，LOG 保存逐笔流水，TASK 保存任务，ORDER 保存充值和提现订单。
 const ACC = 'jh_accounts', LOG = 'jh_ledger', TASK = 'jh_tasks', ORDER = 'jh_orders'
 const LIMIT = 99999999
@@ -108,7 +107,7 @@ function publicTask(t, uid, gender = '') {
     owner: mine || me ? t.owner : '', now: t.now
   }
 }
-// store 提供事务和查询，uid 是本次操作的用户。云端取微信身份，本地使用演示账号。
+// store 提供事务和查询，uid 是本次操作的用户。云端使用微信身份，单元测试可传入内存数据库。
 function engine(store, uid, orderKey, time = Date.now) {
   validId(uid)
   const view = t => publicTask(t, uid)
@@ -211,8 +210,9 @@ function engine(store, uid, orderKey, time = Date.now) {
     })
   }
   // 发布者输入的是每个人的报酬 unitFen。招 2 人、每人 10 江湖币，共冻结 2000 分。
-  function publish(p) {
-    const id = unique('T', p.key)
+  // 旧任务只能由服务端适配器传入。客户端 publish 即使附带同名字段也无法指定成员或任务号。
+  function publish(p, legacy) {
+    const id = legacy ? legacy.id : unique('T', p.key)
     const unitFen = amount(p.unitFen)
     const { boys, girls, category } = p
     const capacity = boys + girls
@@ -234,12 +234,16 @@ function engine(store, uid, orderKey, time = Date.now) {
         check(existing.owner === uid && Object.keys(fields).every(k => existing[k] === fields[k]), '提交内容变化，请刷新任务列表')
         return view(existing)
       }
-      check(at > now, '任务时间须晚于当前时间')
+      // 已有接单人可以在任务时间过后继续验收，过期的空任务不能重新招募。
+      const members = legacy ? await legacy.readMembers(tx) : []
+      check(at > now || members.length > 0, '任务时间须晚于当前时间')
       const a = await load(tx, uid)
       const source = portion(a, fen)
       // 任务和冻结流水一起提交。如果余额不够或写入失败，任务不会发布。
       const t = { id, owner: uid, ...fields, now, at, capacity, source, state: 'ACTIVE', open: true,
-        members: [], participants: [], version: 1 }
+        members, participants: members.map(m => m.uid), version: 1 }
+      if (legacy) t.legacyId = legacy.originalId
+      t.open = seats(t).open
       await post(tx, a, { paid: -source.paid, earned: -source.earned, taskHold: fen },
         '发布冻结 · ' + fields.desc.slice(0, 26), id, now)
       await tx.put(TASK, id, t)
@@ -388,6 +392,6 @@ function engine(store, uid, orderKey, time = Date.now) {
     check(o && o.owner === uid, '订单不存在')
     return o
   }
-  return { act, begin, finish, myOrder }
+  return { act, begin, finish, myOrder, fundLegacy: publish }
 }
 module.exports = { engine, parse, money, check, summary, validId, ACC, TASK, ORDER, LOG }

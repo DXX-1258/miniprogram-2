@@ -2,7 +2,7 @@ const api = require('../../services/api')
 const { follow } = require('../../services/orders')
 const {money, error, toast, confirm, call} = api
 Page({
-  data: { local:api.local, ready:false, busy:false, mode:'', amount:'', all:false, presets:['10','20','50','100'], pending:[] },
+  data: { mock:api.mock, ready:false, busy:false, mode:'', amount:'', all:false, presets:['10','20','50','100'], pending:[] },
   onShow() {
     this.getUserBalance();
   },
@@ -40,30 +40,33 @@ Page({
     const fen=api.parse(amount), out=mode==='withdraw'
     if(!fen)return toast('请输入正数，最多两位小数')
     if(out && fen>a.available)return toast('超过可用余额')
-    const label=(api.local?'模拟':'')+(out?'提现到微信零钱':'微信支付充值')
+    const label=(api.mock?'模拟':'')+(out?'提现到微信零钱':'微信支付充值')
     this.setData({busy:true})
     try{
-      if(!await confirm(label, '确认'+(out?'提现':'充值')+' '+money(fen)+' 江湖币（¥'+money(fen)+'）？'+(api.local?'仅在本机模拟。':'')))return
+      if(!await confirm(label, '确认'+(out?'提现':'充值')+' '+money(fen)+' 江湖币（¥'+money(fen)+'）？'+(api.mock?'本次仅模拟收付，不会扣款或转入微信零钱。':'')))return
       // 操作、金额和余额版本没变时复用原请求编号，避免网络中断后误建两笔订单。
       const sig=[mode,fen,a.seq,all].join('_')
       if(!this.req||this.req.sig!==sig)this.req={sig,mode,key:api.nonce()}
       const o=await call(mode,{fen,version:a.seq,all,key:this.req.key})
       this.req=null
       this.setData({mode:''})
-      if(!api.local) this.report(await follow(o))
+      if(!api.mock) this.report(await follow(o))
     }catch(e){error(e)}
     finally{ await this.getUserBalance();this.setData({busy:false}) }
   },
   report(o){
-    toast(o.status==='SUCCESS'?'交易已完成':o.status==='FAILED'?'交易已关闭或失败':'处理中，请稍后查原单')
+    toast((api.mock ? '模拟 · ' : '') + (o.status==='SUCCESS'?'交易已完成':o.status==='FAILED'?'交易已关闭或失败':'处理中，请稍后查原单'))
   },
-  // 处理页面下方的待确认订单。离线可模拟成功或失败，联网时只能继续原单、查单或关单。
+  // 处理页面下方的待确认订单。模拟通道和正式通道都按云端订单处理，余额由云端返回。
   async process(e){
     if(this.data.busy)return
     const {id,op}=e.currentTarget.dataset
     this.setData({busy:true})
     try{
-      if(api.local) this.report(await call('simulate',{id,success:op==='ok'}))
+      if (api.mock) {
+        if (op !== 'ok' && op !== 'fail') return
+        this.report(await call('simulate', {id,success:op==='ok'}))
+      }
       else {
         const order=await call(op,{id})
         this.report(op==='resume'?await follow(order):order)

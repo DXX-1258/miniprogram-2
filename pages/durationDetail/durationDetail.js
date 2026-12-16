@@ -1,6 +1,6 @@
 const api=require('../../services/api')
 Page({
-  data:{durationDetails:[], tab:'ledger', local:api.local, more:false},
+  data:{durationDetails:[], tab:'ledger', more:false},
   onShow() {
     this.loadDurationDetails();
   },

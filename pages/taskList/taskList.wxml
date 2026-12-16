@@ -15,7 +15,7 @@
       <text class="content">地点：{{item.taskAddr}}</text>
       <text class="content">男生人数：{{item.taskBoyNum}}人{{!item.legacy && item.taskBoyNum ? (item.quota.boysLeft ? "（还缺 " + item.quota.boysLeft + " 人）" : "（已满）") : ""}}</text>
       <text class="content">女生人数：{{item.taskGirlNum}}人{{!item.legacy && item.taskGirlNum ? (item.quota.girlsLeft ? "（还缺 " + item.quota.girlsLeft + " 人）" : "（已满）") : ""}}</text>
-      <text class="content">报酬：{{item.legacy ? item.taskMoney : '每人 ' + item.taskMoney + ' 江湖币'}}</text>
+      <text class="content">报酬：{{item.legacy ? item.taskMoney : '每人 ' + item.taskMoney + ' 江湖币' + (item.mock ? '（模拟）' : '')}}</text>
       <text class="content" wx:if="{{item.taskRemark}}">备注：{{item.taskRemark}}</text>
     </view>
     <button 
