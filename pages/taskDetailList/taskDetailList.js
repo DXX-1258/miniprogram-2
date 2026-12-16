@@ -1,5 +1,7 @@
 const app = getApp()
 const db = wx.cloud.database()
+const api = require('../../services/api')
+const tasks = require('../../services/tasks')
 
 Page({
   data: {
@@ -21,7 +23,77 @@ Page({
     wx.stopPullDownRefresh()
   },
 
-  async loadMyReceiveTask() {
+  next() {
+    if (this.more && !this.loading) this.loadMyReceiveTask(true)
+  },
+
+  // 沿用旧任务的查询方式，旧记录和新账本分别读取，不推算冻结金额。
+  async loadOriginalTasks(openid) {
+    // 1. 查询当前用户所有领取记录 receive_record
+    const receiveRes = await db.collection("receive_record")
+      .where({ receiveOpenid: openid })
+      .orderBy("createTime", "desc")
+      .get()
+    const receiveList = receiveRes.data
+
+    // 如果领取记录是空，直接清空列表，显示暂无任务
+    if (receiveList.length === 0) return []
+
+    // 提取所有领取记录里的 taskId，放到数组
+    const taskIdList = receiveList.map(item => item.taskId)
+
+    // 并行同时发起两个数据库请求，代替串行，加快加载速度，解决卡顿
+    // 同时查任务详情表 tasks、凭证表 taskProof
+    const [taskAllRes, proofAllRes] = await Promise.all([
+      db.collection("tasks")
+        .where({ _id: db.command.in(taskIdList) })
+        .get(),
+      db.collection("taskProof")
+        .where({ taskId: db.command.in(taskIdList), takerOpenid: openid })
+        .get()
+    ])
+
+    const taskDataList = taskAllRes.data
+    const proofDataList = proofAllRes.data
+
+    // 转成字典，方便后面快速匹配
+    const taskMap = {}
+    taskDataList.forEach(t => {
+      taskMap[t._id] = t
+    })
+    const proofMap = {}
+    proofDataList.forEach(p => {
+      proofMap[p.taskId] = p
+    })
+
+    // 组装最终展示列表
+    const showArr = []
+    for (const record of receiveList) {
+      const taskInfo = taskMap[record.taskId]
+      const proofInfo = proofMap[record.taskId]
+
+      // 如果这条任务在tasks表找不到，跳过（任务被删除了）
+      if (!taskInfo) {
+        continue
+      }
+
+      // 业务规则：凭证存在并且雇主确认完成 isConfirm=true → 不在此页面展示，去历史任务
+      if (proofInfo && proofInfo.isConfirm === true) {
+        continue
+      }
+
+      showArr.push({
+        ...taskInfo,
+        legacy: true,
+        taskTime: [taskInfo.taskDate, taskInfo.taskTime].filter(Boolean).join(" "),
+        takeTime: record.createTime ? api.date(record.createTime) : "",
+        myProofInfo: proofInfo || null
+      })
+    }
+    return showArr
+  },
+
+  async loadMyReceiveTask(next = false) {
     // 拿到当前登录用户openid
     const openid = app.globalData.openid
     if (!openid) {
@@ -29,83 +101,44 @@ Page({
       return
     }
 
+    this.loading = true
     try {
-      console.log("=====开始加载已领取任务=====")
-      // 1. 查询当前用户所有领取记录 receive_record
-      const receiveRes = await db.collection("receive_record")
-        .where({ receiveOpenid: openid })
-        .orderBy("createTime", "desc")
-        .get()
-      const receiveList = receiveRes.data
-      console.log("领取记录列表 receiveList：", receiveList)
-
-      // 如果领取记录是空，直接清空列表，显示暂无任务
-      if (receiveList.length === 0) {
-        this.setData({ taskList: [] })
-        console.log("没有领取记录，结束查询")
-        return
-      }
-
-      // 提取所有领取记录里的 taskId，放到数组
-      const taskIdList = receiveList.map(item => item.taskId)
-      console.log("拿到的任务id数组 taskIdList：", taskIdList)
-
-      // 并行同时发起两个数据库请求，代替串行，加快加载速度，解决卡顿
-      // 同时查任务详情表 tasks、凭证表 taskProof
-      const [taskAllRes, proofAllRes] = await Promise.all([
-        db.collection("tasks")
-          .where({ _id: db.command.in(taskIdList) })
-          .get(),
-        db.collection("taskProof")
-          .where({ taskId: db.command.in(taskIdList) })
-          .get()
-      ])
-
-      const taskDataList = taskAllRes.data
-      const proofDataList = proofAllRes.data
-      console.log("查到任务详情：", taskDataList)
-      console.log("查到凭证数据：", proofDataList)
-
-      // 转成字典，方便后面快速匹配
-      const taskMap = {}
-      taskDataList.forEach(t => {
-        taskMap[t._id] = t
-      })
-      const proofMap = {}
-      proofDataList.forEach(p => {
-        proofMap[p.taskId] = p
-      })
-
-      // 组装最终展示列表
-      const showArr = []
-      for (const record of receiveList) {
-        const taskInfo = taskMap[record.taskId]
-        const proofInfo = proofMap[record.taskId]
-
-        // 如果这条任务在tasks表找不到，跳过（任务被删除了）
-        if (!taskInfo) {
-          console.log("警告：taskId不存在，跳过：", record.taskId)
-          continue
-        }
-
-        // 业务规则：凭证存在并且雇主确认完成 isConfirm=true → 不在此页面展示，去历史任务
-        if (proofInfo && proofInfo.isConfirm === true) {
-          console.log("任务已确认完成，过滤不展示：", record.taskId)
-          continue
-        }
-
-        showArr.push({
-          ...taskInfo,
-          proofInfo,
-          receiveRecord: record
+      // 一人一份凭证，避免用同一 taskId 把别人的凭证当成自己的。
+      const [result, original] = await Promise.all([
+        tasks.list('joined', {}, next ? this.data.taskList.filter(t => !t.legacy) : []),
+        next ? this.data.taskList.filter(t => t.legacy) : this.loadOriginalTasks(openid).catch(() => {
+          api.toast('原任务加载失败，请刷新')
+          return []
         })
-      }
-      console.log("最终渲染到页面的列表 showArr：", showArr)
-      this.setData({ taskList: showArr })
-
+      ])
+      this.more = result.more
+      this.setData({ taskList: result.items.concat(original) })
     } catch (err) {
-      console.error("加载领取任务异常：", err)
-      wx.showToast({ title: "加载失败", icon: "none" })
+      api.error(err)
+    } finally {
+      this.loading = false
+    }
+  },
+
+  stopBubble() {},
+
+  goChatToPublisher(e) {
+    wx.navigateTo({ url: '/pages/chatDetail/chatDetail?targetOpenid=' + e.currentTarget.dataset.openid })
+  },
+
+  async giveUpTask(e) {
+    const task = this.data.taskList.find(t => t._id === e.currentTarget.dataset.taskid)
+    if (this.data.submitting || !task || task.myProofInfo) return
+    if (!await api.confirm('放弃任务', '退出后将释放你的名额，不能领取本次报酬。')) return
+    this.setData({ submitting: true })
+    try {
+      await tasks.submit('giveUp', task)
+      api.toast('已放弃任务')
+    } catch (err) {
+      api.error(err)
+    } finally {
+      this.setData({ submitting: false })
+      this.loadMyReceiveTask()
     }
   },
 
@@ -133,9 +166,10 @@ Page({
 
   // 选择凭证图片
   chooseProofImg() {
+    if (this.data.proofImgList.length >= 3) return
     console.log("【点击了添加图片按钮】")
     wx.chooseMedia({
-      count: 3,
+      count: 3 - this.data.proofImgList.length,
       mediaType: ['image'],
       sourceType: ['album', 'camera'],
       success: (res) => {
@@ -179,8 +213,9 @@ Page({
     try {
       // 上传单张图片到云存储
       const uploadImg = async (filePath) => {
+        if (api.local) return filePath
         const res = await wx.cloud.uploadFile({
-          cloudPath: `proof/${Date.now()}_${Math.random() * 10000}.png`,
+          cloudPath: 'jhProof/' + app.globalData.openid + '/' + api.nonce() + '.jpg',
           filePath: filePath
         })
         return res.fileID
@@ -192,17 +227,8 @@ Page({
         fileIds.push(fid)
       }
 
-      const openid = app.globalData.openid
-      await db.collection("taskProof").add({
-        data: {
-          taskId: currentTaskId,
-          takerOpenid: openid,
-          imgList: fileIds,
-          desc: proofDesc,
-          isConfirm: false,
-          createTime: db.serverDate()
-        }
-      })
+      const task = this.data.taskList.find(item => item._id === currentTaskId)
+      await tasks.submit('proof', task, { images: fileIds, note: proofDesc })
 
       wx.hideLoading()
       wx.showToast({ title: "凭证提交成功", icon: "success" })
@@ -210,8 +236,8 @@ Page({
       this.loadMyReceiveTask()
     } catch (err) {
       wx.hideLoading()
-      console.error("提交凭证报错：", err)
-      wx.showToast({ title: "提交凭证失败", icon: "none" })
+      api.error(err)
+      this.loadMyReceiveTask()
     } finally {
       this.setData({ submitting: false })
     }

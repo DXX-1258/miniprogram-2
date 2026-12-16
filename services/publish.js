@@ -1,0 +1,39 @@
+const api = require('./api')
+
+// 三种发布页沿用各自的输入和校验。这里只处理单价、预算确认和提交。
+module.exports = async function publish(category, data) {
+  const boys = Number(data.taskBoyNum)
+  const girls = Number(data.taskGirlNum)
+  const count = boys + girls
+  const unitFen = api.parse(data.taskMoney)
+  if (![boys, girls].every(n => Number.isInteger(n) && n >= 0) || count < 1 || count > 20) {
+    return api.toast('合计人数须为 1 到 20')
+  }
+  if (!unitFen || unitFen * count > 99999999) return api.toast('请检查每人金额及冻结总额')
+
+  const draft = {
+    category, boys, girls, unitFen, desc: data.taskDesc, addr: data.taskAddr,
+    remark: data.taskRemark, date: data.date, time: data.time
+  }
+  const msg = '每人 ' + api.money(unitFen) + ' × ' + count + ' 人，共冻结 ' +
+    api.money(unitFen * count) + ' 江湖币。空缺名额结算时解冻。'
+  if (!await api.confirm(api.local ? '模拟发布并冻结' : '确认发布并冻结', msg)) return false
+
+  // 同一张表单超时重试时复用原编号，避免重复发布和冻结。
+  const storage = 'jh_draft_' + (api.local ? 'preview_' : 'live_') + getApp().globalData.openid + '_' + category
+  const previous = wx.getStorageSync(storage)
+  const signature = JSON.stringify(draft)
+  const key = previous && previous.signature === signature ? previous.key : api.nonce()
+  wx.setStorageSync(storage, { signature, key })
+  try {
+    await api.call('publish', { ...draft, key })
+    wx.removeStorageSync(storage)
+    return true
+  } catch (err) {
+    if (!err.message || !err.message.includes('余额不足')) throw err
+    if (await api.confirm('余额不足', '任务尚未发布，是否前往我的余额充值？')) {
+      wx.navigateTo({ url: '/pages/myDuration/myDuration' })
+    }
+    return false
+  }
+}

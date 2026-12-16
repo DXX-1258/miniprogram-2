@@ -10,8 +10,12 @@
 
   <view class="list-wrap">
     <view wx:if="{{currentTab === 'publish'}}">
-      <view wx:if="{{publishHistory.length === 0}}" class="empty">暂无发布历史任务</view>
+      <view wx:if="{{publishHistory.length === 0 && !paidPublish.length}}" class="empty">暂无发布历史任务</view>
       <view wx:else class="item-wrap">
+        <view class="task-item" wx:for="{{paidPublish}}" wx:key="_id">
+          <view class="task-title">{{item.taskDesc}}</view>
+          <view class="task-info">报酬：每人 {{item.taskMoney}} 江湖币，已支付 {{item.settled}} 人</view>
+        </view>
         <view class="task-item" wx:for="{{publishHistory}}" wx:key="_id">
           <view class="task-title">{{item.taskDesc}}</view>
           <view class="task-info">报酬：{{item.taskMoney}} 元</view>
@@ -20,8 +24,12 @@
     </view>
 
     <view wx:if="{{currentTab === 'receive'}}">
-      <view wx:if="{{receiveHistory.length === 0}}" class="empty">暂无领取历史任务</view>
+      <view wx:if="{{receiveHistory.length === 0 && !paidReceive.length}}" class="empty">暂无领取历史任务</view>
       <view wx:else class="item-wrap">
+        <view class="task-item" wx:for="{{paidReceive}}" wx:key="_id">
+          <view class="task-title">{{item.taskDesc}}</view>
+          <view class="task-info">报酬：每人 {{item.taskMoney}} 江湖币</view>
+        </view>
         <view class="task-item" wx:for="{{receiveHistory}}" wx:key="_id">
           <view class="task-title">{{item.taskDesc}}</view>
           <view class="task-info">报酬：{{item.taskMoney}} 元</view>

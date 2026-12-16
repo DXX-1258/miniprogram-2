@@ -100,3 +100,8 @@
   color: #666;
   margin-left: 20rpx;
 }
+/* 个人资料弹窗使用原有字段样式。屏幕较小时只滚动弹窗内部，保证保存按钮可达。 */
+.modal-mask{position:fixed;inset:0;top:0;bottom:0;left:0;right:0;background:rgba(0,0,0,.45);display:flex;align-items:center;z-index:10}
+.modal-mask .edit-modal{background:white;padding:24rpx;box-sizing:border-box;border-radius:16rpx;max-height:85vh;overflow-y:auto}
+.edit-actions{display:flex;gap:16rpx}
+.edit-actions button{flex:1}

@@ -1,0 +1,393 @@
+// 所有金额为整数分。领域逻辑仅依赖事务读写，生产端和离线端使用相同规则。
+// 这两个 core.js 分别供小程序离线演示和 jhWallet 云函数使用。改规则时要同步两份文件。
+// ACC 保存当前账户，LOG 保存逐笔流水，TASK 保存任务，ORDER 保存充值和提现订单。
+const ACC = 'jh_accounts', LOG = 'jh_ledger', TASK = 'jh_tasks', ORDER = 'jh_orders'
+const LIMIT = 99999999
+// 业务校验失败就抛出异常，事务会放弃本次写入。页面可展示这里给出的提示。
+function check(ok, message) {
+  if (!ok) { const e = new Error(message); e.business = true; throw e }
+}
+function amount(fen) {
+  check(Number.isSafeInteger(fen) && fen > 0 && fen <= LIMIT, '金额须为正数，最多两位小数，单笔上限 999999.99')
+  return fen
+}
+function validId(id) {
+  check(typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id), '编号格式不正确')
+  return id
+}
+function text(v, max, optional = false) {
+  check(typeof v === 'string' && (optional || v.trim()) && v.length <= max, '请检查必填项或文字长度')
+  return v.trim()
+}
+// 把整数分格式化为保留两位小数的江湖币，例如 1050 显示为 10.50。
+function money(n) {
+  return (n < 0 ? '-' : '') + Math.floor(Math.abs(n) / 100) + '.' + ('0' + Math.abs(n) % 100).slice(-2)
+}
+// 将用户输入按小数点拆开后换算成分，避免直接乘 100 带来的浮点误差。无效输入返回 0。
+function parse(s) {
+  s = String(s).trim()
+  if (!/^\d{1,6}(?:\.\d{1,2})?$/.test(s)) return 0
+  const [a, b = ''] = s.split('.')
+  return Number(a) * 100 + Number((b + '00').slice(0, 2))
+}
+// paid 是尚可使用的充值款，earned 是已结算收入。已冻结的款项不参与再次消费或提现。
+function available(a) { return a.paid + a.earned }
+// 先用充值款，再用任务收入。记住两部分的金额，取消或失败时才能分别退回。
+function portion(a, fen) {
+  check(available(a) >= fen, '可用余额不足，请先充值')
+  return { paid: Math.min(a.paid, fen), earned: Math.max(fen - a.paid, 0) }
+}
+// taskHold 是任务冻结款，outHold 是提现冻结款。seq 每记一笔流水加 1，用来检测余额变化。
+// recharge 和 withdraw 存各自正在处理的订单号，空字符串表示没有待处理订单。
+function account(id) {
+  return { id, paid: 0, earned: 0, taskHold: 0, outHold: 0, seq: 0, recharge: '', withdraw: '' }
+}
+async function load(tx, id) {
+  return await tx.get(ACC, id) || account(id)
+}
+// 在同一事务内同时更新账户和流水。change 里的正数表示增加，负数表示减少。
+async function post(tx, a, change, title, ref, now) {
+  const before = available(a)
+  for (const key of ['paid','earned','taskHold','outHold']) {
+    a[key] += change[key] || 0
+    check(Number.isSafeInteger(a[key]) && a[key] >= 0, '余额校验失败，请核账')
+  }
+  check(Number.isSafeInteger(available(a) + a.taskHold + a.outHold), '金额超过可用范围')
+  a.seq++
+  // delta 只反映可用余额的变化。发布时已经扣过可用额，验收扣冻结款时 delta 可以为 0。
+  const log = { id: a.id + '_' + a.seq, owner: a.id, seq: a.seq, title, ref, now,
+    delta: available(a) - before, after: available(a), taskHold: a.taskHold, outHold: a.outHold,
+    paidDelta: change.paid || 0, earnedDelta: change.earned || 0 }
+  await tx.put(ACC, a.id, a)
+  await tx.put(LOG, log.id, log)
+}
+// 仅返回页面展示订单所需的字段，资金来源等内部数据保留在账本里。
+function summary(o) {
+  if (!o) return null
+  const { id, kind, fen, status, now } = o
+  return { id, kind, fen, status, now }
+}
+function normalizedGender(value) {
+  return value === '男' || value === '女' ? value : ''
+}
+// 按接单当时的名额计数。旧版记录可能没有性别，只计入总人数，不猜测个人资料。
+function seats(t) {
+  let male = 0, female = 0
+  for (const m of t.members) {
+    if (m.gender === '男') male++
+    if (m.gender === '女') female++
+  }
+  const unknown = t.members.length - male - female
+  const left = Math.max(0, t.capacity - t.members.length)
+  // 每一组的剩余名额都不能超过总空位。只要还有一组缺人，任务就继续招募。
+  const boysLeft = Math.min(left, Math.max(0, t.boys - male))
+  const girlsLeft = Math.min(left, Math.max(0, t.girls - female))
+  return { male, female, unknown, left, boysLeft, girlsLeft,
+    open: t.state === 'ACTIVE' && (boysLeft > 0 || girlsLeft > 0) }
+}
+// open 控制任务是否还在招募，canTake 单独判断当前用户能否领取。
+// 例如男生已满、女生还缺一人，男生仍能看见任务，但领取按钮会禁用。
+function publicTask(t, uid, gender = '') {
+  const mine = t.owner === uid
+  const index = t.members.findIndex(m => m.uid === uid)
+  const me = t.members[index]
+  const count = t.members.length
+  const quota = seats(t)
+  const vacancy = gender === '男' ? quota.boysLeft : gender === '女' ? quota.girlsLeft : 0
+  // 发布者可以验收所有人的凭证，其他人只拿到自己的接单记录 me。
+  const members = mine ? t.members.map(m => ({ ...m, share: t.unitFen })) : []
+  const settled = t.members.filter(m => m.settled).length
+  return {
+    id: t.id, version: t.version, state: t.state, open: quota.open, desc: t.desc, date: t.date,
+    quota, viewerGender: gender, canTake: !mine && !me && quota.open && vacancy > 0,
+    time: t.time, addr: t.addr, remark: t.remark, category: t.category, capacity: t.capacity,
+    boys: t.boys, girls: t.girls, fen: t.fen, count, mine, joined: !!me, members, me: me || null,
+    share: me ? t.unitFen : 0, unitFen: t.unitFen, settled,
+    held: t.state === 'ACTIVE' ? t.fen - t.unitFen * settled : 0,
+    ready: count > 0 && t.members.every(m => !!m.proof),
+    owner: mine || me ? t.owner : '', now: t.now
+  }
+}
+// store 提供事务和查询，uid 是本次操作的用户。云端取微信身份，本地使用演示账号。
+function engine(store, uid, orderKey, time = Date.now) {
+  validId(uid)
+  const view = t => publicTask(t, uid)
+  // 云端从登录上下文确定用户，先定位用户文档，再在事务中复核所有权与性别。
+  async function profileKey() {
+    if (!store.profileKey) return uid
+    const key = await store.profileKey(uid)
+    check(key, '找不到个人资料，请重新登录')
+    return key
+  }
+  async function readProfile(tx, key) {
+    const user = await tx.get('users', key)
+    check(user ? user._openid === uid : !store.profileKey, '请重新登录后再试')
+    return { gender: normalizedGender(user && user.gender) }
+  }
+  async function profile(op, p) {
+    const key = await profileKey()
+    return store.run(async tx => {
+      const current = await readProfile(tx, key)
+      if (op === 'getProfile') return current
+      // 选“未知”时，页面会明确传入 clear。普通缺参不会意外清空已保存的性别。
+      const gender = normalizedGender(p.gender)
+      check(gender || (p.clear === true && p.gender === ''), '请选择男或女后保存')
+      if (gender !== current.gender) await tx.put('users', key, { _openid:uid, gender })
+      return { gender }
+    })
+  }
+  // 以操作类型、用户和请求编号生成固定编号，同一次操作网络重试时可找到原单。
+  function unique(type, key) {
+    check(typeof key === 'string' && /^[A-Za-z0-9]{10,48}$/.test(key), '缺少有效请求编号')
+    return orderKey(type, uid, key)
+  }
+  async function wallet() {
+    return store.run(async tx => {
+      const a = await load(tx, uid)
+      const pendingIn = a.recharge ? summary(await tx.get(ORDER, a.recharge)) : null
+      const pendingOut = a.withdraw ? summary(await tx.get(ORDER, a.withdraw)) : null
+      return { ...a, available: available(a), pendingIn, pendingOut }
+    })
+  }
+  // 充值先建待支付订单，确认到账后再加钱。提现申请先冻结，等待渠道确认结果。
+  async function begin(kind, p) {
+    check(['recharge','withdraw'].includes(kind), '订单类型不正确')
+    const id = unique(kind === 'recharge' ? 'R' : 'W', p.key)
+    const fen = amount(p.fen)
+    const now = time()
+    return store.run(async tx => {
+      const old = await tx.get(ORDER, id)
+      if (old) {
+        check(old.owner === uid && old.fen === fen && old.kind === kind, '请核对原单')
+        return { order: old, created: false }
+      }
+      const a = await load(tx, uid)
+      check(!a[kind], '已有处理中订单，请先查询原单')
+      const order = { id, owner: uid, kind, fen, status: 'PENDING', lastChecked: 0, now }
+      a[kind] = id
+      if (kind === 'withdraw') {
+        // “全部提现”时重新核对余额与流水序号，防止用户确认期间余额已变化。
+        check(p.version === a.seq && (!p.all || fen === available(a)), '余额已变化，请刷新后重新确认')
+        order.source = portion(a, fen)
+        const { paid, earned } = order.source
+        await post(tx, a, { paid: -paid, earned: -earned, outHold: fen }, '申请提现 · 冻结', id, now)
+      } else {
+        await tx.put(ACC, uid, a)
+      }
+      await tx.put(ORDER, id, order)
+      return { order, created: true }
+    })
+  }
+  // 只允许经过验证的服务端渠道调用。云函数不向客户端暴露这个方法。
+  async function finish(id, status, channelRef) {
+    check(['SUCCESS','FAILED'].includes(status), '订单还未到终态')
+    const now = time()
+    return store.run(async tx => {
+      const o = await tx.get(ORDER, validId(id))
+      check(o && o.owner === uid, '订单不存在')
+      // 通知、定时查单和用户刷新可能同时到达。已结算订单只返回已有结果，避免二次入账。
+      if (o.status !== 'PENDING') {
+        check(o.status === status, '订单终态冲突，请核账')
+        return summary(o)
+      }
+      const a = await load(tx, uid)
+      check(a[o.kind] === id, '待处理订单不一致')
+      a[o.kind] = ''
+      const ok = status === 'SUCCESS'
+      if (o.kind === 'withdraw') {
+        check(a.outHold === o.fen, '提现冻结金额不一致')
+        const change = { outHold: -o.fen }
+        // 无论成功还是失败都扣除本次冻结额。仅在提现明确失败后恢复原来的可用款项。
+        if (!ok) Object.assign(change, o.source)
+        await post(tx, a, change, ok ? '提现到账 · 扣除冻结款 ' + money(o.fen) : '提现失败 · 解冻', id, now)
+      } else if (ok) {
+        await post(tx, a, { paid: o.fen }, '充值到账', id, now)
+      } else {
+        await tx.put(ACC, uid, a)
+      }
+      Object.assign(o, { status, channelRef: channelRef || '', finishedAt: now })
+      await tx.put(ORDER, id, o)
+      return summary(o)
+    })
+  }
+  // 发布者输入的是每个人的报酬 unitFen。招 2 人、每人 10 江湖币，共冻结 2000 分。
+  function publish(p) {
+    const id = unique('T', p.key)
+    const unitFen = amount(p.unitFen)
+    const { boys, girls, category } = p
+    const capacity = boys + girls
+    check([boys,girls].every(n => Number.isInteger(n) && n >= 0) && capacity > 0 && capacity <= 20,
+      '每个任务合计需要 1 至 20 人')
+    const fen = amount(unitFen * capacity)
+    check(['fast','art','business'].includes(category), '任务类型不正确')
+    const now = time()
+    const fields = { desc: text(p.desc, 300), addr: text(p.addr, 120), remark: text(p.remark || '', 300, true),
+      date: text(p.date, 10), time: text(p.time, 5), category, boys, girls, unitFen, fen }
+    const stamp = fields.date + 'T' + fields.time + ':00'
+    // 统一按北京时间解析，避免部署服务器的时区影响任务截止时间。
+    const at = Date.parse(stamp + '+08:00')
+    check(/^\d{4}-\d\d-\d\dT\d\d:\d\d:00$/.test(stamp) && Number.isFinite(at) &&
+      new Date(at + 28800000).toISOString().slice(0,19) === stamp, '任务日期或时间无效')
+    return store.run(async tx => {
+      const existing = await tx.get(TASK, id)
+      if (existing) {
+        check(existing.owner === uid && Object.keys(fields).every(k => existing[k] === fields[k]), '提交内容变化，请刷新任务列表')
+        return view(existing)
+      }
+      check(at > now, '任务时间须晚于当前时间')
+      const a = await load(tx, uid)
+      const source = portion(a, fen)
+      // 任务和冻结流水一起提交。如果余额不够或写入失败，任务不会发布。
+      const t = { id, owner: uid, ...fields, now, at, capacity, source, state: 'ACTIVE', open: true,
+        members: [], participants: [], version: 1 }
+      await post(tx, a, { paid: -source.paid, earned: -source.earned, taskHold: fen },
+        '发布冻结 · ' + fields.desc.slice(0, 26), id, now)
+      await tx.put(TASK, id, t)
+      return view(t)
+    })
+  }
+  // 所有接单、凭证和验收操作都在事务里读取最新的任务，按发布者和接单人分别校验权限。
+  async function task(op, p) {
+    const id = validId(p.id)
+    const now = time()
+    const userKey = op === 'take' ? await profileKey() : null
+    return store.run(async tx => {
+      const t = await tx.get(TASK, id)
+      check(t, '任务不存在或属于旧系统')
+      const mine = t.owner === uid
+      const me = t.members.find(m => m.uid === uid)
+      check(Number.isSafeInteger(t.unitFen) && t.unitFen>0 && t.fen===t.unitFen*t.capacity, '旧任务不能按新规则结算')
+      if (mine && op === 'settleOne' && t.members.some(m => m.uid === p.member && m.settled)) return view(t)
+      if (mine && ((op === 'settle' && t.state === 'DONE') || (op === 'cancel' && t.state === 'CANCELLED'))) return view(t)
+      check(t.state === 'ACTIVE', '任务已结束')
+      // 两个不同名额可以从同一列表版本领取。其他操作仍需精确匹配版本。
+      const freshTake = op === 'take' && Number.isInteger(p.version) &&
+        p.version >= (t.lastExitVersion || 1) && p.version <= t.version
+      check(t.version === p.version || freshTake, '任务已更新，请刷新后确认')
+      const label = t.desc.slice(0,26)
+      if (op === 'take') {
+        check(!mine && !me, '不可领取本人任务或重复领取')
+        const quota = seats(t)
+        check(quota.open && now < t.at, '已满员或已过任务时间')
+        // 按资料里保存的性别占用名额。把当时的性别写入接单记录，后续修改资料不影响旧名额。
+        const { gender } = await readProfile(tx, userKey)
+        check(gender, '请先在个人信息里设置性别')
+        const left = gender === '男' ? quota.boysLeft : quota.girlsLeft
+        check(left > 0, gender + '生名额已满，其他名额仍可领取')
+        t.members.push({ uid, gender, joinedAt: now, proof: null, reason: '' })
+      } else if (op === 'giveUp') {
+        check(me && !me.proof, '只有本人在未提交凭证时可以退出')
+        t.members = t.members.filter(m => m.uid !== uid)
+        // 退出后释放该名额。拦住退出之前发出的旧请求，避免网络重试把用户重新加回任务。
+        t.lastExitVersion = t.version + 1
+      } else if (op === 'proof') {
+        check(me && !me.proof, '请勿重复提交或代交')
+        const desc = text(p.note || '', 300, true)
+        const images = p.images || []
+        check(Array.isArray(images) && images.length <= 3 && (desc || images.length), '请填写说明或者选择 1 至 3 张图片')
+        check(images.every(f => typeof f === 'string' && f.length <= 500 && store.allowImage(f, uid)), '凭证图片无效')
+        me.proof = { desc, images, now }
+        me.reason = ''
+      } else if (op === 'reject') {
+        const m = t.members.find(m => m.uid === p.member)
+        check(mine && m && m.proof && !m.settled, '无法退回这份凭证')
+        m.proof = null
+        m.reason = text(p.reason, 120)
+      } else if (op === 'cancel') {
+        check(mine && !t.members.length, '仅发布者可取消无人领取的任务')
+        const a = await load(tx, uid)
+        await post(tx, a, { ...t.source, taskHold: -t.fen }, '取消解冻 · ' + label, id, now)
+        t.state = 'CANCELLED'
+      } else if (op === 'settle' || op === 'settleOne') {
+        const n = t.members.length
+        check(mine && n, '仅发布者可以验收')
+        check(n === p.count && t.fen === p.fen && t.unitFen === p.unitFen, '请重新确认结算金额')
+        // settleOne 只给指定接单人付款。settle 结清未付款成员并关闭招募，空位预算退给发布者。
+        const close = op === 'settle'
+        // 先排除已付款的人，避免逐人验收后再点整单结算时给同一个人发两次钱。
+        const unpaid = t.members.filter(m => !m.settled)
+        const payees = close ? unpaid : unpaid.filter(m => m.uid === p.member)
+        check((close || payees.length === 1) && payees.every(m => m.proof), '请先核实领取记录和凭证')
+        const charge = payees.length * t.unitFen
+        const release = close ? (t.capacity - n) * t.unitFen : 0
+        const publisher = await load(tx, uid)
+        const people = []
+        for (const m of payees) people.push(await load(tx, m.uid))
+        // 先从发布者的冻结款扣本次支出，再给接单人逐笔计入 earned。全部变更在同一事务中提交。
+        if (charge) await post(tx, publisher, { taskHold: -charge },
+          '任务支出 ' + money(charge) + ' · ' + label, id, now)
+        if (release) {
+          // 冻结和支出均优先用充值余额，未用部分按原资金来源释放。
+          const paid = Math.max(0, t.source.paid - n*t.unitFen)
+          await post(tx, publisher, { taskHold:-release, paid, earned:release-paid },
+            '空缺名额解冻 · ' + label, id, now)
+        }
+        for (let i = 0; i < payees.length; ++i) {
+          payees[i].settled = t.unitFen
+          payees[i].settledAt = now
+          await post(tx, people[i], { earned: t.unitFen }, '任务收入 · ' + label, id, now)
+        }
+        if (close || (t.capacity===n && t.members.every(m=>m.settled))) t.state = 'DONE'
+      } else check(false, '不支持的操作')
+      t.version++
+      t.updated = now
+      // participants 方便按用户查询已领取任务。每次变更成员后同时刷新列表和剩余名额。
+      t.participants = t.members.map(m => m.uid)
+      t.open = seats(t).open
+      await tx.put(TASK, id, t)
+      return view(t)
+    })
+  }
+  async function read(op, p) {
+    const skip = p.skip || 0
+    check(Number.isSafeInteger(skip) && skip >= 0, '页码错误')
+    if (op === 'wallet') return wallet()
+    if (op === 'ledger' || op === 'orders') {
+      const logs = op === 'ledger'
+      const rows = await store.find(logs ? LOG : ORDER, { owner: uid }, logs ? 'seq' : 'now', skip)
+      return logs ? rows : rows.map(summary)
+    }
+    const q = {}
+    let order = 'now'
+    if (p.scope === 'market') {
+      check(['fast','art','business'].includes(p.category), '类别无效')
+      // 旧记录的 open 可能过早置为 false。以实际名额为准，满员记录不占展示页的条数。
+      Object.assign(q, { category: p.category, state:'ACTIVE', future: time() })
+      order = 'at'
+    } else {
+      check(['mine','joined'].includes(p.scope), '请选择列表')
+      if (p.scope === 'mine') q.owner = uid
+      else q.person = uid
+      q.state = p.history ? 'DONE' : 'ACTIVE'
+    }
+    if (p.scope !== 'market') return (await store.find(TASK,q,order,skip)).map(view)
+    const { gender } = await profile('getProfile', {})
+    const visible = []
+    // 跳过满员任务时仍要推进数据库偏移量，避免翻页重复或漏掉后面的可领任务。
+    let offset = skip
+    while (visible.length < 20) {
+      const page = await store.find(TASK, q, order, offset)
+      for (const t of page) {
+        offset++
+        const item = publicTask(t, uid, gender)
+        if (item.open) visible.push({ ...item, nextOffset:offset })
+        if (visible.length === 20) break
+      }
+      if (page.length < 20) break
+    }
+    return visible
+  }
+  async function act(op, p = {}) {
+    if (op === 'getProfile' || op === 'saveProfile') return profile(op, p)
+    if (['wallet','ledger','orders','list'].includes(op)) return read(op,p)
+    if (op === 'publish') return publish(p)
+    return task(op,p)
+  }
+  async function myOrder(id) {
+    const o = await store.run(tx => tx.get(ORDER, validId(id)))
+    check(o && o.owner === uid, '订单不存在')
+    return o
+  }
+  return { act, begin, finish, myOrder }
+}
+module.exports = { engine, parse, money, check, summary, validId, ACC, TASK, ORDER, LOG }

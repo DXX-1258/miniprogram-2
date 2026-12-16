@@ -1,4 +1,4 @@
-/* 总时长头部 */
+/* 累计余额区域 */
 .duration-header {
   background: linear-gradient(135deg, #3d4248, #0d0930);
   color: #fff;
@@ -49,3 +49,16 @@
   border-radius: 12rpx;
   margin: 30rpx 20rpx;
 }
+/* 仅作用于新增的充值、提现和待处理订单区域，保留原余额页头部与明细按钮的样式。 */
+.pay-form{width:90%;margin:30rpx auto 0;font-size:28rpx;color:#282d32}
+.pay-form .line,.pay-form .actions,.pay-form .amount-line,.pay-form .presets{display:flex;align-items:center;justify-content:space-between;gap:12rpx}
+.pay-form button{font-size:28rpx;margin:0;padding:8rpx 12rpx;border-radius:8rpx}
+.pay-form .actions button,.pay-form .preset{flex:1}
+.pay-form .panel{margin-top:20rpx;padding:20rpx;background:white;border:1rpx solid #eee}
+.pay-form .desc{font-size:24rpx;color:#666;margin:16rpx 0;word-break:break-all}
+.pay-form .link{background:white;color:#007aff}
+.pay-form .link::after{border:0}
+.pay-form .amount-line{margin:22rpx 0;border-bottom:1rpx solid #eee}
+.pay-form .amount{flex:1;min-width:0;height:84rpx}
+.pay-form .chosen,.pay-form .primary,.pay-form .yes{background:#282d32;color:#fff}
+.pay-form .primary{width:100%}
