@@ -1,8 +1,11 @@
 const app = getApp();
+const api = require('../../services/api');
 
 Page({
   // 页面数据（原有 + 新增）
   data: {
+    saving: false,
+    loadingGender: false,
     roleList: ['发布者', '领取者'], // 原有：身份选项
     roleIndex: 1, // 原有：默认选中“领取者”
     // 新增：编辑相关数据
@@ -25,14 +28,32 @@ Page({
     this.setData({
       roleIndex: currentRole === 'publisher' ? 0 : 1
     });
-    // 新增：读取缓存的用户信息
     this.getUserInfo();
+    this.cachedGenderIndex = this.data.genderIndex;
+    this.direct = options.showEdit === '1';
+    if (this.direct) this.showEditModal();
+    return this.loadGender();
+  },
 
- // 新增：如果从person页面跳转过来，直接弹出编辑弹窗
- if (options.showEdit === '1') {
-  this.setData({ editModalShow: true });
-}
-
+  // 原登录函数只缓存基本资料。按账号读回接单时使用的性别。
+  async loadGender() {
+    const openid = app.globalData.openid;
+    if (!openid) return;
+    this.setData({ loadingGender: true });
+    try {
+      const { gender } = await api.call('getProfile');
+      if (openid !== app.globalData.openid) return;
+      this.savedGender = gender;
+      this.setData({
+        genderIndex: Math.max(0, this.data.genderList.indexOf(gender)),
+        'userInfo.gender': gender
+      });
+    } catch (e) {
+      // 读取性别失败时，原来的姓名、头像等本机资料仍然可以编辑。
+      api.toast('性别读取失败，请重新打开设置');
+    } finally {
+      this.setData({ loadingGender: false });
+    }
   },
 
   // 原有：切换身份（完全不变）
@@ -60,11 +81,11 @@ Page({
         name: userInfo.name || "",
         phone: userInfo.phone || "",
         studentId: userInfo.studentId || "",
-        gender: userInfo.gender || ""
+        gender: this.savedGender === undefined ? (userInfo.gender || "") : this.savedGender
       }
     });
     // 设置性别选择器默认值
-    const genderIndex = this.data.genderList.indexOf(this.data.userInfo.gender) || 0;
+    const genderIndex = Math.max(0, this.data.genderList.indexOf(this.data.userInfo.gender));
     this.setData({ genderIndex });
   },
 
@@ -75,6 +96,9 @@ Page({
 
   // 隐藏编辑弹窗
   hideEditModal() {
+    if (this.data.saving) return;
+    this.getUserInfo();
+    if (this.direct) return this.goBack();
     this.setData({ editModalShow: false });
   },
 
@@ -102,10 +126,10 @@ Page({
 
   // 性别选择
   onGenderChange(e) {
-    const index = e.detail.value;
+    const index = Number(e.detail.value);
     this.setData({
       genderIndex: index,
-      "userInfo.gender": this.data.genderList[index]
+      "userInfo.gender": index === 0 ? "" : this.data.genderList[index]
     });
   },
 
@@ -124,7 +148,8 @@ Page({
   },
 
   // 保存用户信息
-  saveUserInfo() {
+  async saveUserInfo() {
+    if (this.data.saving || this.data.loadingGender) return;
     const { userInfo } = this.data;
     // 手机号格式校验
     if (userInfo.phone && !/^1[3-9]\d{9}$/.test(userInfo.phone)) {
@@ -132,11 +157,30 @@ Page({
       return;
     }
 
-    // 保存到缓存
-    wx.setStorageSync("userInfo", userInfo);
-    wx.showToast({ title: "保存成功" });
-
-    // 关闭弹窗
+    // 只同步性别，保留其他资料的缓存方式以及登录所需的 openid。
+    const openid = app.globalData.openid;
+    if (!openid) return api.toast('请先登录');
+    const gender = this.data.genderIndex ? userInfo.gender : '';
+    this.setData({ saving: true });
+    try {
+      if (this.savedGender === undefined && this.cachedGenderIndex !== this.data.genderIndex) {
+        return api.toast('请重新打开资料页后再保存性别');
+      }
+      if (this.savedGender !== undefined && gender !== this.savedGender) {
+        await api.call('saveProfile', { gender, clear: !gender });
+      }
+      if (openid !== app.globalData.openid) return;
+      const info = { ...wx.getStorageSync('userInfo'), ...userInfo, openid, gender };
+      if (this.savedGender !== undefined) this.savedGender = gender;
+      wx.setStorageSync('userInfo', info);
+      app.globalData.userInfo = info;
+      wx.showToast({ title: "保存成功" });
+    } catch (e) {
+      api.error(e);
+      return;
+    } finally {
+      this.setData({ saving: false });
+    }
     this.hideEditModal();
   }
 });

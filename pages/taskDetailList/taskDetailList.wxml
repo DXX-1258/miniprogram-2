@@ -2,7 +2,7 @@
 <view class="page-title">我的已领取任务</view>
 
 <!-- 已领取任务列表 -->
-<scroll-view class="task-list" scroll-y>
+<scroll-view class="task-list" scroll-y bindscrolltolower="next">
   <view class="task-item" wx:for="{{taskList}}" wx:key="_id">
     <!-- 任务状态 -->
     <view class="status-bar">
@@ -12,24 +12,25 @@
 
     <view class="task-info">
       <text>任务描述：{{item.taskDesc}}</text>
-      <text>任务时间：{{formatTime(item.takeTime)}}</text>
+      <text>任务时间：{{item.taskTime}}</text>
       <text>任务地点：{{item.taskAddr}}</text>
       <text>男生人数：{{item.taskBoyNum}}人 / 女生人数：{{item.taskGirlNum}}人</text>
-      <text>报酬：{{item.taskMoney}}义工时长</text>
+      <text>报酬：{{item.legacy ? item.taskMoney + '（旧任务，未冻结）' : '每人 ' + item.taskMoney + ' 江湖币' + (item.mock ? '（模拟）' : '')}}</text>
       <text wx:if="{{item.taskRemark}}">备注：{{item.taskRemark}}</text>
-      <text>领取时间：{{formatTime(item.takeTime)}}</text>
-      <text>发布者手机号：{{item.publisherPhone}}</text>
+      <text>领取时间：{{item.takeTime}}</text>
+      <text>发布者手机号：{{item.publisherPhone || '未提供'}}</text>
+      <text wx:if="{{item.me.reason}}">退回原因：{{item.me.reason}}</text>
     </view>
 
     <!-- 按钮区域：已经提交凭证就隐藏完成任务 -->
-    <view class="btn-row" wx:if="{{!item.myProofInfo}}">
+    <view class="btn-row" wx:if="{{!item.legacy && !item.myProofInfo}}">
       <button class="green-btn" catchtap="openProofPopup" data-taskid="{{item._id}}">完成任务</button>
       <button class="blue-btn" catchtap="goChatToPublisher" data-openid="{{item._openid}}">发消息</button>
       <button class="red-btn" catchtap="giveUpTask" data-taskid="{{item._id}}">放弃任务</button>
     </view>
     <view class="btn-row" wx:else>
       <button class="blue-btn" catchtap="goChatToPublisher" data-openid="{{item._openid}}">发消息</button>
-      <button class="red-btn" catchtap="giveUpTask" data-taskid="{{item._id}}" wx:if="{{!item.myProofInfo.isConfirm}}">放弃任务</button>
+      <button class="red-btn" catchtap="giveUpTask" data-taskid="{{item._id}}" wx:if="{{!item.legacy && !item.myProofInfo.isConfirm}}" disabled="{{true}}">放弃任务</button>
     </view>
   </view>
 
@@ -45,12 +46,12 @@
     <view class="pop-title">提交任务凭证</view>
     <!-- 图片预览区 -->
     <view class="img-box">
-      <view class="img-item" wx:for="{{proofImgList}}" wx:key="*this" catchtap="delImg" data-idx="{{index}}">
+      <view class="img-item" wx:for="{{proofImgList}}" wx:key="*this" catchtap="delProofImg" data-index="{{index}}">
         <image src="{{item}}" mode="aspectFill"></image>
       </view>
-      <view class="add-img" catchtap="chooseProofImg">+ 添加图片</view>
+      <view class="add-img" wx:if="{{proofImgList.length < 3}}" catchtap="chooseProofImg">+ 添加图片</view>
     </view>
-    <textarea placeholder="任务描述（选填）" bindinput="inputDesc" value="{{proofDesc}}"></textarea>
+    <textarea placeholder="任务描述（选填）" bindinput="onProofInput" value="{{proofDesc}}"></textarea>
     <view class="pop-btn-row">
       <button catchtap="closeProofPopup">取消</button>
       <button type="primary" catchtap="submitProof" loading="{{submitting}}">提交凭证</button>

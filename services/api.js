@@ -1,0 +1,44 @@
+const config = require('./config')
+const { money, parse } = require('./core')
+// 生成一次操作的请求编号。支付或发布重试时，页面需要继续使用首次生成的编号。
+function nonce() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,12) + Math.random().toString(36).slice(2,10)
+}
+function toast(title) { wx.showToast({ title, icon: 'none', duration: 2600 }) }
+function confirm(title, content) {
+  return new Promise(resolve => wx.showModal({title, content, success: r => resolve(r.confirm), fail: () => resolve(false)}))
+}
+// 页面统一调用 call(操作名, 参数)。例如 call("list", ...) 查任务，call("wallet") 查余额。
+async function call(op, params = {}) {
+  const uid = getApp().globalData.openid
+  if (!uid) throw new Error('请先登录')
+  // 资料、任务和余额均以云端为准。不能在网络失败后悄悄切换到本机数据。
+  const paymentMode = config.paymentMode
+  let result
+  try {
+    const response = await wx.cloud.callFunction({
+      name: 'jhWallet', data: { op, params, paymentMode, sessionUid: uid }
+    })
+    result = response.result
+  } catch (e) {
+    if (/FUNCTION_NOT_FOUND|function not found|云函数不存在|-501000/i.test(e.errMsg || e.message || '')) {
+      throw new Error('请先在当前小程序云环境上传并部署 jhWallet 云函数')
+    }
+    throw e
+  }
+  if (uid !== getApp().globalData.openid) throw new Error('登录账号已变化，请刷新')
+  if (!result || !result.success) throw new Error((result && result.message) || '请刷新查看最新状态')
+  if (result.paymentMode !== paymentMode) throw new Error('请检查 jhWallet 云函数版本和支付模式')
+  return result.data
+}
+function date(ms) {
+  const d = new Date(ms)
+  const two = v => ('0'+v).slice(-2)
+  return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+' '+two(d.getHours())+':'+two(d.getMinutes())
+}
+function error(e) {
+  const message = e && (e.business || (!e.errMsg && e.message && /[\u4e00-\u9fff]/.test(e.message))) ? e.message :
+    '网络或服务异常，请刷新核对原记录'
+  wx.showModal({title:'操作提示', content:message, showCancel:false})
+}
+module.exports = { call, nonce, money, parse, toast, confirm, error, date, mock:config.paymentMode === 'mock' }

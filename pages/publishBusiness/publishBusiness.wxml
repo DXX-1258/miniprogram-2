@@ -34,8 +34,8 @@
   </view>
 
   <view class="form-item">
-    <text class="label">任务报酬（金额） <text class="star">*</text></text>
-    <input class="input" type="number" placeholder="请输入金额（如：3）" bindinput="onRewardInput" value="{{taskMoney}}"/>
+    <text class="label">每人报酬（江湖币） <text class="star">*</text></text>
+    <input class="input" type="digit" maxlength="9" placeholder="请输入金额（如：3）" bindinput="onRewardInput" value="{{taskMoney}}"/>
   </view>
 
   <view class="form-item">

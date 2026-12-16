@@ -1,17 +1,22 @@
-<view class="page-title">余额明细</view>
+<view class="page-title">{{tab==='ledger'?'余额明细':'充值与提现'}}</view>
 
+<!-- 余额明细和充值提现订单共用列表。点击顶部链接时切换 tab 并重新加载。 -->
 <scroll-view class="detail-list" scroll-y>
-  <view class="detail-item" wx:for="{{durationDetails}}" wx:key="_id">
+  <view style="text-align:right" class="detail-time" bindtap="switchTab" data-tab="{{tab==='ledger'?'orders':'ledger'}}">{{tab==='ledger'?'查看充值与提现 ›':'返回余额明细 ›'}}</view>
+  <view class="detail-item" wx:for="{{durationDetails}}" wx:key="id">
     <view class="detail-header">
-      <text class="detail-source">{{item.remark}}</text>
-      <text class="detail-time">{{item.createTime}}</text>
+      <text class="detail-source">{{item.title}}</text>
+      <text class="detail-time">{{item.time}}</text>
     </view>
+    <view wx:if="{{item.info}}" class="detail-time">{{item.info}}</view>
+    <view class="detail-time" style="word-break:break-all"><text selectable="true">{{item.ref}}</text></view>
     <view class="detail-footer">
-      <text class="duration-value">+{{item.amount}} 元</text>
+      <text class="duration-value">{{item.value}} {{tab==='ledger'?'江湖币':'元'}}</text>
     </view>
   </view>
 
   <view class="empty-view" wx:if="{{durationDetails.length === 0}}">
-    暂无余额明细
+    {{tab==='ledger'?'暂无余额明细':'暂无充值与提现订单'}}
   </view>
+  <button wx:if="{{more}}" size="mini" bindtap="next">加载更多</button>
 </scroll-view>

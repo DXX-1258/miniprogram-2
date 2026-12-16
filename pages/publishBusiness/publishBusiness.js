@@ -1,4 +1,5 @@
-const db = wx.cloud.database()
+const publish = require('../../services/publish')
+const api = require('../../services/api')
 Page({
   data: {
     taskDesc: '',
@@ -76,35 +77,17 @@ Page({
     }
 
     try {
-      const app = getApp()
-      const openid = app.globalData.openid
-      await db.collection('tasks').add({
-        data: {
-          taskDesc: taskDesc,
-          taskDate: date,
-          taskTime: time,
-          taskAddr: taskAddr,
-          taskBoyNum: Number(taskBoyNum || 0),
-          taskGirlNum: Number(taskGirlNum || 0),
-          taskMoney: Number(taskMoney),
-          taskRemark: taskRemark,
-          taskClass: "business",
-          isTaken: false,
-          takerOpenid: "",
-          applicants: [],
-          applicantCount: 0,
-          createTime: db.serverDate()
-        }
-      })
+      // 任务和每个名额的预算一起提交，避免只发布任务却没有冻结报酬。
+      if (!await publish('business', this.data)) return
       wx.showToast({ title: '发布成功' })
       setTimeout(() => {
         wx.navigateBack()
       }, 1200)
     } catch (err) {
-      console.error(err)
-      wx.showToast({ title: '发布失败', icon: 'none' })
+      api.error(err)
+    } finally {
+      this._lock = false
+      this.setData({ submitting: false })
     }
-    this._lock = false
-    this.setData({ submitting: false })
   }
 })

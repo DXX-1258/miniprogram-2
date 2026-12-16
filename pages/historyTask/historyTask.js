@@ -1,8 +1,11 @@
 const app = getApp()
+const tasks = require('../../services/tasks')
+const api = require('../../services/api')
 const db = wx.cloud.database()
 Page({
   data:{
     historyList:[],
+    paidPublish: [], paidReceive: [],
     publishHistory:[],
     receiveHistory:[],
     currentTab: "publish"
@@ -11,6 +14,41 @@ Page({
     this.loadHistoryTask()
   },
   async loadHistoryTask(){
+    if (!app.globalData.openid) return
+    await Promise.all([this.loadOriginalHistory(), this.loadPaidHistory()])
+  },
+
+  // 原系统的任务和已结算的付费任务分开查询，避免把历史报酬再次计入可提现余额。
+  async loadPaidHistory() {
+    try {
+      const [mine, joined] = await Promise.all([
+        tasks.list('mine', { history: true }),
+        tasks.list('joined', { history: true })
+      ])
+      this.setData({
+        paidPublish: mine.items, paidReceive: joined.items,
+        morePublish: mine.more, moreReceive: joined.more
+      })
+    } catch (err) {
+      api.error(err)
+    }
+  },
+  async onReachBottom() {
+    const mine = this.data.currentTab === 'publish'
+    const list = mine ? 'paidPublish' : 'paidReceive'
+    const more = mine ? 'morePublish' : 'moreReceive'
+    if (this.loading || !this.data[more]) return
+    this.loading = true
+    try {
+      const result = await tasks.list(mine ? 'mine' : 'joined', { history: true }, this.data[list])
+      this.setData({ [list]: result.items, [more]: result.more })
+    } catch (err) {
+      api.error(err)
+    } finally {
+      this.loading = false
+    }
+  },
+  async loadOriginalHistory(){
     const myOpenid = app.globalData.openid
     if(!myOpenid) {
       console.log("未获取 openid")
