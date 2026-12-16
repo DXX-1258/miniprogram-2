@@ -1,0 +1,20 @@
+<image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
+<view class="chat-container">
+  <scroll-view scroll-y class="msg-scroll" scroll-top="{{scrollTop}}">
+    <view wx:for="{{msgList}}" wx:key="_id" class="msg-item {{item.sendOpenid === myOpenid ? 'self' : 'other'}}">
+      <!-- 对方消息：头像在左边，拼接时间戳防缓存 -->
+      <view wx:if="{{item.sendOpenid !== myOpenid}}" class="avatar-wrap">
+        <image class="avatar" src="{{targetUser.avatar + '?t=' + Date.now()}}" mode="aspectFill"></image>
+      </view>
+      <view class="msg-content">{{item.content}}</view>
+      <!-- 自己消息：头像在右边，拼接时间戳防缓存 -->
+      <view wx:if="{{item.sendOpenid === myOpenid}}" class="avatar-wrap">
+        <image class="avatar" src="{{myAvatar + '?t=' + Date.now()}}" mode="aspectFill"></image>
+      </view>
+    </view>
+  </scroll-view>
+  <view class="input-bar">
+    <input class="msg-input" bindinput="inputMsg" value="{{inputContent}}" placeholder="输入消息"/>
+    <button bindtap="sendMsg" size="mini">发送</button>
+  </view>
+</view>

@@ -1,0 +1,53 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/message/message",
+    "pages/chatDetail/chatDetail",
+    "pages/index/index",
+    "pages/publishSelect/publishSelect",
+    "pages/publish/publish",
+    "pages/publishArt/publishArt",
+    "pages/publishBusiness/publishBusiness",
+    "pages/taskList/taskList",
+    "pages/setting/setting",
+    "pages/person/person",
+    "pages/taskDetailList/taskDetailList",
+    "pages/taskPublishedList/taskPublishedList",
+    "pages/myDuration/myDuration",
+    "pages/durationDetail/durationDetail",
+    "pages/historyTask/historyTask"
+
+  ],
+  "lazyCodeLoading": "requiredComponents",
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#fff",
+    "navigationBarTitleText": "江湖令",
+    "navigationBarTextStyle": "black"
+  },
+  "tabBar": {
+    "color": "#999",
+    "selectedColor": "#2782e7",
+    "backgroundColor": "#ffffff",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "images/首页.png",
+        "selectedIconPath": "images/首页色.png"
+      },
+      {
+        "pagePath": "pages/message/message",
+        "text": "消息",
+        "iconPath": "images/消息.png",
+        "selectedIconPath": "images/暗消息.png"
+      },
+      {
+        "pagePath": "pages/person/person",
+        "text": "个人中心",
+        "iconPath": "images/个人中心.png",
+        "selectedIconPath": "images/个人中心色.png"
+      }
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+/* 总时长头部 */
+.duration-header {
+  background: linear-gradient(135deg, #3d4248, #0d0930);
+  color: #fff;
+  padding: 60rpx 20rpx;
+  text-align: center;
+  border-radius: 0 0 20rpx 20rpx;
+}
+
+.header-title {
+  font-size: 16px;
+  opacity: 0.9;
+  display: block;
+  margin-bottom: 20rpx;
+}
+
+.total-duration {
+  font-size: 48rpx;
+  font-weight: 700;
+  display: block;
+  margin-bottom: 15rpx;
+}
+
+.duration-tip {
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+/* 明细按钮 */
+.detail-btn {
+  width: 90%;
+  margin: 30rpx auto;
+  background: #fff;
+  color: #282d32;
+  border: 1rpx solid #121b27;
+  border-radius: 8rpx;
+  font-size: 14px;
+  padding: 12rpx 0;
+}
+
+/* 空状态 */
+.empty-view {
+  text-align: center;
+  font-size: 14px;
+  color: #999;
+  padding: 150rpx 0;
+  margin-top: 30rpx;
+  background: #fff;
+  border-radius: 12rpx;
+  margin: 30rpx 20rpx;
+}

@@ -1,0 +1,33 @@
+
+<!-- 顶部类型切换标签 -->
+<view class="tab-wrap">
+  <view class="tab-item {{currentTab==='fast'?'active':''}}" bindtap="switchTab" data-type="fast">快令</view>
+  <view class="tab-item {{currentTab==='art'?'active':''}}" bindtap="switchTab" data-type="art">艺令</view>
+  <view class="tab-item {{currentTab==='business'?'active':''}}" bindtap="switchTab" data-type="business">商令</view>
+</view>
+
+<view class="task-list" wx:if="{{taskList.length > 0}}">
+  <view class="task-item" wx:for="{{taskList}}" wx:key="_id">
+    <text class="type-tag">{{item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令'}}</text>
+    <view class="task-info">
+      <text class="title">任务描述：{{item.taskDesc}}</text>
+      <text class="content">时间：{{item.taskTime}}</text>
+      <text class="content">地点：{{item.taskAddr}}</text>
+      <text class="content">男生人数：{{item.taskBoyNum}}人</text>
+      <text class="content">女生人数：{{item.taskGirlNum}}人</text>
+      <text class="content">报酬：{{item.taskMoney}}时</text>
+      <text class="content" wx:if="{{item.taskRemark}}">备注：{{item.taskRemark}}</text>
+    </view>
+    <button 
+      class="take-btn" 
+      bindtap="takeTask" 
+      data-taskid="{{item._id}}"
+      disabled="{{item.isTaken || isSubmitting}}"
+    >
+      {{item.isTaken ? '已被领取' : '领取任务'}}
+    </button>
+  </view>
+</view>
+<view class="empty" wx:else>
+  <text>暂无该类型任务</text>
+</view>

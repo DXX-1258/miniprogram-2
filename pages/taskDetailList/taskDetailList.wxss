@@ -1,0 +1,121 @@
+.page-title{
+  text-align:center;
+  font-size:34rpx;
+  font-weight:bold;
+  padding:30rpx 0;
+}
+.task-list{
+  height: calc(100vh - 120rpx);
+  padding:0 20rpx;
+}
+.task-item{
+  background:#fff;
+  border-radius:12rpx;
+  padding:24rpx;
+  margin-bottom:20rpx;
+}
+.status-bar{
+  padding-bottom:16rpx;
+  border-bottom:1rpx solid #eee;
+  margin-bottom:16rpx;
+}
+.status-label{
+  color:#666;
+}
+.status-value{
+  color:#07c160;
+}
+.task-info text{
+  display:block;
+  font-size:26rpx;
+  color:#444;
+  line-height:1.6;
+}
+.btn-row{
+  display:flex;
+  gap:16rpx;
+  margin-top:20rpx;
+}
+.green-btn{
+  background:#07c160;
+  color:#fff;
+}
+.blue-btn{
+  background:#0081ff;
+  color:#fff;
+}
+.red-btn{
+  background:#f53f3f;
+  color:#fff;
+}
+.empty-tip{
+  text-align:center;
+  padding:100rpx 0;
+  color:#999;
+}
+
+/* 弹窗样式 */
+.mask{
+  position: fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background:rgba(0,0,0,0.6);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  z-index:9999;
+}
+.popup{
+  width:85%;
+  background:#fff;
+  border-radius:12rpx;
+  padding:30rpx;
+}
+.pop-title{
+  text-align:center;
+  font-size:32rpx;
+  font-weight:bold;
+  margin-bottom:20rpx;
+}
+.img-box{
+  display:flex;
+  flex-wrap:wrap;
+  gap:16rpx;
+  margin:20rpx 0;
+}
+.img-item{
+  width:160rpx;
+  height:160rpx;
+  position:relative;
+}
+.img-item image{
+  width:100%;
+  height:100%;
+  border-radius:8rpx;
+}
+.add-img{
+  width:160rpx;
+  height:160rpx;
+  border:1rpx dashed #ccc;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#999;
+}
+textarea{
+  border:1rpx solid #eee;
+  padding:20rpx;
+  min-height:120rpx;
+  margin:20rpx 0;
+  border-radius:8rpx;
+}
+.pop-btn-row{
+  display:flex;
+  gap:20rpx;
+  margin-top:20rpx;
+}
+.pop-btn-row button{
+  flex:1;
+}

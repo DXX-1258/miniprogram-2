@@ -1,0 +1,54 @@
+.container {
+  background-color: #1c1c1e;
+  min-height: 100vh;
+  padding: 20rpx;
+  box-sizing: border-box;
+}
+
+.tab-wrap {
+  display: flex;
+  background: #2c2c2e;
+  border-radius: 12rpx;
+  overflow: hidden;
+  margin-bottom: 30rpx;
+}
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 24rpx 0;
+  color: #999;
+  font-size: 15px;
+}
+.tab-item.active {
+  background-color: #444;
+  color: #ffffff;
+}
+
+.list-wrap {
+  width: 100%;
+}
+.item-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+.task-item {
+  background: #2c2c2e;
+  border-radius: 14rpx;
+  padding: 30rpx;
+}
+.task-title {
+  color: #fff;
+  font-size: 16px;
+  margin-bottom: 16rpx;
+}
+.task-info {
+  color: #aaa;
+  font-size: 14px;
+}
+.empty {
+  color: #888;
+  text-align: center;
+  padding: 120rpx 0;
+  font-size: 14px;
+}

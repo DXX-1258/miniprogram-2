@@ -1,0 +1,18 @@
+<!-- 全屏背景图 -->
+<image class="bg-img" src="/images/bg-full.png" mode="aspectFill"></image>
+<view class="page-wrap">
+  <!-- 左上角设置按钮，原有跳转不变 -->
+  <view class="setting-btn" bindtap="goSetting">
+    <text>设置</text>
+  </view>
+  <!-- 两个独立圆形按钮 -->
+  <view class="circle-group">
+    <!-- 左按钮：发布任务 跳转独立类型选择页 -->
+    <view class="circle-btn">
+      <image src="{{pubImg}}" mode="aspectFill" bindtouchstart="onPressPub" bindtouchend="onCancelPub"></image>
+    </view>
+    <view class="circle-btn">
+      <image src="{{recImg}}" mode="aspectFill" bindtouchstart="onPressRec" bindtouchend="onCancelRec"></image>
+    </view>
+  </view>
+</view>

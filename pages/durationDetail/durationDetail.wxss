@@ -1,0 +1,41 @@
+.page-title {
+  text-align: center;
+  padding: 20rpx;
+  font-size: 34rpx;
+  font-weight: bold;
+}
+.detail-list {
+  height: calc(100vh - 120rpx);
+  padding: 0 24rpx;
+  box-sizing: border-box;
+}
+.detail-item {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 30rpx;
+  margin-bottom: 20rpx;
+}
+.detail-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+.detail-source {
+  font-size: 30rpx;
+  color: #333;
+}
+.detail-time {
+  font-size: 24rpx;
+  color: #999;
+}
+.duration-value {
+  font-size: 32rpx;
+  color: #07c160;
+  font-weight: bold;
+}
+.empty-view {
+  text-align: center;
+  margin-top: 120rpx;
+  color: #999;
+  font-size: 28rpx;
+}

@@ -1,0 +1,55 @@
+.page-title{
+  text-align:center;
+  font-size:34rpx;
+  font-weight:bold;
+  padding:30rpx 0;
+}
+.task-list{
+  height: calc(100vh - 120rpx);
+  padding:0 20rpx;
+}
+.task-item{
+  background:#fff;
+  border-radius:12rpx;
+  padding:24rpx;
+  margin-bottom:20rpx;
+}
+.status-bar{
+  padding-bottom:16rpx;
+  border-bottom:1rpx solid #eee;
+  margin-bottom:16rpx;
+}
+.status-label{
+  color:#666;
+}
+.status-value{
+  color:#07c160;
+}
+.task-info text{
+  display:block;
+  font-size:26rpx;
+  color:#444;
+  line-height:1.6;
+}
+.btn-row{
+  display:flex;
+  gap:16rpx;
+  margin-top:20rpx;
+}
+.green-btn{
+  background:#07c160;
+  color:#fff;
+}
+.blue-btn{
+  background:#0081ff;
+  color:#fff;
+}
+.red-btn{
+  background:#f53f3f;
+  color:#fff;
+}
+.empty-tip{
+  text-align:center;
+  padding:100rpx 0;
+  color:#999;
+}

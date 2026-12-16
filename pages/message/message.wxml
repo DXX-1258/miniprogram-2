@@ -1,0 +1,14 @@
+<image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
+<view class="chat-list" wx:if="{{chatList.length>0}}">
+  <view class="chat-item" wx:for="{{chatList}}" wx:key="_id" bindtap="goChat" data-session="{{item}}">
+    <view class="avatar">
+      <text>{{item.nickName?item.nickName[0]:"?"}}</text>
+    </view>
+    <view class="chat-info">
+      <view class="name">{{item.nickName}}</view>
+      <view class="last-msg">{{item.lastContent}}</view>
+    </view>
+    <view class="time">{{item.lastTime}}</view>
+  </view>
+</view>
+<view class="empty-tip" wx:else>暂无聊天会话</view>

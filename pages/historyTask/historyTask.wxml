@@ -1,0 +1,32 @@
+<view class="container">
+  <view class="tab-wrap">
+    <view class="tab-item {{currentTab === 'publish' ? 'active' : ''}}" data-tab="publish" bindtap="changeTab">
+      我发布的历史
+    </view>
+    <view class="tab-item {{currentTab === 'receive' ? 'active' : ''}}" data-tab="receive" bindtap="changeTab">
+      我领取的历史
+    </view>
+  </view>
+
+  <view class="list-wrap">
+    <view wx:if="{{currentTab === 'publish'}}">
+      <view wx:if="{{publishHistory.length === 0}}" class="empty">暂无发布历史任务</view>
+      <view wx:else class="item-wrap">
+        <view class="task-item" wx:for="{{publishHistory}}" wx:key="_id">
+          <view class="task-title">{{item.taskDesc}}</view>
+          <view class="task-info">报酬：{{item.taskMoney}} 元</view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{currentTab === 'receive'}}">
+      <view wx:if="{{receiveHistory.length === 0}}" class="empty">暂无领取历史任务</view>
+      <view wx:else class="item-wrap">
+        <view class="task-item" wx:for="{{receiveHistory}}" wx:key="_id">
+          <view class="task-title">{{item.taskDesc}}</view>
+          <view class="task-info">报酬：{{item.taskMoney}} 元</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,92 @@
+/* pages/person/person.wxss */
+.person-container {
+  background-color: transparent;  /* ✅ 把灰色改成透明！重点！ */
+  min-height: 100vh;
+}
+/* 顶部栏 */
+.top-bar {
+  background-color: #1a242d;
+  padding: 20rpx 30rpx;
+  display: flex;
+  align-items: center;
+  color: #faf6f6;
+}
+.avatar {
+  width: 100rpx;
+  height: 100rpx;
+  border-radius: 50%;
+  margin-right: 20rpx;
+}
+.user-info {
+  flex: 1; 
+  display: flex;
+  flex-direction: column; /* 让昵称和欢迎语垂直排列 */
+}
+.login-btn {
+  font-size: 32rpx;
+  font-weight: bold;
+}
+.user-name {
+  font-size: 32rpx;
+  font-weight: bold;
+}
+.welcome {
+  font-size: 24rpx;
+  opacity: 0.8;
+}
+.setting-icon {
+  width: 40rpx;
+  height: 40rpx;
+}
+/* 任务卡片 */
+.task-card {
+  background-color: #353740;
+  margin: 20rpx 30rpx;
+  border-radius: 10rpx;
+  display: flex;
+  justify-content: space-around;
+  padding: 30rpx 0;
+}
+.task-item {
+  text-align: center;
+}
+.task-title {
+  font-size: 32rpx;
+  font-weight: bold;
+}
+/* 选项项 */
+.option-item {
+  background-color: #797c89;
+  margin: 20rpx 30rpx;
+  border-radius: 10rpx;
+  display: flex;
+  align-items: center;
+  padding: 30rpx;
+}
+.option-icon {
+  width: 40rpx;
+  height: 40rpx;
+  margin-right: 20rpx;
+}
+.option-text {
+  font-size: 30rpx;
+  flex: 1;
+}
+.arrow {
+  width: 20rpx;
+  height: 30rpx;
+}
+/* 个人页面背景 */
+.pub-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -999;
+}
+.info-item{
+  padding:30rpx;
+  font-size:28rpx;
+  color:#333;
+}

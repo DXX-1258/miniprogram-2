@@ -1,0 +1,82 @@
+<view class="setting-container">
+  <!-- 身份切换（原有代码，不变） -->
+  <view class="role-item">
+    <text class="role-label">当前身份：</text>
+    <picker mode="selector" range="{{roleList}}" value="{{roleIndex}}" bindchange="changeRole">
+      <view class="role-picker">
+        {{roleList[roleIndex]}}
+        <icon type="arrowright" size="16"></icon>
+      </view>
+    </picker>
+  </view>
+
+  <!-- 新增：编辑个人信息入口 -->
+  <view class="edit-item" bindtap="showEditModal">
+    <text class="edit-label">个人信息：</text>
+    <view class="edit-picker">
+      编辑个人资料
+      <icon type="arrowright" size="16"></icon>
+    </view>
+  </view>
+
+  <!-- 返回上一级按钮（原有代码，不变） -->
+  <button class="back-btn" bindtap="goBack">返回上一界面</button>
+
+  <!-- 新增：编辑个人信息弹窗 -->
+  <modal class="edit-modal" hidden="{{!editModalShow}}" confirm-text="保存" cancel-text="取消" bindconfirm="saveUserInfo" bindcancel="hideEditModal">
+    <view class="edit-content">
+      <!-- 头像编辑 -->
+      <view class="edit-info-item">
+        <text class="info-label">头像</text>
+        <view class="avatar-wrap" bindtap="chooseAvatar">
+          <image class="edit-avatar" src="{{userInfo.avatar}}"></image>
+          <text class="change-text">更换</text>
+        </view>
+      </view>
+
+      <!-- 姓名编辑 -->
+      <view class="edit-info-item">
+        <text class="info-label">姓名</text>
+        <input 
+          class="info-input" 
+          placeholder="请输入姓名" 
+          value="{{userInfo.name}}" 
+          bindinput="onNameInput"
+        />
+      </view>
+
+      <!-- 性别选择 -->
+      <view class="edit-info-item">
+        <text class="info-label">性别</text>
+        <picker mode="selector" range="{{genderList}}" value="{{genderIndex}}" bindchange="onGenderChange">
+          <view class="picker-text">
+            {{genderList[genderIndex]}}
+          </view>
+        </picker>
+      </view>
+
+      <!-- 手机号 -->
+      <view class="edit-info-item">
+        <text class="info-label">手机号</text>
+        <input 
+          class="info-input" 
+          placeholder="请输入手机号" 
+          value="{{userInfo.phone}}" 
+          bindinput="onPhoneInput"
+          type="number"
+        />
+      </view>
+
+      <!-- 学号 -->
+      <view class="edit-info-item">
+        <text class="info-label">学号</text>
+        <input 
+          class="info-input" 
+          placeholder="请输入学号" 
+          value="{{userInfo.studentId}}" 
+          bindinput="onStudentIdInput"
+        />
+      </view>
+    </view>
+  </modal>
+</view>

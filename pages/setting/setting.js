@@ -1,0 +1,142 @@
+const app = getApp();
+
+Page({
+  // 页面数据（原有 + 新增）
+  data: {
+    roleList: ['发布者', '领取者'], // 原有：身份选项
+    roleIndex: 1, // 原有：默认选中“领取者”
+    // 新增：编辑相关数据
+    editModalShow: false, // 编辑弹窗显隐
+    userInfo: { // 用户信息
+      avatar: "/images/个人中心.png", // 默认头像（替换为你实际的默认图路径）
+      name: "",
+      gender: "",
+      phone: "",
+      studentId: ""
+    },
+    genderList: ["未知", "男", "女"], // 性别选项
+    genderIndex: 0 // 性别选择器默认索引
+  },
+
+  // 页面加载（原有逻辑 + 新增读取用户信息）
+  onLoad(options) {
+    // 原有：初始化身份选择器
+    const currentRole = app.globalData.userRole;
+    this.setData({
+      roleIndex: currentRole === 'publisher' ? 0 : 1
+    });
+    // 新增：读取缓存的用户信息
+    this.getUserInfo();
+
+ // 新增：如果从person页面跳转过来，直接弹出编辑弹窗
+ if (options.showEdit === '1') {
+  this.setData({ editModalShow: true });
+}
+
+  },
+
+  // 原有：切换身份（完全不变）
+  changeRole(e) {
+    const selectIndex = e.detail.value;
+    const newRole = selectIndex === '0' ? 'publisher' : 'taker';
+    app.globalData.userRole = newRole;
+    wx.setStorageSync('userRole', newRole);
+    this.setData({ roleIndex: selectIndex });
+    wx.showToast({ title: '身份切换成功', icon: 'success' });
+  },
+
+  // 原有：返回上一级（完全不变）
+  goBack() {
+    wx.navigateBack({ delta: 1 });
+  },
+
+  // ===================== 新增：编辑个人信息相关方法 =====================
+  // 读取缓存中的用户信息
+  getUserInfo() {
+    const userInfo = wx.getStorageSync("userInfo") || {};
+    this.setData({
+      userInfo: {
+        avatar: userInfo.avatar || "/images/个人中心.png",
+        name: userInfo.name || "",
+        phone: userInfo.phone || "",
+        studentId: userInfo.studentId || "",
+        gender: userInfo.gender || ""
+      }
+    });
+    // 设置性别选择器默认值
+    const genderIndex = this.data.genderList.indexOf(this.data.userInfo.gender) || 0;
+    this.setData({ genderIndex });
+  },
+
+  // 显示编辑弹窗
+  showEditModal() {
+    this.setData({ editModalShow: true });
+  },
+
+  // 隐藏编辑弹窗
+  hideEditModal() {
+    this.setData({ editModalShow: false });
+  },
+
+  // 选择头像
+  chooseAvatar() {
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ["image"],
+      sourceType: ["album", "camera"],
+      success: (res) => {
+        const tempFilePath = res.tempFiles[0].tempFilePath;
+        this.setData({
+          "userInfo.avatar": tempFilePath
+        });
+      }
+    });
+  },
+
+  // 姓名输入
+  onNameInput(e) {
+    this.setData({
+      "userInfo.name": e.detail.value
+    });
+  },
+
+  // 性别选择
+  onGenderChange(e) {
+    const index = e.detail.value;
+    this.setData({
+      genderIndex: index,
+      "userInfo.gender": this.data.genderList[index]
+    });
+  },
+
+  // 手机号输入
+  onPhoneInput(e) {
+    this.setData({
+      "userInfo.phone": e.detail.value
+    });
+  },
+
+  // 学号输入
+  onStudentIdInput(e) {
+    this.setData({
+      "userInfo.studentId": e.detail.value
+    });
+  },
+
+  // 保存用户信息
+  saveUserInfo() {
+    const { userInfo } = this.data;
+    // 手机号格式校验
+    if (userInfo.phone && !/^1[3-9]\d{9}$/.test(userInfo.phone)) {
+      wx.showToast({ title: "手机号格式错误", icon: "none" });
+      return;
+    }
+
+    // 保存到缓存
+    wx.setStorageSync("userInfo", userInfo);
+    wx.showToast({ title: "保存成功" });
+
+    // 关闭弹窗
+    this.hideEditModal();
+  }
+});

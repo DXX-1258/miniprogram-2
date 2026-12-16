@@ -1,0 +1,16 @@
+<!-- 总时长展示 -->
+<view class="duration-header">
+  <text class="header-title">累计余额</text>
+  <text class="total-duration">{{totalDuration}} 元</text>
+  <text class="duration-tip">江湖币可通过完成任务获得</text>
+</view>
+
+<!-- 余额明细按钮 -->
+<button class="detail-btn" bindtap="gotoDurationDetail">
+  查看余额明细
+</button>
+
+<!-- 空状态（无余额时显示） -->
+<view class="empty-view" wx:if="{{totalDuration === 0}}">
+  暂无余额，快去领取并完成任务吧～
+</view>

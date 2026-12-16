@@ -1,0 +1,13 @@
+<image class="bg-img" src="/images/bg_publish.png" mode="aspectFill"></image>
+<view class="wrap">
+<text class="title">请选择发布任务类型</text>
+<view class="btn-box" bindtap="goFast">
+  <image class="btn-img" src="/images/btn_kuai.png" mode="aspectFit"></image>
+</view>
+<view class="btn-box" bindtap="goArt">
+  <image class="btn-img" src="/images/btn_yi.png" mode="aspectFit"></image>
+</view>
+<view class="btn-box" bindtap="goShop">
+  <image class="btn-img" src="/images/btn_shang.png" mode="aspectFit"></image>
+</view>
+</view>

@@ -1,0 +1,102 @@
+/* 原有样式（不变） */
+.setting-container {
+  padding: 40rpx;
+}
+.role-item {
+  display: flex;
+  align-items: center;
+  padding: 20rpx 0;
+  border-bottom: 1px solid #eeeeee;
+  margin-bottom: 60rpx;
+}
+.role-label {
+  font-size: 32rpx;
+  color: #333333;
+  width: 160rpx;
+}
+.role-picker {
+  flex: 1;
+  font-size: 32rpx;
+  color: #666666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.back-btn {
+  background-color: #999999;
+  color: #ffffff;
+  border-radius: 30rpx;
+  height: 80rpx;
+  line-height: 80rpx;
+  font-size: 32rpx;
+}
+
+/* 新增：编辑个人信息入口样式（和身份选择样式统一） */
+.edit-item {
+  display: flex;
+  align-items: center;
+  padding: 20rpx 0;
+  border-bottom: 1px solid #eeeeee;
+  margin-bottom: 60rpx;
+}
+.edit-label {
+  font-size: 32rpx;
+  color: #333333;
+  width: 160rpx;
+}
+.edit-picker {
+  flex: 1;
+  font-size: 32rpx;
+  color: #666666;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* 新增：编辑弹窗样式 */
+.edit-modal {
+  width: 90%;
+  margin: 0 auto;
+}
+.edit-content {
+  padding: 20rpx 0;
+}
+.edit-info-item {
+  display: flex;
+  align-items: center;
+  padding: 15rpx 0;
+  border-bottom: 1px solid #eee;
+  margin-bottom: 10rpx;
+}
+.info-label {
+  width: 120rpx;
+  font-size: 28rpx;
+  color: #333;
+}
+.avatar-wrap {
+  display: flex;
+  align-items: center;
+  margin-left: 20rpx;
+}
+.edit-avatar {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  margin-right: 20rpx;
+}
+.change-text {
+  font-size: 26rpx;
+  color: #007aff;
+}
+.info-input {
+  flex: 1;
+  font-size: 28rpx;
+  padding: 10rpx 0;
+  margin-left: 20rpx;
+}
+.picker-text {
+  flex: 1;
+  font-size: 28rpx;
+  color: #666;
+  margin-left: 20rpx;
+}

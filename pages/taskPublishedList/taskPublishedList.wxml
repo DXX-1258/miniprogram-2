@@ -1,0 +1,27 @@
+<!-- 我的发布任务 -->
+<view class="page-title">我发布的任务</view>
+<scroll-view class="task-list" scroll-y>
+  <view class="task-item" wx:for="{{taskList}}" wx:key="_id">
+    <view class="status-bar">
+      <text class="status-label">状态：</text>
+      <text class="status-value">
+        {{item.isTaken ? (item.proofInfo ? (item.proofInfo.isConfirm ? '✅任务已结束' : '📥已收到凭证，待确认') : '🟡任务已被领取，等待提交凭证') : '🔵任务待领取'}}
+      </text>
+    </view>
+    <view class="task-info">
+      <text>任务描述：{{item.taskDesc}}</text>
+      <text>任务时间：{{formatTime(item.date + ' ' + item.time)}}</text>
+      <text>任务地点：{{item.taskAddr}}</text>
+      <text>男生：{{item.taskBoyNum}}人 / 女生：{{item.taskGirlNum}}人</text>
+      <text>报酬：{{item.taskMoney}}金额</text>
+      <text wx:if="{{item.taskRemark}}">备注：{{item.taskRemark}}</text>
+    </view>
+
+    <view class="btn-row">
+      <button wx:if="{{item.proofInfo && !item.proofInfo.isConfirm}}" class="green-btn" catchtap="confirmFinish" data-taskid="{{item._id}}">确认任务已结束</button>
+      <button class="blue-btn" catchtap="chatWithTaker" data-openid="{{item.takerOpenid}}" wx:if="{{item.isTaken}}">联系领取人</button>
+      <button class="red-btn" catchtap="deleteTask" data-taskid="{{item._id}}" wx:if="{{!item.isTaken}}">删除任务</button>
+    </view>
+  </view>
+  <view class="empty-tip" wx:if="{{taskList.length === 0}}">暂无你发布的任务</view>
+</scroll-view>

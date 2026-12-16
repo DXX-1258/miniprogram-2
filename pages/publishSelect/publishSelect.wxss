@@ -1,0 +1,45 @@
+page {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.bg-img {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -999;
+}
+
+.wrap {
+  width: 100%;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 60rpx;
+  box-sizing: border-box;
+}
+
+.title {
+  display: block;
+  text-align: center;
+  font-size: 36rpx;
+  color: #222;
+  margin-bottom: 60rpx;
+}
+
+/* 按钮间距从10rpx调整为22rpx，轻微拉开空隙，不会太挤 */
+.btn-box {
+  width: 100%;
+  margin-bottom: 140rpx;
+}
+
+.btn-img {
+  width: 100%;
+  max-height: 80rpx;
+  display: block;
+}
