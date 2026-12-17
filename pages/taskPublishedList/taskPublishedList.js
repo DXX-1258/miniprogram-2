@@ -206,15 +206,18 @@ Page({
       this.setData({ busy: false })
     }
   },
+  // 通知领取人。必须走 chat 云函数：chat_msg 集合已收紧为「仅管理端可读写」，
+  // 客户端直接 db.collection("chat_msg").add() 会被拒绝
   async notifyTaker(taskId, takerOpenid) {
-    await db.collection("chat_msg").add({
+    if (!takerOpenid) return
+    await wx.cloud.callFunction({
+      name: "chat",
       data: {
-        sendOpenid: app.globalData.openid,
-        receiveOpenid: takerOpenid,
-        content: "✅ 我已确认任务完成！报酬已发放到你的余额",
-        type: "notice",
+        action: "send",
+        targetOpenid: takerOpenid,
         taskId: taskId,
-        createTime: db.serverDate()
+        content: "✅ 我已确认任务完成！报酬已发放到你的余额",
+        msgType: "notice"
       }
     })
   },
@@ -252,9 +255,14 @@ Page({
   // 和领取人聊天
   chatWithTaker(e) {
     const openid = e.currentTarget.dataset.openid
-    wx.navigateTo({
-      url: `/pages/chatDetail/chatDetail?targetOpenid=${openid}`
-    })
+    const taskId = e.currentTarget.dataset.taskid
+    if (!openid) {
+      wx.showToast({ title: "领取人信息缺失", icon: "none" })
+      return
+    }
+    let url = `/pages/chatDetail/chatDetail?targetOpenid=${openid}`
+    if (taskId) url += `&taskId=${taskId}`
+    wx.navigateTo({ url })
   },
   // 删除未被领取任务
   async deleteTask(e) {

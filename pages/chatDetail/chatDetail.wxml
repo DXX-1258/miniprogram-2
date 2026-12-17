@@ -1,20 +1,78 @@
 <image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
+
 <view class="chat-container">
-  <scroll-view scroll-y class="msg-scroll" scroll-top="{{scrollTop}}">
-    <view wx:for="{{msgList}}" wx:key="_id" class="msg-item {{item.sendOpenid === myOpenid ? 'self' : 'other'}}">
-      <!-- 对方消息：头像在左边，拼接时间戳防缓存 -->
-      <view wx:if="{{item.sendOpenid !== myOpenid}}" class="avatar-wrap">
-        <image class="avatar" src="{{targetUser.avatar + '?t=' + Date.now()}}" mode="aspectFill"></image>
+  <scroll-view
+    class="msg-scroll"
+    scroll-y
+    scroll-with-animation
+    scroll-into-view="{{scrollIntoView}}"
+    enhanced
+    show-scrollbar="{{false}}"
+  >
+    <view wx:if="{{loading}}" class="tip-text">加载中…</view>
+    <view wx:if="{{!loading && msgList.length === 0}}" class="tip-text">还没有消息，先打个招呼吧</view>
+
+    <block wx:for="{{msgList}}" wx:key="_id">
+      <!-- 时间分隔 -->
+      <view wx:if="{{item.showTime}}" class="time-divider">{{item.timeText}}</view>
+
+      <!-- 系统通知：居中灰色小条，不带头像 -->
+      <view wx:if="{{item.isNotice}}" class="notice-item">
+        <text class="notice-text">{{item.content}}</text>
       </view>
-      <view class="msg-content">{{item.content}}</view>
-      <!-- 自己消息：头像在右边，拼接时间戳防缓存 -->
-      <view wx:if="{{item.sendOpenid === myOpenid}}" class="avatar-wrap">
-        <image class="avatar" src="{{myAvatar + '?t=' + Date.now()}}" mode="aspectFill"></image>
+
+      <!-- 对方消息：头像在左，白色气泡 -->
+      <view wx:elif="{{!item.isSelf}}" class="msg-item other" id="msg-{{item.idx}}">
+        <image class="avatar" src="{{item.avatar}}" mode="aspectFill"></image>
+        <image
+          wx:if="{{item.isImage}}"
+          class="msg-image"
+          src="{{item.imageUrl}}"
+          mode="widthFix"
+          bindtap="previewImage"
+          data-src="{{item.imageUrl}}"
+        ></image>
+        <view wx:else class="msg-content">{{item.content}}</view>
       </view>
-    </view>
+
+      <!-- 我的消息：头像在右，绿色气泡 -->
+      <view wx:else class="msg-item self" id="msg-{{item.idx}}">
+        <image class="avatar" src="{{item.avatar}}" mode="aspectFill"></image>
+        <image
+          wx:if="{{item.isImage}}"
+          class="msg-image"
+          src="{{item.imageUrl}}"
+          mode="widthFix"
+          bindtap="previewImage"
+          data-src="{{item.imageUrl}}"
+        ></image>
+        <view wx:else class="msg-content">{{item.content}}</view>
+      </view>
+    </block>
+
+    <view class="scroll-bottom"></view>
   </scroll-view>
+
   <view class="input-bar">
-    <input class="msg-input" bindinput="inputMsg" value="{{inputContent}}" placeholder="输入消息"/>
-    <button bindtap="sendMsg" size="mini">发送</button>
+    <view class="plus-btn" bindtap="chooseImage">
+      <text class="plus-icon">+</text>
+    </view>
+    <input
+      class="msg-input"
+      value="{{inputContent}}"
+      bindinput="inputMsg"
+      bindconfirm="sendMsg"
+      confirm-type="send"
+      confirm-hold="{{true}}"
+      cursor-spacing="20"
+      adjust-position="{{true}}"
+      placeholder="输入消息"
+      placeholder-class="input-ph"
+    />
+    <button
+      class="send-btn {{inputContent ? 'send-btn-active' : ''}}"
+      bindtap="sendMsg"
+      disabled="{{sending || !inputContent}}"
+    >发送</button>
   </view>
 </view>

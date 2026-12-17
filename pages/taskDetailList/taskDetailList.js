@@ -120,10 +120,6 @@ Page({
 
   stopBubble() {},
 
-  goChatToPublisher(e) {
-    wx.navigateTo({ url: '/pages/chatDetail/chatDetail?targetOpenid=' + e.currentTarget.dataset.openid })
-  },
-
   async giveUpTask(e) {
     const task = this.data.taskList.find(t => t._id === e.currentTarget.dataset.taskid)
     if (this.data.submitting || !task || task.myProofInfo) return
@@ -240,7 +236,20 @@ Page({
     }
   },
 
-  // 已领取列表和大厅使用同一个详情页。
+  // 发消息给发布者（wxml 里一直在调这个方法，但之前没实现，所以按钮点了没反应）
+  goChatToPublisher(e) {
+    const openid = e.currentTarget.dataset.openid
+    const taskId = e.currentTarget.dataset.taskid
+    if (!openid) {
+      wx.showToast({ title: "发布者信息缺失", icon: "none" })
+      return
+    }
+    let url = `/pages/chatDetail/chatDetail?targetOpenid=${openid}`
+    if (taskId) url += `&taskId=${taskId}`
+    wx.navigateTo({ url })
+  },
+
+  // 跳转任务详情
   goTaskDetail(e) {
     const id = e.currentTarget.dataset.taskid
     tasks.openDetail(this.data.taskList.find(t => t._id === id))

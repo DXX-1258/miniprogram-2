@@ -7,12 +7,19 @@
   </view>
   <!-- 两个独立圆形按钮 -->
   <view class="circle-group">
-    <!-- 左按钮：发布任务 跳转独立类型选择页 -->
-    <view class="circle-btn">
-      <image src="{{pubImg}}" mode="aspectFill" bindtouchstart="onPressPub" bindtouchend="onCancelPub"></image>
+    <!-- 左按钮：发布任务 -->
+    <view class="circle-item">
+      <view class="circle-btn">
+        <image src="{{pubImg}}" mode="aspectFill" bindtouchstart="onPressPub" bindtouchend="onCancelPub"></image>
+      </view>
+      <text class="circle-text">发布任务</text>
     </view>
-    <view class="circle-btn">
-      <image src="{{recImg}}" mode="aspectFill" bindtouchstart="onPressRec" bindtouchend="onCancelRec"></image>
+    <!-- 右按钮：领取任务 -->
+    <view class="circle-item">
+      <view class="circle-btn">
+        <image src="{{recImg}}" mode="aspectFill" bindtouchstart="onPressRec" bindtouchend="onCancelRec"></image>
+      </view>
+      <text class="circle-text">领取任务</text>
     </view>
   </view>
 </view>

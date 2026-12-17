@@ -22,12 +22,19 @@
         <text class="content">报酬：{{item.legacy ? item.taskMoney : '每人 ' + item.taskMoney + ' 江湖币' + (item.mock ? '（模拟）' : '')}}</text>
       </view>
     </view>
-    <view class="joined" wx:if="{{item.joined}}">已领取</view>
+    <!-- 领取后才有发布者信息。联系按钮独立响应，点卡片其他位置仍可看详情。 -->
+    <block wx:if="{{item.joined}}">
+      <view class="joined">已领取</view>
+      <view class="card-btns" wx:if="{{!item.mine && item._openid}}">
+        <button class="chat-btn" catchtap="chatWithPublisher"
+          data-openid="{{item._openid}}" data-taskid="{{item._id}}">联系雇主</button>
+      </view>
+    </block>
     <!-- 不可领取的状态用普通文本承接整卡点击，避免禁用按钮吞掉提示。 -->
     <view class="unavailable" wx:elif="{{!item.canTake && !item.needsGender}}">{{item.action}}</view>
     <button wx:else
-      class="take-btn" 
-      catchtap="takeTask" 
+      class="take-btn"
+      catchtap="takeTask"
       data-taskid="{{item._id}}"
       disabled="{{isSubmitting}}"
     >

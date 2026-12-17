@@ -47,7 +47,7 @@
         </view>
         <view class="btn-row">
           <button wx:if="{{!item.legacy && m.proof && !m.settled}}" class="green-btn" catchtap="confirmFinish" data-taskid="{{item._id}}" data-member="{{m.uid}}" disabled="{{busy}}">{{item.capacity > 1 ? '验收并支付给接单人 ' + (pos + 1) : '确认任务已结束'}}</button>
-          <button class="blue-btn" catchtap="chatWithTaker" data-openid="{{m.uid}}">联系领取人</button>
+          <button class="blue-btn" catchtap="chatWithTaker" data-openid="{{m.uid}}" data-taskid="{{item._id}}">联系领取人</button>
         </view>
         <button wx:if="{{!item.legacy && m.proof && !m.settled}}" size="mini" catchtap="rejectProof" data-member="{{m.uid}}" data-taskid="{{item._id}}" disabled="{{busy}}">退回凭证</button>
         <view wx:if="{{reject && reject.task.id === item.id && reject.member === m.uid}}">

@@ -16,7 +16,8 @@
     "pages/taskPublishedList/taskPublishedList",
     "pages/myDuration/myDuration",
     "pages/durationDetail/durationDetail",
-    "pages/historyTask/historyTask"
+    "pages/historyTask/historyTask",
+    "pages/suggest/suggest"
 
   ],
   "lazyCodeLoading": "requiredComponents",
