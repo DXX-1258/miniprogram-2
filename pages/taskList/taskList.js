@@ -34,6 +34,19 @@ Page({
     this.setData({ taskList: filterArr });
   },
 
+  // ========== 联系雇主：直接跳到聊天页 ==========
+  chatWithPublisher(e) {
+    const openid = e.currentTarget.dataset.openid
+    const taskId = e.currentTarget.dataset.taskid
+    if (!openid) {
+      wx.showToast({ title: "发布者信息缺失", icon: "none" })
+      return
+    }
+    let url = `/pages/chatDetail/chatDetail?targetOpenid=${openid}`
+    if (taskId) url += `&taskId=${taskId}`
+    wx.navigateTo({ url })
+  },
+
   // ==========替换后的 takeTask（只改这个函数，其余全部保留）==========
   async takeTask(e) {
     // 快速点击拦截，正在提交直接返回

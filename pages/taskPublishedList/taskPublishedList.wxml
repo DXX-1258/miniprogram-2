@@ -19,7 +19,7 @@
 
     <view class="btn-row">
       <button wx:if="{{item.proofInfo && !item.proofInfo.isConfirm}}" class="green-btn" catchtap="confirmFinish" data-taskid="{{item._id}}">确认任务已结束</button>
-      <button class="blue-btn" catchtap="chatWithTaker" data-openid="{{item.takerOpenid}}" wx:if="{{item.isTaken}}">联系领取人</button>
+      <button class="blue-btn" catchtap="chatWithTaker" data-openid="{{item.takerOpenid}}" data-taskid="{{item._id}}" wx:if="{{item.isTaken}}">联系领取人</button>
       <button class="red-btn" catchtap="deleteTask" data-taskid="{{item._id}}" wx:if="{{!item.isTaken}}">删除任务</button>
     </view>
   </view>

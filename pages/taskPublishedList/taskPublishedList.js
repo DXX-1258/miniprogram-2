@@ -101,17 +101,17 @@ Page({
           if (!cloudRes.result.success) {
             throw new Error(cloudRes.result.msg || "报酬发放失败")
           }
-          // 发通知消息给领取人
+          // 发通知消息给领取人（走云函数：chat_msg 集合已收紧为仅管理端可写）
           const task = this.data.taskList.find(i => i._id === taskId)
           if (task && task.takerOpenid) {
-            await db.collection("chat_msg").add({
+            await wx.cloud.callFunction({
+              name: "chat",
               data: {
-                sendOpenid: app.globalData.openid,
-                receiveOpenid: task.takerOpenid,
-                content: "✅ 我已确认任务完成！任务正式结束，报酬已发放到你的余额",
-                type: "notice",
+                action: "send",
+                targetOpenid: task.takerOpenid,
                 taskId: taskId,
-                createTime: db.serverDate()
+                content: "✅ 我已确认任务完成！任务正式结束，报酬已发放到你的余额",
+                msgType: "notice"
               }
             })
           }
@@ -129,9 +129,14 @@ Page({
   // 和领取人聊天
   chatWithTaker(e) {
     const openid = e.currentTarget.dataset.openid
-    wx.navigateTo({
-      url: `/pages/chatDetail/chatDetail?targetOpenid=${openid}`
-    })
+    const taskId = e.currentTarget.dataset.taskid
+    if (!openid) {
+      wx.showToast({ title: "领取人信息缺失", icon: "none" })
+      return
+    }
+    let url = `/pages/chatDetail/chatDetail?targetOpenid=${openid}`
+    if (taskId) url += `&taskId=${taskId}`
+    wx.navigateTo({ url })
   },
   // 删除未被领取任务
   async deleteTask(e) {

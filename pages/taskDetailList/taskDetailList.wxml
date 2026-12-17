@@ -24,11 +24,11 @@
     <!-- 按钮区域：已经提交凭证就隐藏完成任务 -->
     <view class="btn-row" wx:if="{{!item.myProofInfo}}">
       <button class="green-btn" catchtap="openProofPopup" data-taskid="{{item._id}}">完成任务</button>
-      <button class="blue-btn" catchtap="goChatToPublisher" data-openid="{{item._openid}}">发消息</button>
+      <button class="blue-btn" catchtap="goChatToPublisher" data-openid="{{item._openid}}" data-taskid="{{item._id}}">发消息</button>
       <button class="red-btn" catchtap="giveUpTask" data-taskid="{{item._id}}">放弃任务</button>
     </view>
     <view class="btn-row" wx:else>
-      <button class="blue-btn" catchtap="goChatToPublisher" data-openid="{{item._openid}}">发消息</button>
+      <button class="blue-btn" catchtap="goChatToPublisher" data-openid="{{item._openid}}" data-taskid="{{item._id}}">发消息</button>
       <button class="red-btn" catchtap="giveUpTask" data-taskid="{{item._id}}" wx:if="{{!item.myProofInfo.isConfirm}}">放弃任务</button>
     </view>
   </view>

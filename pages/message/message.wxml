@@ -1,14 +1,27 @@
 <image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
-<view class="chat-list" wx:if="{{chatList.length>0}}">
-  <view class="chat-item" wx:for="{{chatList}}" wx:key="_id" bindtap="goChat" data-session="{{item}}">
-    <view class="avatar">
-      <text>{{item.nickName?item.nickName[0]:"?"}}</text>
-    </view>
+
+<view class="chat-list" wx:if="{{chatList.length > 0}}">
+  <view
+    class="chat-item"
+    wx:for="{{chatList}}"
+    wx:key="_id"
+    bindtap="goChat"
+    data-target="{{item.targetOpenid}}"
+    data-taskid="{{item.taskId}}"
+  >
+    <view class="avatar">{{item.letter}}</view>
     <view class="chat-info">
-      <view class="name">{{item.nickName}}</view>
-      <view class="last-msg">{{item.lastContent}}</view>
+      <view class="name-row">
+        <view class="name">{{item.nickName}}</view>
+        <view class="task-tag" wx:if="{{item.taskTitle}}">任务：{{item.taskTitle}}</view>
+      </view>
+      <view class="last-msg">{{item.lastContent || '暂无消息'}}</view>
     </view>
-    <view class="time">{{item.lastTime}}</view>
+    <view class="chat-right">
+      <view class="time">{{item.timeText}}</view>
+      <view class="badge" wx:if="{{item.unread > 0}}">{{item.unread > 99 ? '99+' : item.unread}}</view>
+    </view>
   </view>
 </view>
-<view class="empty-tip" wx:else>暂无聊天会话</view>
+<view class="empty-tip" wx:elif="{{!loading}}">暂无聊天会话</view>
+<view class="empty-tip" wx:else>加载中…</view>

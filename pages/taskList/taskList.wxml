@@ -18,14 +18,22 @@
       <text class="content">报酬：{{item.taskMoney}}时</text>
       <text class="content" wx:if="{{item.taskRemark}}">备注：{{item.taskRemark}}</text>
     </view>
-    <button 
-      class="take-btn" 
-      bindtap="takeTask" 
-      data-taskid="{{item._id}}"
-      disabled="{{item.isTaken || isSubmitting}}"
-    >
-      {{item.isTaken ? '已被领取' : '领取任务'}}
-    </button>
+    <view class="card-btns">
+      <button
+        class="chat-btn"
+        catchtap="chatWithPublisher"
+        data-openid="{{item._openid}}"
+        data-taskid="{{item._id}}"
+      >联系雇主</button>
+      <button 
+        class="take-btn" 
+        bindtap="takeTask" 
+        data-taskid="{{item._id}}"
+        disabled="{{item.isTaken || isSubmitting}}"
+      >
+        {{item.isTaken ? '已被领取' : '领取任务'}}
+      </button>
+    </view>
   </view>
 </view>
 <view class="empty" wx:else>
