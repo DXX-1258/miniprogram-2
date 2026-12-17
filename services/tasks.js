@@ -14,7 +14,7 @@ function display(task) {
   }
   return {
     ...task, mock: api.mock, _id: task.id, _openid: task.owner, taskClass: task.category,
-    taskDesc: task.desc, taskAddr: task.addr, taskRemark: task.remark,
+    taskTitle: task.title, taskDesc: task.desc, taskAddr: task.addr, taskRemark: task.remark,
     taskTime: task.date + ' ' + task.time, takeTime: me ? api.date(me.joinedAt) : '',
     taskBoyNum: boys, taskGirlNum: girls, taskMoney: api.money(unitFen),
     myProofInfo: me && me.proof ? { ...me.proof, isConfirm: !!me.settled } : null,
@@ -24,12 +24,52 @@ function display(task) {
   }
 }
 
+// 大厅只保留卡片需要的内容。未领取者不能从页面数据里取出描述或备注。
+function card(task) {
+  const { desc, remark, taskDesc, taskRemark, members, me, myProofInfo, ...brief } = task
+  return brief
+}
+const denied = '任务未领取，不能查看详情'
+function openDetail(task) {
+  // 发布者从大厅进入自己的管理详情，详情页会按当前账号再次核对归属。
+  // 旧任务没有 mine 标记，使用原记录的创建者判断。
+  const uid = getApp().globalData.openid
+  const owner = task && uid && (task.legacy ? task._openid === uid : task.mine)
+  if (!owner && (!task || !task.joined)) {
+    return wx.showModal({ title:'操作提示', content:denied, showCancel:false })
+  }
+  const page = owner ? '/pages/taskPublishedList/taskPublishedList' : '/pages/taskDetail/taskDetail'
+  wx.navigateTo({ url: page + '?taskId=' + encodeURIComponent(task._id) + (task.legacy ? '&legacy=1' : '') })
+}
+// 详情页只接收编号，重新查当前账号的领取记录。直接打开路径或放弃后返回也要复核。
+async function detail(id, legacy) {
+  if (!id || !getApp().globalData.openid) return null
+  if (legacy) {
+    const db = wx.cloud.database()
+    const receiveOpenid = getApp().globalData.openid
+    const receipt = await db.collection('receive_record').where({ taskId:id, receiveOpenid }).get()
+    if (!receipt.data.length) return null
+    const result = await db.collection('tasks').where({ _id:id }).get()
+    const row = result.data[0]
+    if (!row || receiveOpenid !== getApp().globalData.openid || (await api.call('linkedTasks', {ids:[id]})).length) return null
+    return { ...row, legacy:true, count:1, capacity:Number(row.taskBoyNum || 0) + Number(row.taskGirlNum || 0),
+      taskTime:[row.taskDate,row.taskTime].filter(Boolean).join(' ') }
+  }
+  // 使用现有按本人查询的接口，不依赖新云函数。满员的任务也在已领取列表里。
+  for (let skip = 0; ; skip += 20) {
+    const rows = await api.call('list', { scope:'joined', skip })
+    const mine = rows.find(t => t.id === id && t.joined && t.me)
+    if (mine) return display(mine)
+    if (rows.length < 20) return null
+  }
+}
+
 // 大厅的一条任务即使男生已满，只要还缺女生，也应当保留在列表中，反之亦然。
 async function list(scope, options = {}, previous = []) {
   const last = previous[previous.length - 1]
   const skip = last && last.nextOffset || previous.length
   const data = await api.call('list', { scope, ...options, skip })
-  return { items: previous.concat(data.map(display)), more: data.length === 20 }
+  return { items: previous.concat(data.map(t => scope === 'market' ? card(display(t)) : display(t))), more: data.length === 20 }
 }
 
 // 验收时带上发布者看见的版本、人数和金额。发生变更时由账本拒绝过期操作。
@@ -62,4 +102,4 @@ async function combine(paid, original, fallback) {
   }
 }
 
-module.exports = { list, submit, combine }
+module.exports = { list, submit, combine, card, display, denied, openDetail, detail }

@@ -33,6 +33,12 @@
   padding: 30rpx;
   margin-bottom: 20rpx;
 }
+/* 沿用原卡片，人数和类型分列两端，长标题及多行描述可自然换行。 */
+.task-head { display: flex; justify-content: space-between; align-items: baseline; }
+.task-count { color: #555; font-size: 26rpx; }
+.task-info { word-break: break-all; }
+.unavailable { margin-top: 20rpx; text-align: center; line-height: 88rpx; color: #aaa; background: #f7f7f7; border: 1rpx solid #ddd; border-radius: 10rpx; }
+.joined { margin-top: 20rpx; text-align: center; color: #14814a; line-height: 80rpx; background: #f0f9f4; border-radius: 8rpx; }
 .task-info .title{
   font-size: 32rpx;
   color: #222;

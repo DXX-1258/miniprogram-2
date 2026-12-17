@@ -4,10 +4,44 @@ const tasks = require('../../services/tasks')
 const api = require('../../services/api')
 Page({
   data: {
-    taskList: [], mock: api.mock, busy: false, reject: null, reason: ''
+    detailId: "", loaded: false, taskList: [], mock: api.mock, busy: false, reject: null, reason: ''
+  },
+  // 同一个页面用新实例展示详情，返回时仍保留原列表和滚动位置。
+  onLoad(options = {}) {
+    if (!options.taskId) return
+    this.legacyDetail = options.legacy === '1'
+    this.setData({ detailId: options.taskId })
+    wx.setNavigationBarTitle({ title: '任务详情' })
+  },
+  openPublished(e) {
+    const task = this.data.taskList.find(t => t._id === e.currentTarget.dataset.taskid)
+    if (!task || this.data.detailId) return
+    wx.navigateTo({ url: '/pages/taskPublishedList/taskPublishedList?taskId=' +
+      encodeURIComponent(task._id) + (task.legacy ? '&legacy=1' : '') })
+  },
+  // 卡片只保存摘要，接单人和凭证不传给列表视图。
+  summary(t) {
+    const { _id, legacy, taskClass, taskTitle, taskTime, taskAddr, taskBoyNum, taskGirlNum,
+      taskMoney, count, capacity, quota, mock } = t
+    return { _id, legacy: !!legacy, taskClass, taskTitle: taskTitle || '', taskTime, taskAddr,
+      taskBoyNum, taskGirlNum, taskMoney, count, capacity, quota: quota || {}, mock: !!mock }
+  },
+  async publishedDetail(openid, id) {
+    if (this.legacyDetail) {
+      const [, rows] = await tasks.combine(Promise.resolve({ items: [] }),
+        this.loadOriginalTasks(openid, id), { items: [] })
+      return rows.find(t => t._id === id && t._openid === openid)
+    }
+    // 沿用本人发布的分页接口，不能凭路由编号读取其他发布者的记录。
+    for (let skip = 0; ; skip += 20) {
+      const rows = await api.call('list', { scope: 'mine', skip })
+      const task = rows.find(t => t.id === id && t.mine)
+      if (task) return tasks.display(task)
+      if (rows.length < 20) return null
+    }
   },
   onShow() {
-    this.loadMyPublishTask()
+    return this.loadMyPublishTask()
   },
   onPullDownRefresh() {
     this.loadMyPublishTask()
@@ -17,10 +51,10 @@ Page({
     if (this.more && !this.loading) this.loadMyPublishTask(true)
   },
   // 沿用旧任务的查询方式，旧记录和新账本分别读取，不推算冻结金额。
-  async loadOriginalTasks(openid) {
+  async loadOriginalTasks(openid, id) {
     // 1. 先拿到我发布的全部任务
     const res = await db.collection("tasks")
-      .where({ _openid: openid })
+      .where(id ? { _openid: openid, _id: id } : { _openid: openid })
       .orderBy("createTime", "desc")
       .get()
     const taskList = res.data
@@ -36,7 +70,8 @@ Page({
       .get()
     const receiveMap = {}
     receiveResAll.data.forEach(r => {
-      receiveMap[r.taskId] = r
+      if (!receiveMap[r.taskId]) receiveMap[r.taskId] = new Set()
+      if (r.receiveOpenid) receiveMap[r.taskId].add(r.receiveOpenid)
     })
 
     // 3. 一次性批量查所有凭证（只查1次）
@@ -45,31 +80,27 @@ Page({
       .get()
     const proofMap = {}
     proofResAll.data.forEach(p => {
-      proofMap[p.taskId] = p
+      if (!proofMap[p.taskId]) proofMap[p.taskId] = []
+      proofMap[p.taskId].push(p)
     })
 
     // 组装数据
     const arr = []
     for (let t of taskList) {
-      const receiveInfo = receiveMap[t._id]
-      const proofInfo = proofMap[t._id]
-      let takerOpenid = null
-      if (receiveInfo) {
-        // 这里修复：你表里面字段是 receiveOpenid，不是 taker
-        takerOpenid = receiveInfo.receiveOpenid
-        t.isTaken = true
-      }
-      // 已经确认完成，跳过不加入列表
-      if (proofInfo && proofInfo.isConfirm === true) {
-        continue
-      }
+      const proofs = proofMap[t._id] || []
+      if (proofs.some(p => p.isConfirm === true)) continue
+      // 旧凭证按接单人匹配，只展示，不开放未冻结任务的付款操作。
+      const members = Array.from(receiveMap[t._id] || []).map(uid => {
+        const proof = proofs.find(p => p.takerOpenid === uid && (!p._openid || p._openid === uid))
+        return { uid, proof: proof ? { desc: proof.desc || '', images: proof.imgList || [] } : null }
+      })
       arr.push({
         ...t,
         legacy: true,
         taskTime: this.formatTime([t.taskDate, t.taskTime].filter(Boolean).join(" ")),
-        takerOpenid,
-        count: takerOpenid || t.isTaken ? 1 : 0,
-        members: takerOpenid ? [{uid: takerOpenid}] : [],
+        capacity: Number(t.taskBoyNum || 0) + Number(t.taskGirlNum || 0),
+        count: members.length || (t.isTaken ? 1 : 0),
+        members,
         ready: false
       })
     }
@@ -78,20 +109,31 @@ Page({
 
   async loadMyPublishTask(next = false) {
     const openid = app.globalData.openid
+    // 账号变化时清空上一个账号的任务和退回输入框。
+    if (this.owner !== openid) {
+      this.owner = openid
+      this.setData({ taskList: [], loaded: false, reject: null, reason: '' })
+    }
     if (!openid) {
       wx.showToast({ title: "请先登录", icon: "none" })
       return
     }
     this.loading = true
     try {
-      // 已发布的付费任务同时返回所有领取人及各自的凭证、结算状态。
+      if (this.data.detailId) {
+        const task = await this.publishedDetail(openid, this.data.detailId)
+        if (openid !== app.globalData.openid) return
+        this.setData({ taskList: task ? [task] : [], loaded: true })
+        return
+      }
       const [result, original] = await tasks.combine(
         tasks.list('mine', {}, next ? this.data.taskList.filter(t => !t.legacy) : []),
         next ? this.data.taskList.filter(t => t.legacy) : this.loadOriginalTasks(openid),
         { items: this.data.taskList.filter(t => !t.legacy), more: this.more }
       )
+      if (openid !== app.globalData.openid) return
       this.more = result.more
-      this.setData({ taskList: result.items.concat(original) })
+      this.setData({ taskList: result.items.concat(original).map(this.summary), loaded: true })
     } catch (err) {
       api.error(err)
     } finally {
@@ -118,7 +160,7 @@ Page({
       if (!await api.confirm('确认补冻任务报酬', message)) return
       await api.call('fundLegacy', { id: task._id, unitFen, boys, girls, desc: task.taskDesc })
       api.toast('已关联任务，请核对领取记录')
-      await this.loadMyPublishTask()
+      wx.navigateBack() // 补冻后使用新的账本编号，返回列表重新读取。
     } catch (err) {
       if (err.message && err.message.includes('余额不足')) {
         if (await api.confirm('模拟余额不足', '前往我的余额模拟充值？')) {
@@ -144,7 +186,7 @@ Page({
     this.setData({ busy: true })
     wx.showLoading({ title: "处理中" })
     try {
-      await tasks.submit(one ? 'settleOne' : 'settle', task, { member: member || '' })
+      const updated = await tasks.submit(one ? 'settleOne' : 'settle', task, { member: member || '' })
       // 沿用原来的验收通知。模拟订单不发送真实消息，通知失败也不重复付款。
       if (!api.mock) {
         for (const m of task.members) {
@@ -154,12 +196,14 @@ Page({
       }
       wx.showToast({ title: api.mock ? "模拟结算成功" : "确认成功，报酬已发放", icon: "success" })
       this.close()
+      if (updated.state === 'DONE') return wx.navigateBack()
+      await this.loadMyPublishTask()
     } catch (err) {
       api.error(err)
+      await this.loadMyPublishTask()
     } finally {
       wx.hideLoading()
       this.setData({ busy: false })
-      this.loadMyPublishTask()
     }
   },
   async notifyTaker(taskId, takerOpenid) {
@@ -202,7 +246,7 @@ Page({
       api.error(err)
     } finally {
       this.setData({ busy: false })
-      this.loadMyPublishTask()
+      await this.loadMyPublishTask()
     }
   },
   // 和领取人聊天
@@ -235,7 +279,7 @@ Page({
           }
           wx.hideLoading()
           wx.showToast({ title: "删除成功", icon: "success" })
-          this.loadMyPublishTask()
+          wx.navigateBack()
         } catch (err) {
           wx.hideLoading()
           api.error(err)

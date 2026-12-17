@@ -23,8 +23,10 @@ Page({
       .where({ isTaken: false })
       .orderBy("createTime", "desc")
       .get();
-    return res.data.map(item => ({
-      ...item, legacy: true, canTake: false, needsGender: false,
+    return res.data.map(item => tasks.card({
+      // 旧查询只返回 isTaken 为 false 的任务，人数相加前先转换为数值。
+      count: 0, capacity: Number(item.taskBoyNum || 0) + Number(item.taskGirlNum || 0),
+      ...item, joined: false, legacy: true, canTake: false, needsGender: false,
       action: '旧任务未冻结报酬', taskTime: [item.taskDate, item.taskTime].filter(Boolean).join(' ')
     }));
   },
@@ -68,9 +70,16 @@ Page({
     this.setData({ taskList: filterArr });
   },
 
+  // 点击整张卡片查看，领取按钮单独拦截点击，避免误领。
+  goTaskDetail(e) {
+    const id = e.currentTarget.dataset.taskid
+    tasks.openDetail(this.data.taskList.find(t => t._id === id))
+  },
+
   async takeTask(e) {
     // 快速点击拦截，正在提交直接返回
     if(this.data.isSubmitting) return
+    if (this.loading) return api.toast("正在刷新任务，请稍后再试")
     const taskId = e.currentTarget.dataset.taskid;
     const openid = app.globalData.openid;
     if (!openid) {
@@ -86,12 +95,17 @@ Page({
     wx.showLoading({title:"领取中..."})
     try {
       // 账本按已保存的性别复核名额，并把领取人绑定到预先冻结的这份报酬。
-      await tasks.submit('take', task)
+      // 保留刚领到的卡片，最后一个名额被领完也能直接点击查看。
+      const joined = tasks.card(tasks.display(await tasks.submit('take', task)))
+      this.tag++ // 丢弃领取前发出的旧列表响应
+      this.loading = false
+      this.setData({ allTaskData: this.data.allTaskData.map(t => t._id === taskId ? joined : t) })
+      this.filterTask(this.data.currentTab)
       wx.showToast({ title: '领取成功', icon: 'success' });
     } catch (err) {
       api.error(err)
-    } finally {
       this.getTaskList();
+    } finally {
       // 不管成功失败，解锁
       this.setData({ isSubmitting: false })
       wx.hideLoading()

@@ -1,3 +1,5 @@
+/* 复用领取页的标题、人数和任务卡片样式。 */
+@import "../taskList/taskList.wxss";
 .page-title{
   text-align:center;
   font-size:34rpx;
@@ -6,22 +8,14 @@
 }
 .task-list{
   height: calc(100vh - 120rpx);
-  padding:0 20rpx;
-}
-.task-item{
-  background:#fff;
-  border-radius:12rpx;
-  padding:24rpx;
-  margin-bottom:20rpx;
+  box-sizing:border-box;
 }
 .status-bar{
   padding-bottom:16rpx;
   border-bottom:1rpx solid #eee;
   margin-bottom:16rpx;
 }
-.status-label{
-  color:#666;
-}
+
 .status-value{
   color:#07c160;
 }

@@ -3,7 +3,7 @@
 
 <!-- 已领取任务列表 -->
 <scroll-view class="task-list" scroll-y bindscrolltolower="next">
-  <view class="task-item" wx:for="{{taskList}}" wx:key="_id">
+  <view class="task-item" wx:for="{{taskList}}" wx:key="_id" bindtap="goTaskDetail" data-taskid="{{item._id}}">
     <!-- 任务状态 -->
     <view class="status-bar">
       <text class="status-label">状态：</text>
@@ -11,12 +11,12 @@
     </view>
 
     <view class="task-info">
-      <text>任务描述：{{item.taskDesc}}</text>
+      <text>{{item.taskTitle || '旧任务'}}</text>
       <text>任务时间：{{item.taskTime}}</text>
       <text>任务地点：{{item.taskAddr}}</text>
       <text>男生人数：{{item.taskBoyNum}}人 / 女生人数：{{item.taskGirlNum}}人</text>
       <text>报酬：{{item.legacy ? item.taskMoney + '（旧任务，未冻结）' : '每人 ' + item.taskMoney + ' 江湖币' + (item.mock ? '（模拟）' : '')}}</text>
-      <text wx:if="{{item.taskRemark}}">备注：{{item.taskRemark}}</text>
+      <text wx:if="{{!item.legacy}}">已领 {{item.count}}/{{item.capacity}} 人</text>
       <text>领取时间：{{item.takeTime}}</text>
       <text>发布者手机号：{{item.publisherPhone || '未提供'}}</text>
       <text wx:if="{{item.me.reason}}">退回原因：{{item.me.reason}}</text>

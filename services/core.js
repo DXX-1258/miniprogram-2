@@ -97,7 +97,7 @@ function publicTask(t, uid, gender = '') {
   const members = mine ? t.members.map(m => ({ ...m, share: t.unitFen })) : []
   const settled = t.members.filter(m => m.settled).length
   return {
-    id: t.id, version: t.version, state: t.state, open: quota.open, desc: t.desc, date: t.date,
+    id: t.id, version: t.version, state: t.state, open: quota.open, title: t.title || '', desc: t.desc, date: t.date,
     quota, viewerGender: gender, canTake: !mine && !me && quota.open && vacancy > 0,
     time: t.time, addr: t.addr, remark: t.remark, category: t.category, capacity: t.capacity,
     boys: t.boys, girls: t.girls, fen: t.fen, count, mine, joined: !!me, members, me: me || null,
@@ -211,7 +211,7 @@ function engine(store, uid, orderKey, time = Date.now) {
   }
   // 发布者输入的是每个人的报酬 unitFen。招 2 人、每人 10 江湖币，共冻结 2000 分。
   // 旧任务只能由服务端适配器传入。客户端 publish 即使附带同名字段也无法指定成员或任务号。
-  function publish(p, legacy) {
+  function publish(p, legacy, requireTitle = false) {
     const id = legacy ? legacy.id : unique('T', p.key)
     const unitFen = amount(p.unitFen)
     const { boys, girls, category } = p
@@ -221,8 +221,12 @@ function engine(store, uid, orderKey, time = Date.now) {
     const fen = amount(unitFen * capacity)
     check(['fast','art','business'].includes(category), '任务类型不正确')
     const now = time()
+    // 新版发布必须填写标题。旧版发布和旧任务补冻允许没有标题，仍按原字段核对重试。
+    const title = typeof p.title === 'string' ? p.title.trim() : ''
+    check((!requireTitle && p.title === undefined) || legacy || (title && title.length <= 40), '请填写 1 至 40 字的任务标题')
     const fields = { desc: text(p.desc, 300), addr: text(p.addr, 120), remark: text(p.remark || '', 300, true),
       date: text(p.date, 10), time: text(p.time, 5), category, boys, girls, unitFen, fen }
+    if (title) fields.title = title
     const stamp = fields.date + 'T' + fields.time + ':00'
     // 统一按北京时间解析，避免部署服务器的时区影响任务截止时间。
     const at = Date.parse(stamp + '+08:00')
@@ -384,7 +388,7 @@ function engine(store, uid, orderKey, time = Date.now) {
   async function act(op, p = {}) {
     if (op === 'getProfile' || op === 'saveProfile') return profile(op, p)
     if (['wallet','ledger','orders','list'].includes(op)) return read(op,p)
-    if (op === 'publish') return publish(p)
+    if (op === 'publish' || op === 'publishWithTitle') return publish(p, null, op === 'publishWithTitle')
     return task(op,p)
   }
   async function myOrder(id) {

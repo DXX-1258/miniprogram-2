@@ -2,6 +2,7 @@ const publish = require('../../services/publish')
 const api = require('../../services/api')
 Page({
   data: {
+    taskTitle: '',
     taskDesc: '',
     date: '',
     time: '',
@@ -14,6 +15,10 @@ Page({
   },
   _lock: false,
 
+  // 标题单独保存，详情仍使用原来的任务描述。
+  onTitleInput(e) {
+    this.setData({ taskTitle: e.detail.value })
+  },
   onDescInput(e) {
     this.setData({ taskDesc: e.detail.value })
   },
@@ -41,6 +46,7 @@ Page({
 
   async submitTask() {
     if (this._lock) return
+    if (!this.data.taskTitle.trim()) return api.toast('请填写任务标题')
     this._lock = true
     this.setData({ submitting: true })
 

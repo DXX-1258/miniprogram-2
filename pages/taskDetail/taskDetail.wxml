@@ -1,0 +1,18 @@
+<image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
+<view class="detail" wx:if="{{task}}">
+  <view class="head">
+    <text>{{task.taskClass === 'fast' ? '快令' : task.taskClass === 'art' ? '艺令' : '商令'}}</text>
+    <text>已领 {{task.count}}/{{task.capacity}} 人</text>
+  </view>
+  <view class="title">{{task.taskTitle || '旧任务'}}</view>
+  <view>时间：{{task.taskTime}}</view>
+  <view>地点：{{task.taskAddr}}</view>
+  <view>男生人数：{{task.taskBoyNum || 0}} 人</view>
+  <view>女生人数：{{task.taskGirlNum || 0}} 人</view>
+  <view>每人报酬：{{task.taskMoney}} 江湖币{{task.legacy ? '（旧任务，未冻结）' : task.mock ? '（模拟）' : ''}}</view>
+  <view class="section">任务描述</view>
+  <text class="body">{{task.taskDesc || '暂无描述'}}</text>
+  <view class="section">备注</view>
+  <text class="body">{{task.taskRemark || '无'}}</text>
+</view>
+<view class="empty-tip" wx:else>{{message}}</view>
