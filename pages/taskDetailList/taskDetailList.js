@@ -120,10 +120,6 @@ Page({
 
   stopBubble() {},
 
-  goChatToPublisher(e) {
-    wx.navigateTo({ url: '/pages/chatDetail/chatDetail?targetOpenid=' + e.currentTarget.dataset.openid })
-  },
-
   async giveUpTask(e) {
     const task = this.data.taskList.find(t => t._id === e.currentTarget.dataset.taskid)
     if (this.data.submitting || !task || task.myProofInfo) return
