@@ -16,7 +16,7 @@ async function linkedTasks(db, store, ids) {
 
 function fields(task) {
   return {
-    category: task.taskClass, desc: task.taskDesc, addr: task.taskAddr,
+    category: task.taskClass, title: task.taskTitle || '', desc: task.taskDesc, addr: task.taskAddr,
     remark: task.taskRemark || '', date: task.taskDate || task.date, time: task.taskTime || task.time,
     boys: Number(task.taskBoyNum || 0), girls: Number(task.taskGirlNum || 0),
     unitFen: parse(task.taskMoney)

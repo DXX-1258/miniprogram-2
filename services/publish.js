@@ -2,6 +2,9 @@ const api = require('./api')
 
 // 三种发布页沿用各自的输入和校验。这里只处理单价、预算确认和提交。
 module.exports = async function publish(category, data) {
+  // 标题随草稿参与重试校验，修改标题时会重新生成发布编号。
+  const title = (data.taskTitle || '').trim()
+  if (!title || title.length > 40) return api.toast('请填写 1 至 40 字的任务标题')
   const boys = Number(data.taskBoyNum)
   const girls = Number(data.taskGirlNum)
   const count = boys + girls
@@ -12,7 +15,7 @@ module.exports = async function publish(category, data) {
   if (!unitFen || unitFen * count > 99999999) return api.toast('请检查每人金额及冻结总额')
 
   const draft = {
-    category, boys, girls, unitFen, desc: data.taskDesc, addr: data.taskAddr,
+    category, boys, girls, unitFen, title, desc: data.taskDesc, addr: data.taskAddr,
     remark: data.taskRemark, date: data.date, time: data.time
   }
   const msg = '每人 ' + api.money(unitFen) + ' × ' + count + ' 人，共冻结 ' +
@@ -26,10 +29,14 @@ module.exports = async function publish(category, data) {
   const key = previous && previous.signature === signature ? previous.key : api.nonce()
   wx.setStorageSync(storage, { signature, key })
   try {
-    await api.call('publish', { ...draft, key })
+    // 旧版云函数会忽略标题。用专用操作名，避免在旧环境里无标题发布并冻结余额。
+    await api.call('publishWithTitle', { ...draft, key })
     wx.removeStorageSync(storage)
     return true
   } catch (err) {
+    if (err.message === '模拟支付参数错误' || err.message === '操作不存在') {
+      throw new Error('当前云函数不支持任务标题，请先更新 jhWallet')
+    }
     if (!err.message || !err.message.includes('余额不足')) throw err
     if (await api.confirm('余额不足', '任务尚未发布，是否前往我的余额充值？')) {
       wx.navigateTo({ url: '/pages/myDuration/myDuration' })

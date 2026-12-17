@@ -84,7 +84,7 @@ Page({
 
       showArr.push({
         ...taskInfo,
-        legacy: true,
+        legacy: true, joined: true,
         taskTime: [taskInfo.taskDate, taskInfo.taskTime].filter(Boolean).join(" "),
         takeTime: record.createTime ? api.date(record.createTime) : "",
         myProofInfo: proofInfo || null
@@ -251,9 +251,7 @@ Page({
 
   // 跳转任务详情
   goTaskDetail(e) {
-    const taskId = e.currentTarget.dataset.taskid
-    wx.navigateTo({
-      url: `/pages/taskDetail/taskDetail?taskId=${taskId}`
-    })
+    const id = e.currentTarget.dataset.taskid
+    tasks.openDetail(this.data.taskList.find(t => t._id === id))
   }
 })

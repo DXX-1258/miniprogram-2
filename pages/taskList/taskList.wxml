@@ -7,33 +7,39 @@
 </view>
 
 <view class="task-list" wx:if="{{taskList.length > 0}}">
-  <view class="task-item" wx:for="{{taskList}}" wx:key="_id">
-    <text class="type-tag">{{item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令'}}</text>
-    <view class="task-info">
-      <text class="title">任务描述：{{item.taskDesc}}</text>
-      <text class="content">时间：{{item.taskTime}}</text>
-      <text class="content">地点：{{item.taskAddr}}</text>
-      <text class="content">男生人数：{{item.taskBoyNum}}人{{!item.legacy && item.taskBoyNum ? (item.quota.boysLeft ? "（还缺 " + item.quota.boysLeft + " 人）" : "（已满）") : ""}}</text>
-      <text class="content">女生人数：{{item.taskGirlNum}}人{{!item.legacy && item.taskGirlNum ? (item.quota.girlsLeft ? "（还缺 " + item.quota.girlsLeft + " 人）" : "（已满）") : ""}}</text>
-      <text class="content">报酬：{{item.legacy ? item.taskMoney : '每人 ' + item.taskMoney + ' 江湖币' + (item.mock ? '（模拟）' : '')}}</text>
-      <text class="content" wx:if="{{item.taskRemark}}">备注：{{item.taskRemark}}</text>
+  <view class="task-item" wx:for="{{taskList}}" wx:key="_id" bindtap="goTaskDetail" data-taskid="{{item._id}}">
+    <view class="task-summary">
+      <view class="task-head">
+        <text class="type-tag">{{item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令'}}</text>
+        <text class="task-count">已领 {{item.count}}/{{item.capacity}} 人</text>
+      </view>
+      <view class="task-info">
+        <text class="title">{{item.taskTitle || (item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令') + ' · 旧任务'}}</text>
+        <text class="content">时间：{{item.taskTime}}</text>
+        <text class="content">地点：{{item.taskAddr}}</text>
+        <text class="content">男生人数：{{item.taskBoyNum}}人{{!item.legacy && item.taskBoyNum ? (item.quota.boysLeft ? "（还缺 " + item.quota.boysLeft + " 人）" : "（已满）") : ""}}</text>
+        <text class="content">女生人数：{{item.taskGirlNum}}人{{!item.legacy && item.taskGirlNum ? (item.quota.girlsLeft ? "（还缺 " + item.quota.girlsLeft + " 人）" : "（已满）") : ""}}</text>
+        <text class="content">报酬：{{item.legacy ? item.taskMoney : '每人 ' + item.taskMoney + ' 江湖币' + (item.mock ? '（模拟）' : '')}}</text>
+      </view>
     </view>
-    <view class="card-btns">
-      <button
-        class="chat-btn"
-        catchtap="chatWithPublisher"
-        data-openid="{{item._openid}}"
-        data-taskid="{{item._id}}"
-      >联系雇主</button>
-      <button 
-        class="take-btn" 
-        bindtap="takeTask" 
-        data-taskid="{{item._id}}"
-        disabled="{{isSubmitting || (!item.canTake && !item.needsGender)}}"
-      >
-        {{item.action}}
-      </button>
-    </view>
+    <!-- 领取后才有发布者信息。联系按钮独立响应，点卡片其他位置仍可看详情。 -->
+    <block wx:if="{{item.joined}}">
+      <view class="joined">已领取</view>
+      <view class="card-btns" wx:if="{{!item.mine && item._openid}}">
+        <button class="chat-btn" catchtap="chatWithPublisher"
+          data-openid="{{item._openid}}" data-taskid="{{item._id}}">联系雇主</button>
+      </view>
+    </block>
+    <!-- 不可领取的状态用普通文本承接整卡点击，避免禁用按钮吞掉提示。 -->
+    <view class="unavailable" wx:elif="{{!item.canTake && !item.needsGender}}">{{item.action}}</view>
+    <button wx:else
+      class="take-btn"
+      catchtap="takeTask"
+      data-taskid="{{item._id}}"
+      disabled="{{isSubmitting}}"
+    >
+      {{item.action}}
+    </button>
   </view>
 </view>
 <view class="empty" wx:else>

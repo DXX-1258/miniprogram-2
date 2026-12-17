@@ -2,6 +2,11 @@
 <image class="bg-img" src="/images/bg_publish.png" mode="aspectFill"></image>
 <view class="wrap">
   <view class="form-item">
+    <text class="label">任务标题 <text class="star">*</text></text>
+    <input class="input" maxlength="40" placeholder="请输入任务标题（如：帮忙搬书）" bindinput="onTitleInput" value="{{taskTitle}}"/>
+  </view>
+
+  <view class="form-item">
     <text class="label">任务描述 <text class="star">*</text></text>
     <textarea class="textarea" placeholder="请详细描述任务内容" bindinput="onDescInput" value="{{taskDesc}}"></textarea>
   </view>

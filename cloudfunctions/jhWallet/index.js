@@ -11,7 +11,7 @@ const mode = process.env.JH_PAYMENT_MODE || 'mock'
 const expectedApp = process.env.JH_APPID || (mode === 'mock' ? 'wx2f5b4e375fd95c17' : '')
 const store = cloudStore(db, mode)
 // 小程序通过 wx.cloud.callFunction 调用 jhWallet，data.op 决定业务分支。仅允许下面列出的操作。
-const business=['getProfile','saveProfile','wallet','list','orders','ledger','publish','take','proof','reject','giveUp','cancel','settle','settleOne']
+const business=['getProfile','saveProfile','wallet','list','orders','ledger','publish','publishWithTitle','take','proof','reject','giveUp','cancel','settle','settleOne']
 const payment=['recharge','withdraw','query','resume','close']
 // 微信支付 HTTPS 通知入口。验签后取商户订单号，再主动向微信查单确认结果。
 async function callback(event) {

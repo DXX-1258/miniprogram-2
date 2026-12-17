@@ -1,47 +1,69 @@
 <!-- 我的发布任务 -->
-<view class="page-title">我发布的任务</view>
+<view class="page-title">{{detailId ? '任务详情' : '我发布的任务'}}</view>
 <scroll-view class="task-list" scroll-y bindscrolltolower="next">
-  <view class="task-item" wx:for="{{taskList}}" wx:key="_id">
-    <view class="status-bar">
-      <text class="status-label">状态：</text>
-      <text class="status-value">
-        {{item.legacy ? (item.count ? '旧任务已领取' : '旧任务待领取') : !item.count ? '🔵任务待领取' : item.capacity > 1 ? '已领取 ' + item.count + '/' + item.capacity + '，已完成 ' + item.settled + ' 人' : item.ready ? '📥已收到凭证，待确认' : '🟡任务已被领取，等待提交凭证'}}
-      </text>
+  <!-- 整张摘要卡进入独立详情页，列表不挂载审核和支付按钮。 -->
+  <block wx:if="{{!detailId}}">
+    <view class="task-item" wx:for="{{taskList}}" wx:key="_id" bindtap="openPublished" data-taskid="{{item._id}}">
+      <view class="task-summary">
+        <view class="task-head">
+          <text class="type-tag">{{item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令'}}</text>
+          <text class="task-count">已领 {{item.count}}/{{item.capacity}} 人</text>
+        </view>
+        <view class="task-info">
+          <text class="title">{{item.taskTitle || (item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令') + ' · 旧任务'}}</text>
+          <text class="content">时间：{{item.taskTime}}</text>
+          <text class="content">地点：{{item.taskAddr}}</text>
+          <text class="content">男生人数：{{item.taskBoyNum}}人{{!item.legacy && item.taskBoyNum ? (item.quota.boysLeft ? "（还缺 " + item.quota.boysLeft + " 人）" : "（已满）") : ""}}</text>
+          <text class="content">女生人数：{{item.taskGirlNum}}人{{!item.legacy && item.taskGirlNum ? (item.quota.girlsLeft ? "（还缺 " + item.quota.girlsLeft + " 人）" : "（已满）") : ""}}</text>
+          <text class="content">报酬：{{item.legacy ? item.taskMoney : '每人 ' + item.taskMoney + ' 江湖币' + (item.mock ? '（模拟）' : '')}}</text>
+        </view>
+      </view>
     </view>
-    <view class="task-info">
-      <text>任务描述：{{item.taskDesc}}</text>
-      <text>任务时间：{{item.taskTime}}</text>
-      <text>任务地点：{{item.taskAddr}}</text>
-      <text>男生：{{item.taskBoyNum}}人 / 女生：{{item.taskGirlNum}}人</text>
-      <text>报酬：{{item.legacy ? item.taskMoney + '（旧任务，未冻结）' : '每人 ' + item.taskMoney + ' 江湖币' + (item.mock ? '（模拟）' : '')}}</text>
-      <text wx:if="{{item.taskRemark}}">备注：{{item.taskRemark}}</text>
-    </view>
-
-    <!-- 外层 item._id 定位任务，内层 m.uid 定位领取人。审核、退回和聊天都要对应到本人。 -->
-    <view wx:for="{{item.members}}" wx:for-item="m" wx:for-index="pos" wx:key="uid">
+  </block>
+  <block wx:else>
+    <view class="task-item" wx:for="{{taskList}}" wx:key="_id">
+      <view class="task-info"><text class="title">{{item.taskTitle || '旧任务'}}</text></view>
+      <view class="status-bar">
+        <text class="status-value">
+          {{item.legacy ? (item.count ? '旧任务已领取' : '旧任务待领取') : !item.count ? '🔵任务待领取' : item.capacity > 1 ? '已领取 ' + item.count + '/' + item.capacity + '，已完成 ' + item.settled + ' 人' : item.ready ? '📥已收到凭证，待确认' : '🟡任务已被领取，等待提交凭证'}}
+        </text>
+      </view>
       <view class="task-info">
-        <text wx:if="{{!item.legacy && item.capacity > 1}}">接单人 {{(pos + 1)}}（{{m.gender || '未知'}}） · {{m.settled ? '已到账 ' + item.taskMoney : m.proof ? '待验收' : '待提交凭证'}}</text>
-        <text wx:if="{{m.proof.desc}}">{{m.proof.desc}}</text>
-        <image wx:for="{{m.proof.images}}" wx:for-item="src" wx:for-index="imgIndex" wx:key="*this" src="{{src}}" mode="aspectFill" style="width:140rpx;height:140rpx;margin-right:10rpx" catchtap="preview" data-src="{{src}}"/>
+        <text>任务描述：{{item.taskDesc}}</text>
+        <text>任务时间：{{item.taskTime}}</text>
+        <text>任务地点：{{item.taskAddr}}</text>
+        <text>男生：{{item.taskBoyNum}}人 / 女生：{{item.taskGirlNum}}人</text>
+        <text>报酬：{{item.legacy ? item.taskMoney + '（旧任务，未冻结）' : '每人 ' + item.taskMoney + ' 江湖币' + (item.mock ? '（模拟）' : '')}}</text>
+        <text wx:if="{{item.taskRemark}}">备注：{{item.taskRemark}}</text>
       </view>
-      <view class="btn-row">
-        <button wx:if="{{m.proof && !m.settled}}" class="green-btn" catchtap="confirmFinish" data-taskid="{{item._id}}" data-member="{{m.uid}}" disabled="{{busy}}">{{item.capacity > 1 ? '验收并支付给接单人 ' + (pos + 1) : '确认任务已结束'}}</button>
-        <button class="blue-btn" catchtap="chatWithTaker" data-openid="{{m.uid}}" data-taskid="{{item._id}}">联系领取人</button>
+
+      <view wx:if="{{!item.count}}">暂无接单人</view>
+      <!-- 外层 item._id 定位任务，内层 m.uid 定位领取人。审核、退回和聊天都要对应到本人。 -->
+      <view wx:for="{{item.members}}" wx:for-item="m" wx:for-index="pos" wx:key="uid">
+        <view class="task-info">
+          <text>接单人 {{(pos + 1)}}{{m.gender ? "（" + m.gender + "）" : ""}} · {{m.settled ? '已到账 ' + item.taskMoney : m.proof ? '待验收' : '待提交凭证'}}</text>
+          <text wx:if="{{m.proof.desc}}">凭证说明：{{m.proof.desc}}</text>
+          <image wx:for="{{m.proof.images}}" wx:for-item="src" wx:for-index="imgIndex" wx:key="*this" src="{{src}}" mode="aspectFill" style="width:140rpx;height:140rpx;margin-right:10rpx" catchtap="preview" data-src="{{src}}"/>
+        </view>
+        <view class="btn-row">
+          <button wx:if="{{!item.legacy && m.proof && !m.settled}}" class="green-btn" catchtap="confirmFinish" data-taskid="{{item._id}}" data-member="{{m.uid}}" disabled="{{busy}}">{{item.capacity > 1 ? '验收并支付给接单人 ' + (pos + 1) : '确认任务已结束'}}</button>
+          <button class="blue-btn" catchtap="chatWithTaker" data-openid="{{m.uid}}" data-taskid="{{item._id}}">联系领取人</button>
+        </view>
+        <button wx:if="{{!item.legacy && m.proof && !m.settled}}" size="mini" catchtap="rejectProof" data-member="{{m.uid}}" data-taskid="{{item._id}}" disabled="{{busy}}">退回凭证</button>
+        <view wx:if="{{reject && reject.task.id === item.id && reject.member === m.uid}}">
+          <textarea maxlength="120" placeholder="请输入退回原因" value="{{reason}}" bindinput="onReasonInput"/>
+          <view class="btn-row"><button bindtap="close">取消</button><button class="red-btn" bindtap="send" disabled="{{busy}}">确认退回</button></view>
+        </view>
       </view>
-      <button wx:if="{{m.proof && !m.settled}}" size="mini" catchtap="rejectProof" data-member="{{m.uid}}" data-taskid="{{item._id}}" disabled="{{busy}}">退回凭证</button>
-      <view wx:if="{{reject && reject.task.id === item.id && reject.member === m.uid}}">
-        <textarea maxlength="120" placeholder="请输入退回原因" value="{{reason}}" bindinput="onReasonInput"/>
-        <view class="btn-row"><button bindtap="close">取消</button><button class="red-btn" bindtap="send" disabled="{{busy}}">确认退回</button></view>
+      <view class="btn-row" wx:if="{{mock && item.legacy && !item.linkUnknown}}">
+        <button class="green-btn" catchtap="fundLegacy" data-taskid="{{item._id}}" disabled="{{busy}}">补冻模拟报酬</button>
+      </view>
+      <!-- 无人领取时可取消，多人任务的现有接单人都提交凭证后可结清并结束招募。 -->
+      <view class="btn-row" wx:if="{{!item.count || (item.capacity > 1 && item.ready)}}">
+        <button wx:if="{{!item.count}}" class="red-btn" catchtap="deleteTask" data-taskid="{{item._id}}" disabled="{{busy || item.linkUnknown}}">删除任务</button>
+        <button wx:else class="green-btn" catchtap="confirmFinish" data-taskid="{{item._id}}" disabled="{{busy}}">{{item.open ? '提前结束招募并结清' : '结清剩余 ' + item.toPay + ' 币并结束任务'}}</button>
       </view>
     </view>
-    <view class="btn-row" wx:if="{{mock && item.legacy && !item.linkUnknown}}">
-      <button class="green-btn" catchtap="fundLegacy" data-taskid="{{item._id}}" disabled="{{busy}}">补冻模拟报酬</button>
-    </view>
-    <!-- 无人领取时可取消，多人任务的现有接单人都提交凭证后可结清并结束招募。 -->
-    <view class="btn-row" wx:if="{{!item.count || (item.capacity > 1 && item.ready)}}">
-      <button wx:if="{{!item.count}}" class="red-btn" catchtap="deleteTask" data-taskid="{{item._id}}" disabled="{{busy || item.linkUnknown}}">删除任务</button>
-      <button wx:else class="green-btn" catchtap="confirmFinish" data-taskid="{{item._id}}" disabled="{{busy}}">{{item.open ? '提前结束招募并结清' : '结清剩余 ' + item.toPay + ' 币并结束任务'}}</button>
-    </view>
-  </view>
-  <view class="empty-tip" wx:if="{{taskList.length === 0}}">暂无你发布的任务</view>
+  </block>
+  <view class="empty-tip" wx:if="{{loaded && !taskList.length}}">{{detailId ? '该任务已结束或无法查看' : '暂无你发布的任务'}}</view>
 </scroll-view>

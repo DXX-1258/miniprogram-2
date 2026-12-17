@@ -9,6 +9,7 @@
     "pages/publishArt/publishArt",
     "pages/publishBusiness/publishBusiness",
     "pages/taskList/taskList",
+    "pages/taskDetail/taskDetail",
     "pages/setting/setting",
     "pages/person/person",
     "pages/taskDetailList/taskDetailList",
