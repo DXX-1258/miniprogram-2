@@ -1,0 +1,8 @@
+<view class="bg-wrap">
+  <view class="wrap">
+    <view class="title">投诉 · 建议</view>
+    <textarea class="textarea" placeholder="写下你的问题或建议……" value="{{content}}" bindinput="onInputContent" maxlength="500"></textarea>
+    <input class="input" placeholder="联系方式（选填，方便我们回复你）" value="{{contact}}" bindinput="onInputContact" />
+    <button class="submit-btn" bindtap="submit">提交</button>
+  </view>
+</view>

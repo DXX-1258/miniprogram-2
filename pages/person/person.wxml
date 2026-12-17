@@ -43,9 +43,15 @@
     </view>
     
     <!-- 投诉建议 -->
-    <view class="option-item">
+    <view class="option-item" bindtap="suggest">
       <image class="option-icon" src="/images/投诉建议.png"></image>
       <text class="option-text">投诉建议</text>
     </view>
   </view>
+  <!-- 联系客服 -->
+<button class="option-item contact-service" open-type="contact">
+  <image class="option-icon" src="/images/客服.png"></image>
+  <text class="option-text">联系客服</text>
+</button>
+
 </view>

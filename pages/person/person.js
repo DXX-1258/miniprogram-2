@@ -82,6 +82,11 @@ Page({
     wx.navigateTo({
       url:"/pages/historyTask/historyTask"
     })
+  },
+  suggest() {
+    wx.navigateTo({
+      url: '/pages/suggest/suggest'
+    })
   }
   
 });
