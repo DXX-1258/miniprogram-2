@@ -1,8 +1,52 @@
-<!-- 总时长展示 -->
+<!-- 累计余额包含可用江湖币和暂时冻结的金额。 -->
 <view class="duration-header">
   <text class="header-title">累计余额</text>
-  <text class="total-duration">{{totalDuration}} 元</text>
+  <text class="total-duration">{{ready ? totalDuration : '--'}} 江湖币</text>
   <text class="duration-tip">江湖币可通过完成任务获得</text>
+  <view class="duration-tip" wx:if="{{ready && (a.taskHold || a.outHold)}}">可用 {{show}} · 任务冻结 {{task}} · 提现冻结 {{out}}</view>
+  <view class="duration-tip" wx:if="{{mock}}">模拟支付 · 不会真实收付款</view>
+</view>
+<button class="detail-btn" wx:if="{{!ready}}" bindtap="getUserBalance">刷新余额</button>
+<view class="pay-form" wx:else>
+  <!-- 未选择操作时只显示充值和提现两个入口，点击后复用下面的金额表单。 -->
+  <view class="actions" wx:if="{{!mode}}">
+    <button class="detail-btn" disabled="{{busy || a.recharge}}" data-kind="recharge" bindtap="open">充值</button>
+    <button class="detail-btn" disabled="{{busy || a.withdraw || !a.available}}" data-kind="withdraw" bindtap="open">提现</button>
+  </view>
+    <view class="panel" wx:if="{{mode}}">
+      <view class="line">
+        <text class="heading">{{mode === 'recharge' ? '充值江湖币' : '提现到微信零钱'}}</text>
+        <button class="link" bindtap="close" disabled="{{busy}}">取消</button>
+      </view>
+      <view class="desc">1 江湖币 = 1 元。冻结金额暂不可用。</view>
+      <view class="desc" wx:if="{{mode==='withdraw'}}">可提现 {{show}} 江湖币（充值 {{paid}}，任务收入 {{earned}}）</view>
+      <view class="presets" wx:if="{{mode==='recharge'}}">
+        <button class="preset {{amount===item?'chosen':''}}" wx:for="{{presets}}" wx:key="*this" bindtap="pick" data-amount="{{item}}">¥{{item}}</button>
+      </view>
+      <view class="amount-line">
+        <text>¥</text>
+        <input class="amount" type="digit" maxlength="9" placeholder="输入金额" value="{{amount}}" bindinput="input" disabled="{{busy}}" />
+        <button wx:if="{{mode==='withdraw'}}" class="link" bindtap="withdrawAll">全部提现</button>
+      </view>
+      <button class="primary" disabled="{{busy}}" loading="{{busy}}" bindtap="submit">{{mock?'模拟':''}}{{mode==='recharge'?'微信支付':'申请提现'}}</button>
+    </view>
+    <!-- 重新进入页面仍可继续处理原订单，避免重复申请。模拟按钮只在模拟支付模式出现。 -->
+    <view class="panel" wx:for="{{pending}}" wx:key="id">
+      <view class="heading">{{item.label}}处理中 · ¥{{item.value}}</view>
+      <view class="desc">{{item.id}}</view>
+      <view wx:if="{{mock}}" class="line actions">
+        <button class="yes" data-op="ok" data-id="{{item.id}}" bindtap="process" disabled="{{busy}}">模拟成功</button>
+        <button class="no" data-op="fail" data-id="{{item.id}}" bindtap="process" disabled="{{busy}}">模拟失败</button>
+      </view>
+      <block wx:else>
+        <view class="line actions">
+          <button class="yes" data-op="resume" data-id="{{item.id}}" bindtap="process" disabled="{{busy}}">{{item.kind==='withdraw'?'继续收款':'继续支付'}}</button>
+          <button class="no" data-op="query" data-id="{{item.id}}" bindtap="process" disabled="{{busy}}">查询结果</button>
+        </view>
+        <button wx:if="{{item.kind==='recharge'}}" class="link" data-op="close" data-id="{{item.id}}" bindtap="process" disabled="{{busy}}">关闭未支付订单</button>
+      </block>
+    </view>
+
 </view>
 
 <!-- 余额明细按钮 -->
@@ -11,6 +55,6 @@
 </button>
 
 <!-- 空状态（无余额时显示） -->
-<view class="empty-view" wx:if="{{totalDuration === 0}}">
+<view class="empty-view" wx:if="{{ready && !mode && !pending.length && !a.available && !a.taskHold && !a.outHold}}">
   暂无余额，快去领取并完成任务吧～
 </view>

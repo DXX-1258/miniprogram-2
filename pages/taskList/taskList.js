@@ -1,5 +1,7 @@
 const app = getApp();
 const db = wx.cloud.database();
+const tasks = require('../../services/tasks');
+const api = require('../../services/api');
 
 Page({
   data: {
@@ -8,21 +10,53 @@ Page({
     currentTab: "fast",
     isSubmitting: false // 只新增这一行，别的data不动
   },
-  onLoad() {
+  onShow() {
     this.getTaskList();
   },
   onPullDownRefresh() {
     this.getTaskList();
     wx.stopPullDownRefresh();
   },
-  async getTaskList() {
-    // 查询所有未被领取的任务
+  async loadOriginalTasks() {
+    // 旧任务没有冻结凭据，仅展示原记录，不能当作已备款的任务领取。
     const res = await db.collection("tasks")
       .where({ isTaken: false })
       .orderBy("createTime", "desc")
       .get();
-    this.setData({ allTaskData: res.data });
-    this.filterTask(this.data.currentTab);
+    return res.data.map(item => ({
+      ...item, legacy: true, canTake: false, needsGender: false,
+      action: '旧任务未冻结报酬', taskTime: [item.taskDate, item.taskTime].filter(Boolean).join(' ')
+    }));
+  },
+  async getTaskList(next = false) {
+    // 仍按原来的三个标签筛选。返回个人资料后刷新，及时更新可领取的名额。
+    const tag = this.tag = (this.tag || 0) + 1;
+    this.loading = true;
+    try {
+      const categories = next ? [this.data.currentTab] : ['fast', 'art', 'business'];
+      const [results, original] = await tasks.combine(
+        Promise.all(categories.map(category =>
+          tasks.list('market', { category }, next ? this.data.taskList.filter(t => !t.legacy) : []))),
+        next ? this.data.taskList.filter(t => t.legacy) : this.loadOriginalTasks(),
+        categories.map(category => ({ items: this.data.allTaskData.filter(t => !t.legacy && t.taskClass === category), more: this.more && this.more[category] }))
+      );
+      if (tag !== this.tag) return;
+      const all = next ? this.data.allTaskData.filter(t => t.taskClass !== categories[0]) : [];
+      this.more = this.more || {};
+      results.forEach((result, index) => {
+        this.more[categories[index]] = result.more;
+        all.push(...result.items);
+      });
+      this.setData({ allTaskData: all.concat(original) });
+      this.filterTask(this.data.currentTab);
+    } catch (err) {
+      api.error(err);
+    } finally {
+      if (tag === this.tag) this.loading = false;
+    }
+  },
+  onReachBottom() {
+    if (!this.loading && this.more && this.more[this.data.currentTab]) this.getTaskList(true);
   },
   switchTab(e) {
     const type = e.currentTarget.dataset.type;
@@ -47,7 +81,6 @@ Page({
     wx.navigateTo({ url })
   },
 
-  // ==========替换后的 takeTask（只改这个函数，其余全部保留）==========
   async takeTask(e) {
     // 快速点击拦截，正在提交直接返回
     if(this.data.isSubmitting) return
@@ -57,24 +90,21 @@ Page({
       wx.showToast({ title: "请先登录", icon: "none" })
       return
     }
+    const task = this.data.taskList.find(item => item._id === taskId)
+    if (!task) return
+    if (task.needsGender) return wx.navigateTo({ url: '/pages/setting/setting?showEdit=1' })
+    if (!task.canTake) return api.toast(task.action)
     // 上锁
     this.setData({ isSubmitting: true })
     wx.showLoading({title:"领取中..."})
     try {
-      const res = await wx.cloud.callFunction({
-        name:"takeTask",
-        data:{ taskId }
-      })
-      if(res.result.success){
-        wx.showToast({ title: '领取成功', icon: 'success' });
-        this.getTaskList();
-      }else{
-        wx.showToast({ title: res.result.msg, icon: 'none' });
-      }
+      // 账本按已保存的性别复核名额，并把领取人绑定到预先冻结的这份报酬。
+      await tasks.submit('take', task)
+      wx.showToast({ title: '领取成功', icon: 'success' });
     } catch (err) {
-      console.error("领取失败", err)
-      wx.showToast({ title: '领取失败', icon: 'none' });
+      api.error(err)
     } finally {
+      this.getTaskList();
       // 不管成功失败，解锁
       this.setData({ isSubmitting: false })
       wx.hideLoading()

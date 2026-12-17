@@ -1,8 +1,10 @@
 const app = getApp()
 const db = wx.cloud.database()
+const tasks = require('../../services/tasks')
+const api = require('../../services/api')
 Page({
   data: {
-    taskList: []
+    taskList: [], mock: api.mock, busy: false, reject: null, reason: ''
   },
   onShow() {
     this.loadMyPublishTask()
@@ -11,120 +13,200 @@ Page({
     this.loadMyPublishTask()
     wx.stopPullDownRefresh()
   },
-  async loadMyPublishTask() {
+  next() {
+    if (this.more && !this.loading) this.loadMyPublishTask(true)
+  },
+  // 沿用旧任务的查询方式，旧记录和新账本分别读取，不推算冻结金额。
+  async loadOriginalTasks(openid) {
+    // 1. 先拿到我发布的全部任务
+    const res = await db.collection("tasks")
+      .where({ _openid: openid })
+      .orderBy("createTime", "desc")
+      .get()
+    const taskList = res.data
+    if (taskList.length === 0) {
+      return []
+    }
+    // 提取所有任务id
+    const taskIdList = taskList.map(item => item._id)
+
+    // 2. 一次性批量查所有领取记录（只查1次）
+    const receiveResAll = await db.collection("receive_record")
+      .where({ taskId: db.command.in(taskIdList) })
+      .get()
+    const receiveMap = {}
+    receiveResAll.data.forEach(r => {
+      receiveMap[r.taskId] = r
+    })
+
+    // 3. 一次性批量查所有凭证（只查1次）
+    const proofResAll = await db.collection("taskProof")
+      .where({ taskId: db.command.in(taskIdList) })
+      .get()
+    const proofMap = {}
+    proofResAll.data.forEach(p => {
+      proofMap[p.taskId] = p
+    })
+
+    // 组装数据
+    const arr = []
+    for (let t of taskList) {
+      const receiveInfo = receiveMap[t._id]
+      const proofInfo = proofMap[t._id]
+      let takerOpenid = null
+      if (receiveInfo) {
+        // 这里修复：你表里面字段是 receiveOpenid，不是 taker
+        takerOpenid = receiveInfo.receiveOpenid
+        t.isTaken = true
+      }
+      // 已经确认完成，跳过不加入列表
+      if (proofInfo && proofInfo.isConfirm === true) {
+        continue
+      }
+      arr.push({
+        ...t,
+        legacy: true,
+        taskTime: this.formatTime([t.taskDate, t.taskTime].filter(Boolean).join(" ")),
+        takerOpenid,
+        count: takerOpenid || t.isTaken ? 1 : 0,
+        members: takerOpenid ? [{uid: takerOpenid}] : [],
+        ready: false
+      })
+    }
+    return arr
+  },
+
+  async loadMyPublishTask(next = false) {
     const openid = app.globalData.openid
     if (!openid) {
       wx.showToast({ title: "请先登录", icon: "none" })
       return
     }
+    this.loading = true
     try {
-      // 1. 先拿到我发布的全部任务
-      const res = await db.collection("tasks")
-        .where({ _openid: openid })
-        .orderBy("createTime", "desc")
-        .get()
-      const taskList = res.data
-      if (taskList.length === 0) {
-        this.setData({ taskList: [] })
-        return
-      }
-      // 提取所有任务id
-      const taskIdList = taskList.map(item => item._id)
-
-      // 2. 一次性批量查所有领取记录（只查1次）
-      const receiveResAll = await db.collection("receive_record")
-        .where({ taskId: db.command.in(taskIdList) })
-        .get()
-      const receiveMap = {}
-      receiveResAll.data.forEach(r => {
-        receiveMap[r.taskId] = r
-      })
-
-      // 3. 一次性批量查所有凭证（只查1次）
-      const proofResAll = await db.collection("taskProof")
-        .where({ taskId: db.command.in(taskIdList) })
-        .get()
-      const proofMap = {}
-      proofResAll.data.forEach(p => {
-        proofMap[p.taskId] = p
-      })
-
-      // 组装数据
-      const arr = []
-      for (let t of taskList) {
-        const receiveInfo = receiveMap[t._id]
-        const proofInfo = proofMap[t._id]
-        let takerOpenid = null
-        t.isTaken = false
-        if (receiveInfo) {
-          // 这里修复：你表里面字段是 receiveOpenid，不是 taker
-          takerOpenid = receiveInfo.receiveOpenid
-          t.isTaken = true
-        }
-        // 已经确认完成，跳过不加入列表
-        if (proofInfo && proofInfo.isConfirm === true) {
-          continue
-        }
-        arr.push({
-          ...t,
-          proofInfo,
-          takerOpenid
-        })
-      }
-      this.setData({ taskList: arr })
+      // 已发布的付费任务同时返回所有领取人及各自的凭证、结算状态。
+      const [result, original] = await tasks.combine(
+        tasks.list('mine', {}, next ? this.data.taskList.filter(t => !t.legacy) : []),
+        next ? this.data.taskList.filter(t => t.legacy) : this.loadOriginalTasks(openid),
+        { items: this.data.taskList.filter(t => !t.legacy), more: this.more }
+      )
+      this.more = result.more
+      this.setData({ taskList: result.items.concat(original) })
     } catch (err) {
-      console.error(err)
-      wx.showToast({ title: "加载失败", icon: "none" })
+      api.error(err)
+    } finally {
+      this.loading = false
     }
   },
   formatTime(dateStr) {
     if (!dateStr) return ""
     return dateStr
   },
-  // 确认任务结束
+  // 旧任务需要发布者主动确认。只冻结模拟余额，云端复核单价和人数后才关联旧记录。
+  async fundLegacy(e) {
+    const task = this.data.taskList.find(t => t._id === e.currentTarget.dataset.taskid)
+    if (!api.mock || this.data.busy || !task || !task.legacy || task.linkUnknown) return
+    const boys = Number(task.taskBoyNum || 0), girls = Number(task.taskGirlNum || 0)
+    const unitFen = api.parse(task.taskMoney)
+    const count = boys + girls
+    if (!unitFen || ![boys, girls].every(n => Number.isInteger(n) && n >= 0) ||
+      count < 1 || count > 20) return api.toast('请核对原任务的报酬和人数')
+    this.setData({ busy: true })
+    try {
+      const message = '每人 ' + api.money(unitFen) + ' × ' + count + ' 人，共补冻 ' +
+        api.money(unitFen * count) + ' 模拟江湖币。保留已有接单记录和有效凭证，不会扣真钱。'
+      if (!await api.confirm('确认补冻任务报酬', message)) return
+      await api.call('fundLegacy', { id: task._id, unitFen, boys, girls, desc: task.taskDesc })
+      api.toast('已关联任务，请核对领取记录')
+      await this.loadMyPublishTask()
+    } catch (err) {
+      if (err.message && err.message.includes('余额不足')) {
+        if (await api.confirm('模拟余额不足', '前往我的余额模拟充值？')) {
+          wx.navigateTo({ url: '/pages/myDuration/myDuration' })
+        }
+      } else api.error(err)
+    } finally {
+      this.setData({ busy: false })
+    }
+  },
+
+  // 未满员时，单独验收保留其余名额。整单结束会释放空位对应的冻结款。
   async confirmFinish(e) {
-    const taskId = e.currentTarget.dataset.taskid
-    wx.showModal({
-      title: "确认结束任务",
-      content: "确认后任务正式完结，不可撤销！",
-      success: async (res) => {
-        if (!res.confirm) return
-        wx.showLoading({ title: "处理中" })
-        try {
-          // 调用新版 addTaskBalance：只传 taskId
-          const cloudRes = await wx.cloud.callFunction({
-            name: "addTaskBalance",
-            data: {
-              taskId: taskId
-            }
-          })
-          if (!cloudRes.result.success) {
-            throw new Error(cloudRes.result.msg || "报酬发放失败")
-          }
-          // 发通知消息给领取人（走云函数：chat_msg 集合已收紧为仅管理端可写）
-          const task = this.data.taskList.find(i => i._id === taskId)
-          if (task && task.takerOpenid) {
-            await wx.cloud.callFunction({
-              name: "chat",
-              data: {
-                action: "send",
-                targetOpenid: task.takerOpenid,
-                taskId: taskId,
-                content: "✅ 我已确认任务完成！任务正式结束，报酬已发放到你的余额",
-                msgType: "notice"
-              }
-            })
-          }
-          wx.hideLoading()
-          wx.showToast({ title: "确认成功，报酬已发放", icon: "success" })
-          this.loadMyPublishTask()
-        } catch (err) {
-          wx.hideLoading()
-          console.error(err)
-          wx.showToast({ title: "确认失败：" + err.message, icon: "none" })
+    const { taskid, member } = e.currentTarget.dataset
+    const task = this.data.taskList.find(t => t._id === taskid)
+    if (!task || task.legacy || this.data.busy) return
+    const one = task.capacity > 1 && member
+    const message = one
+      ? '支付给此人 ' + task.taskMoney + ' 江湖币，其他名额不受影响。'
+      : '本次结算 ' + task.toPay + ' 江湖币。' +
+        (task.open ? '结束招募并退回空缺预算 ' + task.release + ' 江湖币。' : '') + '确认后不可撤销。'
+    if (!await api.confirm(one ? '确认支付给此人' : '确认结束任务', message + (api.mock ? ' 本次为模拟结算。' : ''))) return
+    this.setData({ busy: true })
+    wx.showLoading({ title: "处理中" })
+    try {
+      await tasks.submit(one ? 'settleOne' : 'settle', task, { member: member || '' })
+      // 沿用原来的验收通知。模拟订单不发送真实消息，通知失败也不重复付款。
+      if (!api.mock) {
+        for (const m of task.members) {
+          if (m.settled || (one && m.uid !== member)) continue
+          this.notifyTaker(taskid, m.uid).catch(() => console.warn('验收消息发送失败'))
         }
       }
+      wx.showToast({ title: api.mock ? "模拟结算成功" : "确认成功，报酬已发放", icon: "success" })
+      this.close()
+    } catch (err) {
+      api.error(err)
+    } finally {
+      wx.hideLoading()
+      this.setData({ busy: false })
+      this.loadMyPublishTask()
+    }
+  },
+  // 通知领取人。必须走 chat 云函数：chat_msg 集合已收紧为「仅管理端可读写」，
+  // 客户端直接 db.collection("chat_msg").add() 会被拒绝
+  async notifyTaker(taskId, takerOpenid) {
+    if (!takerOpenid) return
+    await wx.cloud.callFunction({
+      name: "chat",
+      data: {
+        action: "send",
+        targetOpenid: takerOpenid,
+        taskId: taskId,
+        content: "✅ 我已确认任务完成！报酬已发放到你的余额",
+        msgType: "notice"
+      }
     })
+  },
+  preview(e) {
+    const current = e.currentTarget.dataset.src
+    wx.previewImage({ current, urls: [current] })
+  },
+  rejectProof(e) {
+    const { taskid, member } = e.currentTarget.dataset
+    const task = this.data.taskList.find(t => t._id === taskid)
+    this.setData({ reject: { task, member }, reason: '' })
+  },
+  onReasonInput(e) {
+    this.setData({ reason: e.detail.value })
+  },
+  close() {
+    this.setData({ reject: null, reason: '' })
+  },
+  async send() {
+    const { reject, reason, busy } = this.data
+    if (!reject || busy) return
+    if (!reason.trim()) return api.toast('请填写退回原因')
+    this.setData({ busy: true })
+    try {
+      await tasks.submit('reject', reject.task, { member: reject.member, reason })
+      api.toast('凭证已退回')
+      this.close()
+    } catch (err) {
+      api.error(err)
+    } finally {
+      this.setData({ busy: false })
+      this.loadMyPublishTask()
+    }
   },
   // 和领取人聊天
   chatWithTaker(e) {
@@ -141,29 +223,30 @@ Page({
   // 删除未被领取任务
   async deleteTask(e) {
     const taskId = e.currentTarget.dataset.taskid
+    const task = this.data.taskList.find(t => t._id === taskId)
+    if (!task || task.linkUnknown || this.data.busy) return
     wx.showModal({
       title: "删除任务",
-      content: "确定删除这条未领取任务？",
+      content: task.legacy ? "确定删除原云端的这条未领取任务？" : "确定删除这条未领取任务并解冻 " + task.amount + " 江湖币？",
       success: async res => {
         if (!res.confirm) return
         wx.showLoading({ title: "删除中" })
         try {
-          const cloudRes = await wx.cloud.callFunction({
-            name: "cancelTask",
-            data: { taskId, type: "deletePublish" }
-          })
-          if (cloudRes.result.success) {
-            wx.hideLoading()
-            wx.showToast({ title: "删除成功", icon: "success" })
-            this.loadMyPublishTask()
+          if (task.legacy) {
+            const cloudRes = await wx.cloud.callFunction({
+              name: "cancelTask",
+              data: { taskId, type: "deletePublish" }
+            })
+            if (!cloudRes.result.success) throw new Error(cloudRes.result.msg || '删除失败')
           } else {
-            wx.hideLoading()
-            wx.showToast({ title: cloudRes.result.msg, icon: "none" })
+            await tasks.submit('cancel', task)
           }
+          wx.hideLoading()
+          wx.showToast({ title: "删除成功", icon: "success" })
+          this.loadMyPublishTask()
         } catch (err) {
           wx.hideLoading()
-          console.error("删除报错：", err)
-          wx.showToast({ title: "删除失败", icon: "none" })
+          api.error(err)
         }
       }
     })

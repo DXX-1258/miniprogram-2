@@ -23,7 +23,8 @@
   <button class="back-btn" bindtap="goBack">返回上一界面</button>
 
   <!-- 新增：编辑个人信息弹窗 -->
-  <modal class="edit-modal" hidden="{{!editModalShow}}" confirm-text="保存" cancel-text="取消" bindconfirm="saveUserInfo" bindcancel="hideEditModal">
+  <view class="modal-mask" wx:if="{{editModalShow}}">
+  <view class="edit-modal">
     <view class="edit-content">
       <!-- 头像编辑 -->
       <view class="edit-info-item">
@@ -48,7 +49,7 @@
       <!-- 性别选择 -->
       <view class="edit-info-item">
         <text class="info-label">性别</text>
-        <picker mode="selector" range="{{genderList}}" value="{{genderIndex}}" bindchange="onGenderChange">
+        <picker mode="selector" range="{{genderList}}" value="{{genderIndex}}" disabled="{{loadingGender || saving}}" bindchange="onGenderChange">
           <view class="picker-text">
             {{genderList[genderIndex]}}
           </view>
@@ -78,5 +79,10 @@
         />
       </view>
     </view>
-  </modal>
+    <view class="edit-actions">
+      <button bindtap="hideEditModal" disabled="{{saving}}">取消</button>
+      <button type="primary" bindtap="saveUserInfo" loading="{{saving}}" disabled="{{saving || loadingGender}}">保存</button>
+    </view>
+  </view>
+  </view>
 </view>

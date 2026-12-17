@@ -1,0 +1,1 @@
+{"permissions":{"openapi":[]},"triggers":[{"name":"jhReconcile","type":"timer","config":"0 */5 * * * * *"}]}
