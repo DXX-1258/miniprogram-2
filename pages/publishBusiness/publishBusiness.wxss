@@ -1,70 +1,136 @@
+/* publish.wxss — 发布表单 · 宣纸江湖（三个发布页共用） */
+
 .bg-img {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100vh;
+  top: 0; left: 0;
+  width: 100%; height: 100vh;
   z-index: -1;
 }
 .wrap {
-  padding: 30rpx;
+  padding: 32rpx 32rpx 60rpx;
   box-sizing: border-box;
 }
+
+/* 分组卡片 */
 .form-item {
-  margin-bottom: 36rpx;
+  margin-bottom: 28rpx;
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius);
+  padding: 24rpx 26rpx;
+  box-shadow: var(--shadow-sm);
 }
 .label {
-  font-size: 32rpx;
-  color: #333;
+  font-size: 30rpx;
+  color: var(--ink);
+  font-weight: bold;
+  font-family: var(--font-kai);
   display: block;
-  margin-bottom: 14rpx;
+  margin-bottom: 16rpx;
+  letter-spacing: 1rpx;
 }
-.star {
-  color: red;
+.star { color: var(--cinnabar); }
+.opt { font-size: 24rpx; color: var(--ink-3); font-weight: normal; }
+
+/* 任务形式选择 */
+.mode-row { display: flex; gap: 16rpx; }
+.mode-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 18rpx 20rpx;
+  background: #fff;
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
+  box-sizing: border-box;
 }
+.mode-btn.active {
+  border-color: var(--cinnabar);
+  background: var(--cinnabar-soft);
+}
+.mode-icon {
+  width: 56rpx; height: 56rpx;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--paper-deep);
+  color: var(--ink-2);
+  border-radius: 10rpx;
+  font-family: var(--font-kai);
+  font-size: 30rpx;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+.mode-btn.active .mode-icon { background: var(--cinnabar); color: #fff; }
+.mode-text { display: flex; flex-direction: column; }
+.mode-name { font-size: 28rpx; color: var(--ink); font-weight: bold; }
+.mode-desc { font-size: 22rpx; color: var(--ink-3); margin-top: 4rpx; }
+
+/* 城市选择 */
+.city-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 76rpx;
+  padding: 0 20rpx;
+  margin-top: 16rpx;
+  background: #fff;
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  color: var(--ink-2);
+}
+.city-row-hover { background: var(--paper-deep); }
+.city-value { color: var(--cinnabar); }
+.city-value.placeholder { color: var(--ink-3); }
+
 .textarea {
   width: 100%;
   min-height: 180rpx;
-  background: transparent;
-  border: 1rpx solid #ddd;
-  border-radius: 8rpx;
-  padding: 18rpx;
+  background: #fff;
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
+  padding: 18rpx 20rpx;
   box-sizing: border-box;
   font-size: 28rpx;
+  color: var(--ink);
+  line-height: 1.6;
 }
 .input {
   width: 100%;
-  height: 76rpx;
-  background: transparent;
-  border: 1rpx solid #ddd;
-  border-radius: 8rpx;
-  padding: 0 18rpx;
+  height: 80rpx;
+  background: #fff;
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
+  padding: 0 20rpx;
   box-sizing: border-box;
   font-size: 28rpx;
+  color: var(--ink);
 }
-.time-row {
-  display: flex;
-  gap: 24rpx;
-}
+.time-row { display: flex; gap: 20rpx; }
 .time-btn {
   flex: 1;
-  height: 76rpx;
-  line-height: 76rpx;
-  background: transparent;
-  border: 1rpx solid #ddd;
-  border-radius: 8rpx;
+  height: 80rpx;
+  line-height: 80rpx;
+  background: #fff;
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
   font-size: 28rpx;
-  color: #666;
+  color: var(--ink-2);
   text-align: center;
 }
+
+/* 提交按钮 */
 .submit-btn {
   width: 100%;
-  height: 88rpx;
-  line-height: 88rpx;
-  background-color: #b84f1e;
+  height: 92rpx;
+  line-height: 92rpx;
+  background: var(--cinnabar);
   color: #fff;
-  border-radius: 12rpx;
+  border-radius: 46rpx;
   font-size: 32rpx;
-  margin-top: 20rpx;
+  font-family: var(--font-kai);
+  letter-spacing: 4rpx;
+  margin-top: 16rpx;
   border: none;
+  box-shadow: 0 8rpx 22rpx rgba(158, 43, 37, 0.24);
 }
+.submit-btn::after { border: none; }

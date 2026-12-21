@@ -1,0 +1,80 @@
+<image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
+<view class="guide-container">
+  <!-- 头部 -->
+  <view class="guide-head">
+    <view class="seal">令</view>
+    <view class="head-text">
+      <view class="head-title">江湖指南</view>
+      <view class="head-sub">初入江湖，先读此帖</view>
+    </view>
+  </view>
+
+  <!-- 三令说明 -->
+  <view class="section">
+    <view class="section-title">三种令 · 各有所长</view>
+    <view class="ling-card">
+      <view class="ling-item">
+        <view class="ling-badge fast">快</view>
+        <view class="ling-info">
+          <view class="ling-name">快令</view>
+          <view class="ling-desc">日常跑腿、搬运、帮忙等即时任务，简单直接，快速成交。</view>
+        </view>
+      </view>
+      <view class="ling-item">
+        <view class="ling-badge art">艺</view>
+        <view class="ling-info">
+          <view class="ling-name">艺令</view>
+          <view class="ling-desc">设计、摄影、文案、才艺等技能类任务，凭手艺吃饭。</view>
+        </view>
+      </view>
+      <view class="ling-item">
+        <view class="ling-badge business">商</view>
+        <view class="ling-info">
+          <view class="ling-name">商令</view>
+          <view class="ling-desc">推广、地推、商业合作等经营类任务，合作共赢。</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 江湖币规则 -->
+  <view class="section">
+    <view class="section-title">江湖币 · 流通有道</view>
+    <view class="rule-card">
+      <view class="rule-item"><text class="rule-num">壹</text><text>发布任务时，报酬会先<text class="em">冻结</text>在江湖币账本中，安全保障。</text></view>
+      <view class="rule-item"><text class="rule-num">贰</text><text>领取者完成任务并提交凭证，发布者确认后<text class="em">结算</text>报酬。</text></view>
+      <view class="rule-item"><text class="rule-num">叁</text><text>1 江湖币 = 1 元，可充值、可提现，空缺名额自动解冻。</text></view>
+    </view>
+  </view>
+
+  <!-- 安全须知 -->
+  <view class="section">
+    <view class="section-title">江湖行走 · 安全为先</view>
+    <view class="rule-card">
+      <view class="rule-item"><text class="rule-num cau">!</text><text>请在任务详情中确认时间地点，尽量选择公共场所。</text></view>
+      <view class="rule-item"><text class="rule-num cau">!</text><text>任务报酬通过平台结算，切勿私下转账或预付费用。</text></view>
+      <view class="rule-item"><text class="rule-num cau">!</text><text>遇到问题可在「投诉建议」反馈，或联系客服协调。</text></view>
+    </view>
+  </view>
+
+  <!-- 常见问题 -->
+  <view class="section">
+    <view class="section-title">常见疑问</view>
+    <view class="faq-card">
+      <view class="faq-item">
+        <view class="faq-q">Q：领取后如何拿到报酬？</view>
+        <view class="faq-a">A：完成任务后，在「已领取的任务」里提交完成凭证，发布者确认即可到账。</view>
+      </view>
+      <view class="faq-item">
+        <view class="faq-q">Q：任务没人领，钱会退吗？</view>
+        <view class="faq-a">A：会。空缺名额对应的报酬在结算时自动解冻，回到你的可用余额。</view>
+      </view>
+      <view class="faq-item">
+        <view class="faq-q">Q：如何提升江湖称号？</view>
+        <view class="faq-a">A：多参与任务、积累完成数，称号会从江湖新人逐步晋升至江湖盟主。</view>
+      </view>
+    </view>
+  </view>
+
+  <button class="guide-btn" bindtap="goBack">明白了，闯荡江湖去</button>
+</view>

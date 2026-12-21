@@ -1,0 +1,43 @@
+<image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
+<view class="success-container">
+  <!-- 成功印记 -->
+  <view class="success-seal">成</view>
+  <view class="success-title">令已发出</view>
+  <view class="success-sub">你的江湖令已广而告之，静候侠客响应</view>
+
+  <!-- 发布摘要卡 -->
+  <view class="summary-card" wx:if="{{info}}">
+    <view class="card-head">
+      <text class="ling-tag">{{info.categoryLabel}}</text>
+      <text class="mode-tag">{{info.modeLabel}}</text>
+    </view>
+    <view class="sum-title">{{info.title}}</view>
+    <view class="sum-row"><text>任务时间</text><text class="sum-val">{{info.date}} {{info.time}}</text></view>
+    <view class="sum-row" wx:if="{{info.taskMode==='offline'}}"><text>所在城市</text><text class="sum-val">{{info.city}}</text></view>
+    <view class="sum-row" wx:else><text>可见范围</text><text class="sum-val">全国</text></view>
+    <view class="sum-row"><text>招募人数</text><text class="sum-val">{{info.total}} 人（男{{info.boys}}·女{{info.girls}}）</text></view>
+    <view class="sum-row"><text>每人报酬</text><text class="sum-val gold">{{info.unitText}} 江湖币</text></view>
+    <view class="freeze-line">
+      <text>已冻结</text>
+      <text class="freeze-num">{{info.fenText}} 江湖币</text>
+    </view>
+    <view class="freeze-tip">空缺名额结算时会自动解冻退回</view>
+  </view>
+
+  <!-- 下一步引导 -->
+  <view class="next-title">接下来</view>
+  <view class="next-list">
+    <view class="next-item" bindtap="goOngoing" hover-class="item-hover">
+      <view class="next-num">壹</view>
+      <view class="next-text"><text class="next-name">查看任务进度</text><text class="next-desc">在「进行中」跟踪报名与验收</text></view>
+      <text class="next-arrow">›</text>
+    </view>
+    <view class="next-item" bindtap="goPublishAgain" hover-class="item-hover">
+      <view class="next-num">贰</view>
+      <view class="next-text"><text class="next-name">继续发布</text><text class="next-desc">再发一令，广招侠客</text></view>
+      <text class="next-arrow">›</text>
+    </view>
+  </view>
+
+  <button class="done-btn" bindtap="goHome">返回首页</button>
+</view>

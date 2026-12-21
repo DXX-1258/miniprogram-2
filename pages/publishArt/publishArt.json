@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "艺布快令"
+  "navigationBarTitleText": "发布艺令",
+  "usingComponents": {
+    "city-picker": "/components/city-picker/city-picker"
+  }
 }

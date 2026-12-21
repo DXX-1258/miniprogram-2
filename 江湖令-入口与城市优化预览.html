@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>江湖令 · 入口精简与城市选择优化</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #2b2a27;
+    color: #262521;
+    padding: 40px 20px 80px;
+    min-height: 100vh;
+  }
+  .page-head { text-align: center; color: #f6f2e9; margin-bottom: 44px; }
+  .page-head h1 { font-family: "STKaiti","KaiTi","楷体",serif; font-size: 34px; letter-spacing: 4px; }
+  .page-head p { color: #a8a297; font-size: 14px; margin-top: 10px; }
+
+  .showcase { display: flex; flex-wrap: wrap; gap: 36px; justify-content: center; align-items: flex-start; }
+
+  .phone {
+    width: 320px;
+    background: #f6f2e9 url('images/bg_publish.png') center/cover no-repeat;
+    border-radius: 40px;
+    border: 8px solid #1a1a18;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,0,0,.4);
+    position: relative;
+  }
+  .notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 120px; height: 22px; background:#1a1a18; border-radius: 0 0 16px 16px; z-index: 5; }
+  .navbar { text-align:center; font-size: 14px; font-weight: 600; padding: 40px 0 12px; color:#262521; }
+  .phone-cap { text-align:center; color:#d9d4c7; font-size: 13px; margin-top: 12px; letter-spacing: 1px; }
+
+  /* 个人中心 */
+  .pc-wrap { padding: 8px 16px 70px; }
+  .pc-user { background: rgba(251,249,243,.85); border-radius: 16px; padding: 16px; display:flex; align-items:center; gap:12px; margin-bottom: 14px; }
+  .pc-avatar { width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg,#d9c9a8,#b8a988); display:flex; align-items:center; justify-content:center; color:#fff; font-size:22px; }
+  .pc-user .info { flex:1; }
+  .pc-user .nm { font-weight:700; font-size:16px; }
+  .pc-user .hi { font-size:11px; color:#8c877b; margin-top:3px; }
+  .pc-seal { width: 34px; height:34px; background:#9e2b25; color:#fff; font-family:"STKaiti","KaiTi",serif; font-size:20px; display:flex; align-items:center; justify-content:center; border-radius:6px; transform:rotate(-5deg); }
+  .hub { background: linear-gradient(135deg,#2f2d29,#4a443a); border-radius:16px; padding:16px; display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; box-shadow:0 8px 20px rgba(58,46,30,.18); }
+  .hub .l { display:flex; align-items:center; gap:12px; }
+  .hub .s { width:42px; height:42px; background:#9e2b25; color:#fff; font-family:"STKaiti","KaiTi",serif; font-size:24px; display:flex; align-items:center; justify-content:center; border-radius:8px; transform:rotate(-4deg); }
+  .hub .t { color:#f6f2e9; font-family:"STKaiti","KaiTi",serif; font-size:18px; font-weight:bold; }
+  .hub .d { color:rgba(246,242,233,.7); font-size:10px; margin-top:4px; }
+  .hub .r { display:flex; align-items:center; gap:6px; }
+  .hub .badge { min-width:20px; height:20px; background:#9e2b25; color:#fff; font-size:11px; border-radius:10px; display:flex; align-items:center; justify-content:center; padding:0 6px; }
+  .hub .arrow { color:rgba(246,242,233,.6); font-size:26px; }
+  .sec { font-family:"STKaiti","KaiTi",serif; font-size:14px; color:#8c877b; padding:12px 4px 8px; position:relative; }
+  .sec::before { content:''; position:absolute; left:-4px; top:16px; width:3px; height:14px; background:#9e2b25; border-radius:2px; }
+  .list { background:rgba(251,249,243,.9); border:1px solid #e5ddcc; border-radius:12px; overflow:hidden; }
+  .li { display:flex; align-items:center; padding:12px 14px; border-bottom:1px solid #efe9db; font-size:14px; }
+  .li:last-child{border-bottom:none;}
+  .li .ic { width:22px; height:22px; border-radius:6px; background:#efe9db; color:#9e2b25; display:flex; align-items:center; justify-content:center; font-size:13px; margin-right:10px; }
+  .li .tx { flex:1; }
+  .li .ar { color:#b8b1a2; }
+
+  /* 城市弹层 */
+  .picker-wrap { padding: 8px 16px 70px; min-height: 560px; }
+  .field { background:rgba(251,249,243,.9); border:1px solid #e5ddcc; border-radius:12px; padding:12px 14px; margin-bottom:12px; }
+  .field .lb { font-family:"STKaiti","KaiTi",serif; font-size:14px; font-weight:bold; margin-bottom:10px; }
+  .field .val { display:flex; justify-content:space-between; font-size:13px; padding:10px; background:#fff; border-radius:8px; }
+  .field .val b { color:#9e2b25; }
+  .overlay { position:absolute; left:0; right:0; bottom:0; top:70px; background:rgba(24,22,18,.5); display:flex; align-items:flex-end; }
+  .panel { width:100%; background:#fbf9f3; border-radius:20px 20px 0 0; padding:18px 16px 22px; }
+  .ph { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .ph .t { font-family:"STKaiti","KaiTi",serif; font-size:20px; font-weight:bold; }
+  .ph .x { font-size:26px; color:#8c877b; }
+  .loc { display:flex; align-items:center; justify-content:space-between; background:#f5e6e3; border:1px solid rgba(158,43,37,.16); border-radius:12px; padding:12px; margin-bottom:12px; }
+  .loc .li2 { display:flex; align-items:center; gap:8px; }
+  .loc .ic { font-size:22px; color:#9e2b25; }
+  .loc .tt { font-size:10px; color:#8c877b; }
+  .loc .cc { font-size:16px; font-weight:bold; color:#9e2b25; }
+  .loc .btn { background:#9e2b25; color:#fff; font-size:12px; padding:6px 16px; border-radius:16px; }
+  .search { display:flex; align-items:center; gap:8px; background:#fff; border:1px solid #e5ddcc; border-radius:20px; padding:0 12px; height:38px; margin-bottom:14px; }
+  .search .ic { color:#8c877b; font-size:18px; }
+  .search input { border:none; outline:none; flex:1; font-size:12px; background:transparent; }
+  .search .ph2 { color:#b8b1a2; }
+  .lbl { font-family:"STKaiti","KaiTi",serif; font-size:13px; color:#8c877b; margin:10px 0 8px; }
+  .grid { display:flex; flex-wrap:wrap; gap:8px; }
+  .cell { min-width:70px; text-align:center; padding:8px 10px; background:rgba(255,255,255,.7); border:1px solid #e5ddcc; border-radius:8px; font-size:13px; }
+  .cell.on { background:#9e2b25; color:#fff; border-color:#9e2b25; }
+
+  /* 我的任务 4Tab */
+  .mt-wrap { padding: 8px 16px 70px; }
+  .mt-head { display:flex; align-items:center; gap:12px; padding:8px 4px 16px; }
+  .mt-head .s { width:44px; height:44px; background:#9e2b25; color:#fff; font-family:"STKaiti","KaiTi",serif; font-size:26px; display:flex; align-items:center; justify-content:center; border-radius:8px; transform:rotate(-5deg); }
+  .mt-head .t { font-family:"STKaiti","KaiTi",serif; font-size:22px; font-weight:bold; }
+  .mt-head .d { font-size:10px; color:#8c877b; margin-top:3px; }
+  .tabs { display:flex; background:#fbf9f3; border:1px solid #e5ddcc; border-radius:999px; padding:4px; margin-bottom:12px; }
+  .tabs .tb { flex:1; text-align:center; padding:8px 0; font-size:10px; color:#8c877b; border-radius:999px; white-space:nowrap; }
+  .tabs .tb.on { background:#9e2b25; color:#fff; }
+  .card { background:#fbf9f3; border:1px solid #e5ddcc; border-radius:12px; padding:14px; margin-bottom:10px; }
+  .card .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .tags { display:flex; gap:5px; }
+  .tags span { padding:2px 7px; font-size:10px; border-radius:4px; }
+  .ct { background:#f5e6e3; color:#9e2b25; font-weight:bold; }
+  .rt { background:#262521; color:#fff; }
+  .rt.b { background:#4f7a5b; }
+  .st { font-size:11px; font-weight:bold; padding:2px 8px; border-radius:4px; color:#4f7a5b; background:#e8f0e9; }
+  .st.wait { color:#b06a2c; background:#f6e8d8; }
+  .st.done { color:#8c877b; background:#ebe4d5; }
+  .card .tt { font-size:15px; font-weight:bold; margin-bottom:8px; }
+  .card .meta { display:flex; justify-content:space-between; font-size:11px; color:#8c877b; margin-bottom:10px; }
+  .card .money { color:#b08d4f; font-weight:bold; }
+  .prog { padding-top:10px; border-top:1px solid #e5ddcc; }
+  .prog .pi { display:flex; justify-content:space-between; font-size:10px; color:#8c877b; margin-bottom:6px; }
+  .track { height:5px; background:#ebe4d5; border-radius:3px; overflow:hidden; }
+  .fill { height:100%; background:#9e2b25; border-radius:3px; }
+  .arch { display:flex; align-items:center; justify-content:center; gap:6px; padding-top:10px; border-top:1px solid #e5ddcc; font-size:11px; color:#8c877b; }
+  .arch .ds { width:18px; height:18px; background:#e8f0e9; color:#4f7a5b; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; }
+
+  .notes { max-width: 1000px; margin: 56px auto 0; background: rgba(251,249,243,.95); border-radius: 20px; padding: 30px 36px; }
+  .notes h2 { font-family:"STKaiti","KaiTi",serif; color:#9e2b25; font-size: 22px; margin-bottom: 16px; letter-spacing: 2px; }
+  .notes ul { list-style: none; line-height: 2; font-size: 14px; color: #4a4843; }
+  .notes li::before { content: '◆'; color: #b08d4f; font-size: 10px; margin-right: 10px; }
+  .tag-hl { color:#9e2b25; font-weight:bold; }
+</style>
+</head>
+<body>
+<div class="page-head">
+  <h1>江湖令 · 入口精简与城市选择优化</h1>
+  <p>个人中心收拢为一个「我的任务」 · 城市选择支持定位/热门/搜索 · 任务状态四tab聚合</p>
+</div>
+
+<div class="showcase">
+  <!-- 1 个人中心精简 -->
+  <div>
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="navbar">江湖令</div>
+      <div class="pc-wrap">
+        <div class="pc-user">
+          <div class="pc-avatar">侠</div>
+          <div class="info"><div class="nm">微信用户</div><div class="hi">Hi，欢迎来到江湖令</div></div>
+          <div class="pc-seal">侠</div>
+        </div>
+        <div class="hub">
+          <div class="l"><div class="s">任</div><div><div class="t">我的任务</div><div class="d">进行中 · 我发布的 · 我领取的 · 已完成</div></div></div>
+          <div class="r"><div class="badge">3</div><div class="arrow">›</div></div>
+        </div>
+        <div class="sec">资产与记录</div>
+        <div class="list">
+          <div class="li"><span class="ic">¥</span><span class="tx">我的余额</span><span class="ar">›</span></div>
+          <div class="li"><span class="ic">☆</span><span class="tx">我的收藏</span><span class="ar">›</span></div>
+          <div class="li"><span class="ic">侠</span><span class="tx">江湖履历</span><span class="ar">›</span></div>
+        </div>
+        <div class="sec">帮助与支持</div>
+        <div class="list">
+          <div class="li"><span class="ic">?</span><span class="tx">江湖指南</span><span class="ar">›</span></div>
+          <div class="li"><span class="ic">!</span><span class="tx">投诉建议</span><span class="ar">›</span></div>
+          <div class="li"><span class="ic">☏</span><span class="tx">联系客服</span><span class="ar">›</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="phone-cap">① 个人中心：4 个任务入口 → 1 个</div>
+  </div>
+
+  <!-- 2 城市选择弹层 -->
+  <div>
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="navbar">发布快令</div>
+      <div class="picker-wrap">
+        <div class="field">
+          <div class="lb">任务形式</div>
+          <div class="val"><span>◉ 线下任务 · 同城侠客可见</span></div>
+        </div>
+        <div class="field">
+          <div class="lb">所在城市</div>
+          <div class="val"><span>点击选择城市</span><b>›</b></div>
+        </div>
+        <div class="overlay">
+          <div class="panel">
+            <div class="ph"><span class="t">选择城市</span><span class="x">×</span></div>
+            <div class="loc">
+              <div class="li2"><span class="ic">◎</span><div><div class="tt">定位到附近城市</div><div class="cc">北京</div></div></div>
+              <div class="btn">选择</div>
+            </div>
+            <div class="search"><span class="ic">⌕</span><span class="ph2">输入城市名或拼音，如 beijing / bj</span></div>
+            <div class="lbl">热门城市</div>
+            <div class="grid">
+              <div class="cell on">北京</div><div class="cell">上海</div><div class="cell">广州</div><div class="cell">深圳</div>
+              <div class="cell">杭州</div><div class="cell">成都</div><div class="cell">武汉</div><div class="cell">西安</div>
+            </div>
+            <div class="lbl">全部城市</div>
+            <div class="grid">
+              <div class="cell">重庆</div><div class="cell">南京</div><div class="cell">苏州</div><div class="cell">长沙</div>
+              <div class="cell">天津</div><div class="cell">郑州</div><div class="cell">青岛</div><div class="cell">沈阳</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="phone-cap">② 城市选择：定位 + 热门 + 搜索</div>
+  </div>
+
+  <!-- 3 我的任务 4Tab -->
+  <div>
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="navbar">我的任务</div>
+      <div class="mt-wrap">
+        <div class="mt-head"><div class="s">任</div><div><div class="t">我的任务</div><div class="d">发布与领取，进度尽在掌握</div></div></div>
+        <div class="tabs">
+          <div class="tb on">进行中 3</div><div class="tb">我发布的 1</div><div class="tb">我领取的 2</div><div class="tb">已完成</div>
+        </div>
+        <div class="card">
+          <div class="top"><div class="tags"><span class="ct">艺令</span><span class="rt b">我领取的</span><span class="rt" style="background:#ebe4d5;color:#4a4843">线上</span></div><span class="st">待提交凭证</span></div>
+          <div class="tt">海报设计，急需交付</div>
+          <div class="meta"><span>2026-12-25 18:00</span><span class="money">30 江湖币</span></div>
+          <div class="prog"><div class="pi"><span>报名进度</span><span>2/3 人</span></div><div class="track"><div class="fill" style="width:67%"></div></div></div>
+        </div>
+        <div class="card">
+          <div class="top"><div class="tags"><span class="ct">快令</span><span class="rt">我发布的</span><span class="rt" style="background:#ebe4d5;color:#4a4843">线下</span></div><span class="st wait">待验收</span></div>
+          <div class="tt">帮忙搬运书籍到图书馆</div>
+          <div class="meta"><span>2026-12-22 10:00 · 杭州</span><span class="money">15 江湖币</span></div>
+          <div class="prog"><div class="pi"><span>报名进度</span><span>2/2 人</span></div><div class="track"><div class="fill" style="width:100%"></div></div></div>
+        </div>
+        <div class="card">
+          <div class="top"><div class="tags"><span class="ct">商令</span><span class="rt b">我领取的</span></div><span class="st done">已完成</span></div>
+          <div class="tt">推广文案撰写</div>
+          <div class="meta"><span>2026-12-15</span><span class="money">50 江湖币</span></div>
+          <div class="arch"><span class="ds">✓</span><span>已归档</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="phone-cap">③ 我的任务：四 tab + 状态徽章 + 进度条</div>
+  </div>
+</div>
+
+<div class="notes">
+  <h2>本次改动说明</h2>
+  <ul>
+    <li><span class="tag-hl">入口精简</span>：个人中心删除「进行中 / 已发布 / 已领取 / 历史任务」四个入口，收拢为一个「我的任务」，用角标提示进行中数量。</li>
+    <li><span class="tag-hl">状态聚合</span>：「我的任务」页用 4 个 Tab（进行中 / 我发布的 / 我领取的 / 已完成）整合原四个页面数据，卡片带状态徽章与报名进度条，已完成任务归档展示。</li>
+    <li><span class="tag-hl">城市选择</span>：新建城市选择弹层，支持<span class="tag-hl">一键定位</span>（内置城市坐标就近匹配，无需地图 key）、<span class="tag-hl">热门城市</span>一键选、<span class="tag-hl">拼音/汉字搜索</span>，替代原来滚动 39 个城市的原生 picker。发布页与任务大厅均已接入。</li>
+    <li><span class="tag-hl">定位降级</span>：用户拒绝授权或未开通定位权限时，弹窗引导去设置，同时仍可手动选择，不影响发布与筛选。</li>
+  </ul>
+</div>
+</body>
+</html>

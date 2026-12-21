@@ -45,10 +45,24 @@ function cloudStore(db, mode = 'live') {
     },
     // 大厅优先展示任务时间最近的记录，个人列表和流水按最新记录在前排序。
     async find(table, filter, sort, skip) {
-      const {person, future, ...q} = filter
-      if (person) q.participants = db.command.all([person])
-      if (future) q.at = db.command.gt(future)
-      const r = await db.collection(tableName(table)).where(q).orderBy(sort,sort==='at'?'asc':'desc')
+      const _ = db.command
+      const {person, future, city, taskMode, ...q} = filter
+      if (person) q.participants = _.all([person])
+      if (future) q.at = _.gt(future)
+      // 线上/线下筛选兼容历史数据：没有 taskMode 字段的记录按线下处理。
+      const online = { taskMode: 'online' }
+      const offline = { taskMode: _.neq('online') }
+      let where = q
+      if (taskMode === 'online') {
+        where = { ...q, ...online }
+      } else if (taskMode === 'offline') {
+        where = { ...q, ...offline }
+        if (city) where.city = city
+      } else if (city) {
+        // “全部 + 指定城市”：该城市的线下任务 + 所有线上任务（线上全国可见）。
+        where = _.or([ { ...q, ...offline, city }, { ...q, ...online } ])
+      }
+      const r = await db.collection(tableName(table)).where(where).orderBy(sort,sort==='at'?'asc':'desc')
         .orderBy('id','desc').skip(skip).limit(20).get()
       return r.data
     }

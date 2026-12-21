@@ -1,0 +1,60 @@
+<view class="cp-mask" wx:if="{{show}}" bindtap="close">
+  <view class="cp-panel" catchtap="noop">
+    <!-- 头部 -->
+    <view class="cp-head">
+      <text class="cp-title">选择城市</text>
+      <text class="cp-close" bindtap="close">×</text>
+    </view>
+
+    <!-- 定位 -->
+    <view class="cp-locate" wx:if="{{locatingCity}}">
+      <view class="cp-locate-info">
+        <text class="cp-locate-icon">◎</text>
+        <view class="cp-locate-text">
+          <text class="cp-locate-label">定位到附近城市</text>
+          <text class="cp-locate-city">{{locatingCity}}</text>
+        </view>
+      </view>
+      <view class="cp-locate-btn" bindtap="useLocated">选择</view>
+    </view>
+    <view class="cp-locate cp-locate-idle" wx:else bindtap="locate">
+      <text class="cp-locate-icon">◎</text>
+      <text class="cp-locate-idle-text">{{locating ? '定位中…' : '定位当前城市'}}</text>
+      <text class="cp-locate-arrow">›</text>
+    </view>
+
+    <!-- 不限城市（筛选场景） -->
+    <view wx:if="{{clearable}}" class="cp-all {{value===''?'selected':''}}" bindtap="clear">
+      <text class="cp-all-icon">◎</text> 不限城市 · {{clearLabel}}
+    </view>
+
+    <!-- 搜索 -->
+    <view class="cp-search">
+      <text class="cp-search-icon">⌕</text>
+      <input class="cp-search-input" placeholder="输入城市名或拼音，如 beijing / bj" bindinput="onSearch" value="{{keyword}}" confirm-type="search"/>
+      <text class="cp-search-clear" wx:if="{{keyword}}" bindtap="clearSearch">×</text>
+    </view>
+
+    <!-- 搜索结果 / 热门 + 全部 -->
+    <scroll-view class="cp-body" scroll-y>
+      <block wx:if="{{keyword}}">
+        <view class="cp-section-label">搜索结果</view>
+        <view class="cp-grid">
+          <view class="cp-cell {{value===item?'selected':''}}" wx:for="{{result}}" wx:key="*this" bindtap="onPick" data-city="{{item}}">{{item}}</view>
+        </view>
+        <view class="cp-none" wx:if="{{result.length===0}}">没有找到相关城市</view>
+      </block>
+
+      <block wx:else>
+        <view class="cp-section-label">热门城市</view>
+        <view class="cp-grid">
+          <view class="cp-cell {{value===item?'selected':''}}" wx:for="{{hot}}" wx:key="*this" bindtap="onPick" data-city="{{item}}">{{item}}</view>
+        </view>
+        <view class="cp-section-label">全部城市</view>
+        <view class="cp-grid cp-grid-all">
+          <view class="cp-cell {{value===item?'selected':''}}" wx:for="{{all}}" wx:key="*this" bindtap="onPick" data-city="{{item}}">{{item}}</view>
+        </view>
+      </block>
+    </scroll-view>
+  </view>
+</view>

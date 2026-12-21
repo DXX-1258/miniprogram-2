@@ -2,13 +2,34 @@ const app = getApp();
 const db = wx.cloud.database();
 const tasks = require('../../services/tasks');
 const api = require('../../services/api');
+const features = require('../../services/local-features');
+const { CITIES } = require('../../services/cities');
 
 Page({
   data: {
     allTaskData: [],
     taskList: [],
     currentTab: "fast",
-    isSubmitting: false // 只新增这一行，别的data不动
+    isSubmitting: false,
+    modeFilter: 'all',
+    cityFilter: '',
+    cityIndex: 0,
+    cityOptions: ['全国', ...CITIES],
+    showCityPicker: false
+  },
+
+  setMode(e) {
+    const mode = e.currentTarget.dataset.mode
+    if (mode === this.data.modeFilter) return
+    const patch = { modeFilter: mode }
+    if (mode === 'online') patch.cityFilter = ''
+    this.setData(patch, () => this.getTaskList())
+  },
+  showCity() { this.setData({ showCityPicker: true }) },
+  onCityPickerClose() { this.setData({ showCityPicker: false }) },
+  onCitySelected(e) {
+    const city = e.detail.city || ''
+    this.setData({ cityFilter: city, showCityPicker: false }, () => this.getTaskList())
   },
   onShow() {
     this.getTaskList();
@@ -36,9 +57,14 @@ Page({
     this.loading = true;
     try {
       const categories = next ? [this.data.currentTab] : ['fast', 'art', 'business'];
+      // 线上任务全国可见；线下按城市筛选。筛选随列表请求一起下发，服务端决定是否入 where。
+      const filters = {
+        taskMode: this.data.modeFilter,
+        city: this.data.modeFilter === 'online' ? '' : this.data.cityFilter
+      };
       const [results, original] = await tasks.combine(
         Promise.all(categories.map(category =>
-          tasks.list('market', { category }, next ? this.data.taskList.filter(t => !t.legacy) : []))),
+          tasks.list('market', { category, ...filters }, next ? this.data.taskList.filter(t => !t.legacy) : []))),
         next ? this.data.taskList.filter(t => t.legacy) : this.loadOriginalTasks(),
         categories.map(category => ({ items: this.data.allTaskData.filter(t => !t.legacy && t.taskClass === category), more: this.more && this.more[category] }))
       );
@@ -66,8 +92,30 @@ Page({
     this.filterTask(type);
   },
   filterTask(type) {
-    const filterArr = this.data.allTaskData.filter(item => item.taskClass === type);
+    const favs = features.getFavorites();
+    const { modeFilter, cityFilter } = this.data;
+    let filterArr = this.data.allTaskData.filter(item => item.taskClass === type);
+    // 旧任务没有形式/城市字段：选线上或指定城市时不展示，避免误入。
+    filterArr = filterArr.filter(item => {
+      if (!item.legacy) return true;
+      if (modeFilter === 'online') return false;
+      if (cityFilter && modeFilter === 'offline') return false;
+      return true;
+    });
+    filterArr = filterArr.map(item => ({ ...item, favorited: favs.indexOf(item._id) !== -1 }));
     this.setData({ taskList: filterArr });
+  },
+
+  // 收藏 / 取消收藏：仅存本地缓存，记录任务快照供收藏页展示。
+  toggleFavorite(e) {
+    const id = e.currentTarget.dataset.taskid;
+    const index = e.currentTarget.dataset.index;
+    const task = this.data.taskList[index];
+    if (!id || !task) return;
+    const added = features.toggleFavorite(id);
+    if (added) features.saveFavoriteSnapshot(task);
+    wx.showToast({ title: added ? '已收藏' : '已取消收藏', icon: 'none' });
+    this.setData({ ['taskList[' + index + '].favorited']: added });
   },
 
   // 点击整张卡片查看，领取按钮单独拦截点击，避免误领。

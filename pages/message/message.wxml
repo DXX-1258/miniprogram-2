@@ -1,5 +1,22 @@
 <image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
 
+<!-- 系统通知入口：资金变动 / 客服 / 投诉提醒 -->
+<view class="notice-entry" bindtap="goNotice" hover-class="notice-entry-hover">
+  <view class="notice-left">
+    <view class="notice-seal">知</view>
+    <view class="notice-text">
+      <view class="notice-title">系统通知</view>
+      <view class="notice-desc">{{noticePreview || '到账 · 冻结 · 客服 · 投诉提醒'}}</view>
+    </view>
+  </view>
+  <view class="notice-right">
+    <view class="notice-badge" wx:if="{{noticeUnread > 0}}">{{noticeUnread > 99 ? '99+' : noticeUnread}}</view>
+    <text class="notice-arrow">›</text>
+  </view>
+</view>
+
+<view class="section-label">消息</view>
+
 <view class="chat-list" wx:if="{{chatList.length > 0}}">
   <view
     class="chat-item"

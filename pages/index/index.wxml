@@ -1,25 +1,39 @@
-<!-- 全屏背景图 -->
+<!-- 全屏水墨背景 -->
 <image class="bg-img" src="/images/bg-full.png" mode="aspectFill"></image>
 <view class="page-wrap">
-  <!-- 左上角设置按钮，原有跳转不变 -->
-  <view class="setting-btn" bindtap="goSetting">
-    <text>设置</text>
+  <!-- 顶部品牌区 -->
+  <view class="brand">
+    <view class="brand-seal">令</view>
+    <view class="brand-text">
+      <view class="brand-title">江湖令</view>
+      <view class="brand-slogan">一纸江湖令 · 万事有人应</view>
+    </view>
   </view>
-  <!-- 两个独立圆形按钮 -->
+
+  <!-- 设置入口 -->
+  <view class="setting-btn" bindtap="goSetting" hover-class="setting-hover">
+    <text class="setting-label">设置</text>
+    <text class="setting-arrow">›</text>
+  </view>
+
+  <!-- 中部：发布 / 领取 两大入口 -->
   <view class="circle-group">
-    <!-- 左按钮：发布任务 -->
-    <view class="circle-item">
+    <view class="circle-item" bindtap="goPublish" hover-class="circle-hover">
       <view class="circle-btn">
-        <image src="{{pubImg}}" mode="aspectFill" bindtouchstart="onPressPub" bindtouchend="onCancelPub"></image>
+        <image src="{{pubImg}}" mode="aspectFill"></image>
       </view>
       <text class="circle-text">发布任务</text>
+      <text class="circle-sub">广发英雄帖</text>
     </view>
-    <!-- 右按钮：领取任务 -->
-    <view class="circle-item">
+    <view class="circle-item" bindtap="goReceive" hover-class="circle-hover">
       <view class="circle-btn">
-        <image src="{{recImg}}" mode="aspectFill" bindtouchstart="onPressRec" bindtouchend="onCancelRec"></image>
+        <image src="{{recImg}}" mode="aspectFill"></image>
       </view>
       <text class="circle-text">领取任务</text>
+      <text class="circle-sub">仗剑走江湖</text>
     </view>
   </view>
+
+  <!-- 底部江湖提示 -->
+  <view class="footer-tip">快令 · 艺令 · 商令 —— 总有一令适合你</view>
 </view>

@@ -1,10 +1,146 @@
-/**app.wxss**/
+/**app.wxss — 江湖令 · 全局设计系统
+ * 风格：新中式水墨江湖
+ * 基调：宣纸米白 / 墨色 / 朱砂红 / 竹青 / 古铜
+ * 原则：所有页面共用同一套色板、圆角、阴影、字体与通用组件类
+ */
+
+page {
+  /* ---------- 设计令牌（CSS 变量，页面可直接 var(--xxx) 引用） ---------- */
+  --paper: #f6f2e9;          /* 宣纸底 */
+  --paper-soft: #fbf9f3;     /* 浅宣纸（卡片） */
+  --paper-deep: #ebe4d5;     /* 深宣纸（分隔/描边） */
+  --ink: #262521;            /* 浓墨 · 主文字 */
+  --ink-2: #4a4843;          /* 淡墨 · 正文 */
+  --ink-3: #8c877b;          /* 灰墨 · 辅助文字 */
+  --cinnabar: #9e2b25;       /* 朱砂 · 主色/印章 */
+  --cinnabar-2: #b8403a;     /* 朱砂亮 */
+  --cinnabar-soft: #f5e6e3;  /* 朱砂浅底 */
+  --bamboo: #4f7a5b;         /* 竹青 · 成就/成功 */
+  --bamboo-soft: #e8f0e9;    /* 竹青浅底 */
+  --gold: #b08d4f;           /* 古铜 · 点缀/金额 */
+  --line: #e5ddcc;           /* 墨线 */
+  --shadow: 0 8rpx 32rpx rgba(58, 46, 30, 0.08);
+  --shadow-sm: 0 2rpx 12rpx rgba(58, 46, 30, 0.06);
+  --radius: 16rpx;
+  --radius-lg: 24rpx;
+  --font-kai: "STKaiti", "KaiTi", "楷体", "STSong", "SimSun", serif;
+
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 28rpx;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+/* ---------- 通用容器 ---------- */
 .container {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 200rpx 0;
+  min-height: 100vh;
   box-sizing: border-box;
-} 
+}
+
+/* 全屏宣纸背景（配合 /images/bg_publish.png 使用） */
+.paper-bg {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  width: 100%; height: 100%;
+  z-index: -999;
+}
+
+/* ---------- 通用卡片 ---------- */
+.jh-card {
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 28rpx;
+  box-sizing: border-box;
+}
+
+/* ---------- 通用标题 ---------- */
+.jh-title {
+  font-family: var(--font-kai);
+  font-size: 38rpx;
+  font-weight: bold;
+  color: var(--ink);
+  letter-spacing: 2rpx;
+}
+
+.jh-subtitle {
+  font-size: 24rpx;
+  color: var(--ink-3);
+}
+
+/* 朱砂印章式标签 */
+.jh-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4rpx 14rpx;
+  font-size: 22rpx;
+  color: var(--cinnabar);
+  background: var(--cinnabar-soft);
+  border: 1rpx solid rgba(158, 43, 37, 0.18);
+  border-radius: 6rpx;
+  letter-spacing: 1rpx;
+}
+
+/* ---------- 通用按钮 ---------- */
+.jh-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 88rpx;
+  border-radius: 44rpx;
+  font-size: 30rpx;
+  letter-spacing: 2rpx;
+  border: none;
+  box-sizing: border-box;
+  line-height: 1;
+  padding: 0 32rpx;
+}
+.jh-btn::after { border: none; }
+
+/* 主按钮：朱砂 */
+.jh-btn-primary {
+  background: var(--cinnabar);
+  color: #fff;
+  box-shadow: 0 6rpx 18rpx rgba(158, 43, 37, 0.22);
+}
+.jh-btn-primary:active { background: var(--cinnabar-2); }
+
+/* 次按钮：墨色描边 */
+.jh-btn-ghost {
+  background: transparent;
+  color: var(--ink-2);
+  border: 1rpx solid var(--line);
+}
+.jh-btn-ghost:active { background: var(--paper-deep); }
+
+/* 成功按钮：竹青 */
+.jh-btn-bamboo {
+  background: var(--bamboo);
+  color: #fff;
+}
+.jh-btn-bamboo:active { opacity: 0.88; }
+
+/* ---------- 通用输入 ---------- */
+.jh-input, .jh-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
+  padding: 18rpx 22rpx;
+  font-size: 28rpx;
+  color: var(--ink);
+}
+.jh-input { height: 80rpx; line-height: 44rpx; }
+.jh-textarea { min-height: 180rpx; }
+.jh-input::placeholder, .jh-textarea::placeholder { color: var(--ink-3); }
+
+/* ---------- 通用空状态 / 页脚 ---------- */
+.jh-empty {
+  text-align: center;
+  color: var(--ink-3);
+  font-size: 28rpx;
+  padding: 120rpx 40rpx;
+}

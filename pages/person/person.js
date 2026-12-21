@@ -1,12 +1,14 @@
 const app = getApp();
 const db = wx.cloud.database();
+const tasks = require('../../services/tasks');
 Page({
   data: {
     userName: "",
     userAvatar: "/images/个人中心.png",
     userIntro: "", // 个人简介
     isOtherUser: false, // 是否是查看别人主页
-    targetOpenid: ""
+    targetOpenid: "",
+    ongoingCount: 0   // 进行中任务数（角标）
   },
   onLoad(options) {
     // 判断链接有没有openid参数：有=看别人主页
@@ -76,6 +78,25 @@ Page({
     // 只有自己主页才刷新
     if (!this.data.isOtherUser) {
       this.getUserInfo();
+      this.loadOngoingCount();
+    }
+  },
+  // 统计进行中的任务数（我发布的 + 我领取的，排除已完成），用于入口角标
+  async loadOngoingCount() {
+    if (!app.globalData.openid) {
+      this.setData({ ongoingCount: 0 });
+      return;
+    }
+    try {
+      const [mine, joined] = await Promise.all([
+        tasks.list('mine'),
+        tasks.list('joined')
+      ]);
+      const count = mine.items.filter(t => t.state !== 'DONE').length
+        + joined.items.filter(t => t.state !== 'DONE').length;
+      this.setData({ ongoingCount: count });
+    } catch (e) {
+      // 角标是辅助信息，失败不打扰用户
     }
   },
   goHistoryTask(){
@@ -87,6 +108,18 @@ Page({
     wx.navigateTo({
       url: '/pages/suggest/suggest'
     })
+  },
+  goGuide() {
+    wx.navigateTo({ url: '/pages/guide/guide' })
+  },
+  goFavorite() {
+    wx.navigateTo({ url: '/pages/favorite/favorite' })
+  },
+  goAchievement() {
+    wx.navigateTo({ url: '/pages/achievement/achievement' })
+  },
+  goOngoing() {
+    wx.navigateTo({ url: '/pages/ongoing/ongoing' })
   }
   
 });

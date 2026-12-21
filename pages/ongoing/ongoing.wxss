@@ -1,0 +1,120 @@
+/* ongoing.wxss — 进行中 · 宣纸江湖 */
+
+.pub-bg {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: -999;
+}
+.ongoing-container {
+  min-height: 100vh;
+  padding: 40rpx 30rpx 60rpx;
+  box-sizing: border-box;
+}
+
+.og-head { display: flex; align-items: center; padding: 20rpx 8rpx 32rpx; }
+.seal {
+  width: 88rpx; height: 88rpx;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--cinnabar);
+  color: #fff;
+  font-family: var(--font-kai);
+  font-size: 52rpx;
+  font-weight: bold;
+  border-radius: 12rpx;
+  transform: rotate(-5deg);
+  box-shadow: 0 8rpx 20rpx rgba(158, 43, 37, 0.28);
+  margin-right: 24rpx;
+}
+.head-title { font-family: var(--font-kai); font-size: 44rpx; font-weight: bold; color: var(--ink); letter-spacing: 4rpx; }
+.head-sub { font-size: 24rpx; color: var(--ink-3); margin-top: 8rpx; }
+
+/* 视角切换 */
+.tab-wrap {
+  display: flex;
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: 999rpx;
+  padding: 6rpx;
+  margin-bottom: 24rpx;
+  box-shadow: var(--shadow-sm);
+}
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 16rpx 0;
+  font-size: 23rpx;
+  color: var(--ink-3);
+  border-radius: 999rpx;
+  white-space: nowrap;
+}
+.tab-item.active {
+  background: var(--cinnabar);
+  color: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(158, 43, 37, 0.24);
+}
+
+/* 列表 */
+.og-list { display: flex; flex-direction: column; gap: 20rpx; }
+.og-item {
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius);
+  padding: 28rpx;
+  box-shadow: var(--shadow-sm);
+}
+.item-hover { background: var(--paper-deep); }
+.og-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16rpx; }
+.og-tags { display: flex; gap: 10rpx; flex-wrap: wrap; }
+.class-tag, .role-tag, .mode-tag {
+  padding: 4rpx 14rpx;
+  font-size: 22rpx;
+  border-radius: 6rpx;
+}
+.class-tag { background: var(--cinnabar-soft); color: var(--cinnabar); font-family: var(--font-kai); font-weight: bold; }
+.role-tag.publisher { background: var(--ink); color: #fff; }
+.role-tag.taker { background: var(--bamboo); color: #fff; }
+.mode-tag { background: var(--paper-deep); color: var(--ink-2); }
+
+.status { font-size: 24rpx; font-weight: bold; padding: 4rpx 12rpx; border-radius: 6rpx; flex-shrink: 0; }
+.status-recruiting { color: #b06a2c; background: #f6e8d8; }
+.status-ongoing { color: var(--bamboo); background: var(--bamboo-soft); }
+.status-verify { color: var(--cinnabar); background: var(--cinnabar-soft); }
+.status-todo { color: var(--gold); background: #f6efdf; }
+.status-done { color: var(--ink-3); background: var(--paper-deep); }
+
+.og-title { font-size: 32rpx; font-weight: bold; color: var(--ink); margin-bottom: 12rpx; line-height: 1.4; }
+.og-meta { display: flex; justify-content: space-between; font-size: 25rpx; color: var(--ink-3); margin-bottom: 18rpx; }
+.og-money { color: var(--gold); font-weight: bold; }
+
+.progress-wrap { padding-top: 16rpx; border-top: 1rpx solid var(--line); }
+.progress-info { display: flex; justify-content: space-between; font-size: 24rpx; color: var(--ink-3); margin-bottom: 10rpx; }
+.progress-track { height: 10rpx; background: var(--paper-deep); border-radius: 5rpx; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--cinnabar); border-radius: 5rpx; transition: width 0.3s ease; }
+
+.done-mark {
+  display: flex; align-items: center; justify-content: center;
+  gap: 10rpx; padding-top: 16rpx; margin-top: 4rpx;
+  border-top: 1rpx solid var(--line);
+  font-size: 24rpx; color: var(--ink-3);
+}
+.done-seal {
+  width: 34rpx; height: 34rpx;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bamboo-soft); color: var(--bamboo);
+  border-radius: 50%; font-size: 22rpx; font-weight: bold;
+}
+
+.empty { text-align: center; padding: 160rpx 40rpx; }
+.empty-icon {
+  width: 120rpx; height: 120rpx;
+  margin: 0 auto 24rpx;
+  display: flex; align-items: center; justify-content: center;
+  border: 4rpx dashed var(--line);
+  border-radius: 50%;
+  font-family: var(--font-kai);
+  font-size: 56rpx;
+  color: var(--line);
+}
+.empty-text { font-size: 32rpx; color: var(--ink-2); font-family: var(--font-kai); }
+.empty-sub { font-size: 24rpx; color: var(--ink-3); margin-top: 12rpx; }

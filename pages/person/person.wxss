@@ -1,114 +1,209 @@
-/* pages/person/person.wxss */
+/* person.wxss — 个人中心 · 宣纸江湖 */
+
 .person-container {
-  background-color: transparent;  /* ✅ 把灰色改成透明！重点！ */
   min-height: 100vh;
-}
-/* 顶部栏 */
-.top-bar {
-  background-color: #1a242d;
-  padding: 20rpx 30rpx;
-  display: flex;
-  align-items: center;
-  color: #faf6f6;
-}
-.avatar {
-  width: 100rpx;
-  height: 100rpx;
-  border-radius: 50%;
-  margin-right: 20rpx;
-}
-.user-info {
-  flex: 1; 
-  display: flex;
-  flex-direction: column; /* 让昵称和欢迎语垂直排列 */
-}
-.login-btn {
-  font-size: 32rpx;
-  font-weight: bold;
-}
-.user-name {
-  font-size: 32rpx;
-  font-weight: bold;
-}
-.welcome {
-  font-size: 24rpx;
-  opacity: 0.8;
-}
-.setting-icon {
-  width: 40rpx;
-  height: 40rpx;
-}
-/* 任务卡片 */
-.task-card {
-  background-color: #353740;
-  margin: 20rpx 30rpx;
-  border-radius: 10rpx;
-  display: flex;
-  justify-content: space-around;
-  padding: 30rpx 0;
-}
-.task-item {
-  text-align: center;
-}
-.task-title {
-  font-size: 32rpx;
-  font-weight: bold;
-}
-/* 选项项 */
-.option-item {
-  background-color: #797c89;
-  margin: 20rpx 30rpx;
-  border-radius: 10rpx;
-  display: flex;
-  align-items: center;
-  padding: 30rpx;
-}
-.option-icon {
-  width: 40rpx;
-  height: 40rpx;
-  margin-right: 20rpx;
-}
-.option-text {
-  font-size: 30rpx;
-  flex: 1;
-}
-.arrow {
-  width: 20rpx;
-  height: 30rpx;
-}
-/* 个人页面背景 */
-.pub-bg {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -999;
-}
-.info-item{
-  padding:30rpx;
-  font-size:28rpx;
-  color:#333;
-}
-/* 联系客服按钮：清掉小程序 button 默认样式，和上面卡片一致 */
-.contact-service {
-  width: auto;
-  min-height: auto;
-  margin: 20rpx 30rpx;
-  padding: 30rpx;
-  border: none;
-  border-radius: 10rpx;
-  background-color: #797c89;
-  color: inherit;
-  font-size: inherit;
-  line-height: normal;
-  text-align: left;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
+  padding-bottom: 60rpx;
   box-sizing: border-box;
 }
 
-.contact-service::after {
-  border: none;
+/* 顶部用户信息卡 */
+.top-bar {
+  display: flex;
+  align-items: center;
+  padding: 44rpx 36rpx 36rpx;
+  background: linear-gradient(135deg, #fbf9f3, #f0e9d9);
+  border-bottom: 1rpx solid var(--line);
 }
+.avatar {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  margin-right: 24rpx;
+  border: 3rpx solid #fff;
+  box-shadow: 0 6rpx 18rpx rgba(58, 46, 30, 0.12);
+  background: #fff;
+}
+.user-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.user-name, .login-btn {
+  font-size: 36rpx;
+  font-weight: bold;
+  font-family: var(--font-kai);
+  color: var(--ink);
+  letter-spacing: 2rpx;
+}
+.welcome {
+  font-size: 24rpx;
+  color: var(--ink-3);
+  margin-top: 8rpx;
+}
+.seal {
+  width: 64rpx;
+  height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cinnabar);
+  color: #fff;
+  font-family: var(--font-kai);
+  font-size: 38rpx;
+  font-weight: bold;
+  border-radius: 8rpx;
+  transform: rotate(5deg);
+  box-shadow: 0 4rpx 12rpx rgba(158, 43, 37, 0.24);
+}
+
+/* 我的任务：统一入口 */
+.ongoing-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 32rpx 30rpx 0;
+  padding: 28rpx;
+  background: linear-gradient(135deg, #2f2d29, #4a443a);
+  border-radius: var(--radius);
+  box-shadow: 0 8rpx 22rpx rgba(58, 46, 30, 0.18);
+}
+.oe-left { display: flex; align-items: center; }
+.oe-seal {
+  width: 64rpx; height: 64rpx;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--cinnabar);
+  color: #fff;
+  font-family: var(--font-kai);
+  font-size: 38rpx;
+  font-weight: bold;
+  border-radius: 10rpx;
+  margin-right: 20rpx;
+  transform: rotate(-4deg);
+}
+.oe-text { display: flex; flex-direction: column; }
+.oe-title { font-family: var(--font-kai); font-size: 32rpx; font-weight: bold; color: #f6f2e9; letter-spacing: 2rpx; }
+.oe-desc { font-size: 22rpx; color: rgba(246, 242, 233, 0.7); margin-top: 6rpx; }
+.oe-right { display: flex; align-items: center; }
+.oe-badge {
+  min-width: 36rpx; height: 36rpx;
+  padding: 0 10rpx;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--cinnabar);
+  color: #fff;
+  font-size: 22rpx;
+  border-radius: 18rpx;
+  margin-right: 8rpx;
+}
+.oe-arrow { font-size: 44rpx; color: rgba(246, 242, 233, 0.6); }
+
+/* 分组标题 */
+.section-title {
+  font-family: var(--font-kai);
+  font-size: 28rpx;
+  color: var(--ink-3);
+  letter-spacing: 3rpx;
+  padding: 32rpx 36rpx 16rpx;
+  position: relative;
+}
+.section-title::before {
+  content: '';
+  position: absolute;
+  left: 20rpx;
+  top: 42rpx;
+  width: 6rpx;
+  height: 28rpx;
+  background: var(--cinnabar);
+  border-radius: 3rpx;
+}
+
+/* 功能列表 */
+.option-list {
+  margin: 0 30rpx;
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.option-item {
+  display: flex;
+  align-items: center;
+  padding: 30rpx;
+  background: transparent;
+  border: none;
+  border-bottom: 1rpx solid var(--line);
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 30rpx;
+  color: var(--ink);
+  text-align: left;
+  line-height: normal;
+}
+.option-item:last-child { border-bottom: none; }
+.option-item::after { border: none; }
+.option-icon {
+  width: 44rpx;
+  height: 44rpx;
+  margin-right: 20rpx;
+}
+.option-glyph {
+  width: 44rpx;
+  height: 44rpx;
+  margin-right: 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12rpx;
+  font-family: var(--font-kai);
+  font-size: 30rpx;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+.option-glyph.gold { background: #f6efdf; color: var(--gold); font-size: 40rpx; }
+.option-glyph.cinnabar { background: var(--cinnabar-soft); color: var(--cinnabar); }
+.option-glyph.ink { background: var(--paper-deep); color: var(--ink-2); }
+.option-text { flex: 1; font-size: 30rpx; }
+.option-arrow { font-size: 40rpx; color: var(--ink-3); line-height: 1; }
+.item-hover { background: var(--paper-deep); }
+
+.contact-service {
+  border-radius: 0;
+}
+
+/* 设置入口 */
+.setting-entry {
+  display: flex;
+  align-items: center;
+  margin: 32rpx 30rpx 0;
+  padding: 28rpx;
+  background: transparent;
+  border: 1rpx dashed var(--line);
+  border-radius: var(--radius);
+  font-size: 28rpx;
+  color: var(--ink-2);
+}
+.setting-icon { width: 40rpx; height: 40rpx; margin-right: 18rpx; }
+
+/* 背景 + 别人主页卡片 */
+.pub-bg {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: -999;
+}
+.other-card {
+  margin: 30rpx;
+  padding: 32rpx;
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.other-label {
+  font-family: var(--font-kai);
+  font-size: 28rpx;
+  color: var(--cinnabar);
+  margin-bottom: 16rpx;
+}
+.other-intro { font-size: 28rpx; color: var(--ink-2); line-height: 1.7; }

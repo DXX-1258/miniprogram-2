@@ -6,17 +6,36 @@
   <view class="tab-item {{currentTab==='business'?'active':''}}" bindtap="switchTab" data-type="business">商令</view>
 </view>
 
+<!-- 形式与城市筛选 -->
+<view class="filter-bar">
+  <view class="mode-filter">
+    <view class="mode-chip {{modeFilter==='all'?'active':''}}" bindtap="setMode" data-mode="all">全部</view>
+    <view class="mode-chip {{modeFilter==='offline'?'active':''}}" bindtap="setMode" data-mode="offline">线下</view>
+    <view class="mode-chip {{modeFilter==='online'?'active':''}}" bindtap="setMode" data-mode="online">线上</view>
+  </view>
+  <view wx:if="{{modeFilter!=='online'}}" class="city-filter-btn" bindtap="showCity" hover-class="city-filter-hover">
+    <text class="city-filter-dot">◎</text>{{cityFilter || '全国'}} ›
+  </view>
+</view>
+<view class="filter-tip" wx:if="{{cityFilter}}">已筛选 {{cityFilter}} 的线下任务 · 线上任务全国可见</view>
+
 <view class="task-list" wx:if="{{taskList.length > 0}}">
   <view class="task-item" wx:for="{{taskList}}" wx:key="_id" bindtap="goTaskDetail" data-taskid="{{item._id}}">
     <view class="task-summary">
       <view class="task-head">
-        <text class="type-tag">{{item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令'}}</text>
-        <text class="task-count">已领 {{item.count}}/{{item.capacity}} 人</text>
+        <view class="head-left">
+          <text class="type-tag">{{item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令'}}</text>
+          <text class="mode-tag {{item.taskMode==='online'?'online':''}}">{{item.taskMode==='online'?'线上':'线下'}}</text>
+          <text class="task-count">已领 {{item.count}}/{{item.capacity}} 人</text>
+        </view>
+        <view class="fav-star {{item.favorited ? 'on' : ''}}" catchtap="toggleFavorite" data-taskid="{{item._id}}" data-index="{{index}}">☆</view>
       </view>
       <view class="task-info">
         <text class="title">{{item.taskTitle || (item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令') + ' · 旧任务'}}</text>
         <text class="content">时间：{{item.taskTime}}</text>
-        <text class="content">地点：{{item.taskAddr}}</text>
+        <text class="content" wx:if="{{item.taskMode==='online'}}">形式：线上完成 · 全国可领</text>
+        <text class="content" wx:elif="{{item.joined}}">地点：{{item.taskAddr}}</text>
+        <text class="content" wx:else>地点：{{item.city || '同城'}} · 详细地址领取后可见</text>
         <text class="content">男生人数：{{item.taskBoyNum}}人{{!item.legacy && item.taskBoyNum ? (item.quota.boysLeft ? "（还缺 " + item.quota.boysLeft + " 人）" : "（已满）") : ""}}</text>
         <text class="content">女生人数：{{item.taskGirlNum}}人{{!item.legacy && item.taskGirlNum ? (item.quota.girlsLeft ? "（还缺 " + item.quota.girlsLeft + " 人）" : "（已满）") : ""}}</text>
         <text class="content">报酬：{{item.legacy ? item.taskMoney : '每人 ' + item.taskMoney + ' 江湖币' + (item.mock ? '（模拟）' : '')}}</text>
@@ -45,3 +64,6 @@
 <view class="empty" wx:else>
   <text>暂无该类型任务</text>
 </view>
+
+<!-- 城市选择弹层 -->
+<city-picker show="{{showCityPicker}}" value="{{cityFilter}}" clearable="{{true}}" clearLabel="全国" bind:select="onCitySelected" bind:close="onCityPickerClose" />

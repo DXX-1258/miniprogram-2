@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>江湖令 · 视觉统一设计预览</title>
+<style>
+  :root{
+    --paper:#f6f2e9; --paper-soft:#fbf9f3; --paper-deep:#ebe4d5;
+    --ink:#262521; --ink-2:#4a4843; --ink-3:#8c877b;
+    --cinnabar:#9e2b25; --cinnabar-2:#b8403a; --cinnabar-soft:#f5e6e3;
+    --bamboo:#4f7a5b; --bamboo-soft:#e8f0e9; --gold:#b08d4f;
+    --line:#e5ddcc; --shadow:0 8rpx 32rpx rgba(58,46,30,.08);
+    --font-kai:"STKaiti","KaiTi","楷体","STSong","SimSun",serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:#e9e4d9;
+    background-image:radial-gradient(circle at 12% 8%,rgba(158,43,37,.05),transparent 35%),radial-gradient(circle at 88% 80%,rgba(79,122,91,.06),transparent 40%);
+    color:var(--ink); padding:48px 24px 80px; min-height:100vh;
+  }
+  .header{text-align:center;margin-bottom:44px}
+  .seal{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;background:var(--cinnabar);color:#fff;font-family:var(--font-kai);font-size:34px;font-weight:bold;border-radius:9px;transform:rotate(-5deg);box-shadow:0 8px 20px rgba(158,43,37,.28);margin-bottom:16px}
+  .header h1{font-family:var(--font-kai);font-size:38px;letter-spacing:8px;color:var(--ink)}
+  .header p{color:var(--ink-3);font-size:14px;margin-top:10px;letter-spacing:1px}
+  .section-label{font-family:var(--font-kai);font-size:20px;color:var(--cinnabar);letter-spacing:3px;margin:0 0 18px;padding-left:12px;border-left:4px solid var(--cinnabar)}
+
+  .palette{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:0 auto 56px;max-width:900px}
+  .sw{width:110px;border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.08);background:#fff;text-align:center}
+  .sw .c{height:64px}
+  .sw .n{font-size:11px;color:var(--ink-2);padding:8px 4px}
+
+  .phones{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;max-width:1400px;margin:0 auto}
+  .phone{width:375px;flex-shrink:0}
+  .phone-cap{text-align:center;font-size:14px;color:var(--ink-2);margin-bottom:12px;font-family:var(--font-kai);letter-spacing:2px}
+  .screen{width:375px;height:760px;border-radius:36px;overflow:hidden;position:relative;background:var(--paper);box-shadow:0 20px 60px rgba(0,0,0,.2);border:8px solid #2b2b2b}
+  .navbar{height:44px;background:var(--paper);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:bold;color:var(--ink);border-bottom:1px solid var(--line);position:relative;z-index:2}
+  .navbar::after{content:'‹';position:absolute;left:16px;font-size:26px;color:var(--ink)}
+  .body{height:calc(100% - 44px);overflow:hidden;position:relative}
+
+  /* 首页 */
+  .home-bg{position:absolute;inset:0;background-image:url('images/bg-full.png');background-size:cover;background-position:center}
+  .home{padding:24px 20px;position:relative;height:100%}
+  .brand{display:flex;align-items:center;margin-top:12px}
+  .brand .seal{width:44px;height:44px;font-size:28px;margin:0 12px 0 0;box-shadow:0 6px 16px rgba(158,43,37,.28)}
+  .brand-t{font-family:var(--font-kai);font-size:30px;font-weight:bold;letter-spacing:4px;text-shadow:0 1px 2px rgba(255,255,255,.8)}
+  .brand-s{font-size:11px;color:#6a6459;letter-spacing:1px;margin-top:3px}
+  .setting{position:absolute;top:28px;right:20px;background:rgba(255,255,255,.6);border:1px solid var(--line);border-radius:16px;padding:5px 12px;font-size:13px;color:var(--ink-2)}
+  .circles{display:flex;justify-content:space-around;margin-top:96px}
+  .circle{display:flex;flex-direction:column;align-items:center;width:130px}
+  .circle img{width:110px;height:110px;border-radius:50%;box-shadow:0 12px 36px rgba(58,46,30,.18)}
+  .circle .t{font-family:var(--font-kai);font-size:21px;font-weight:bold;letter-spacing:3px;margin-top:12px;text-shadow:0 0 4px #fff}
+  .circle .s{font-size:11px;color:#6a6459;margin-top:4px}
+  .footer-tip{position:absolute;bottom:28px;width:calc(100% - 40px);text-align:center;font-size:11px;color:#6a6459;letter-spacing:2px}
+
+  /* 通用列表页 */
+  .list-bg{position:absolute;inset:0;background-image:url('images/bg_publish.png');background-size:cover;background-position:center;z-index:0}
+  .list-content{position:relative;z-index:1;padding:14px 15px;height:100%;overflow:hidden}
+  .tabs{display:flex;background:var(--paper-soft);border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:12px;box-shadow:0 2px 12px rgba(58,46,30,.06)}
+  .tab{flex:1;text-align:center;padding:9px 0;font-family:var(--font-kai);font-size:15px;letter-spacing:2px;color:var(--ink-3);border-radius:999px}
+  .tab.on{background:var(--cinnabar);color:#fff;box-shadow:0 4px 12px rgba(158,43,37,.24)}
+  .tcard{background:var(--paper-soft);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:11px;box-shadow:0 2px 12px rgba(58,46,30,.06)}
+  .thead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .tleft{display:flex;align-items:center;gap:8px}
+  .type{padding:3px 9px;background:var(--cinnabar-soft);color:var(--cinnabar);border:1px solid rgba(158,43,37,.16);border-radius:4px;font-size:12px;font-family:var(--font-kai);font-weight:bold}
+  .count{color:var(--ink-3);font-size:12px}
+  .star{color:var(--gold);font-size:22px;line-height:1}
+  .ttitle{font-size:17px;font-weight:bold;color:var(--ink);margin-bottom:7px}
+  .tinfo{font-size:13px;color:var(--ink-2);line-height:1.6}
+  .tinfo.reward{color:var(--gold);font-weight:bold}
+  .take{margin-top:10px;background:var(--cinnabar);color:#fff;border-radius:22px;height:40px;line-height:40px;text-align:center;font-size:15px;letter-spacing:2px}
+
+  /* 个人中心 */
+  .person{padding:0;height:100%;overflow:hidden}
+  .ptop{display:flex;align-items:center;padding:22px 18px 18px;background:linear-gradient(135deg,#fbf9f3,#f0e9d9);border-bottom:1px solid var(--line)}
+  .pavatar{width:60px;height:60px;border-radius:50%;border:2px solid #fff;box-shadow:0 6px 18px rgba(58,46,30,.12);margin-right:12px;background:#fff}
+  .pname{font-family:var(--font-kai);font-size:19px;font-weight:bold;letter-spacing:2px}
+  .pwelcome{font-size:12px;color:var(--ink-3);margin-top:4px}
+  .pseal{margin-left:auto;width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:var(--cinnabar);color:#fff;font-family:var(--font-kai);font-size:21px;border-radius:5px;transform:rotate(5deg)}
+  .sect{font-family:var(--font-kai);font-size:14px;color:var(--ink-3);letter-spacing:2px;padding:16px 18px 8px;position:relative}
+  .sect::before{content:'';position:absolute;left:10px;top:21px;width:3px;height:14px;background:var(--cinnabar);border-radius:2px}
+  .task2{display:flex;gap:10px;margin:0 15px}
+  .task2 .mini{flex:1;background:var(--paper-soft);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:center;box-shadow:0 2px 12px rgba(58,46,30,.06)}
+  .mico{width:32px;height:32px;border-radius:50%;color:#fff;font-family:var(--font-kai);font-size:18px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+  .mini .mt{font-size:14px;color:var(--ink);font-weight:bold}
+  .olist{margin:0 15px;background:var(--paper-soft);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(58,46,30,.06)}
+  .orow{display:flex;align-items:center;padding:14px;border-bottom:1px solid var(--line);font-size:15px;color:var(--ink)}
+  .orow:last-child{border-bottom:none}
+  .oglyph{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--font-kai);font-size:14px;font-weight:bold;margin-right:10px}
+  .ogold{background:#f6efdf;color:var(--gold)}
+  .ored{background:var(--cinnabar-soft);color:var(--cinnabar)}
+  .oink{background:var(--paper-deep);color:var(--ink-2)}
+  .oimg{width:22px;height:22px;margin-right:10px}
+  .oarrow{margin-left:auto;color:var(--ink-3);font-size:20px}
+
+  /* 指南 */
+  .guide{padding:22px 15px;height:100%;overflow:hidden}
+  .ghead{display:flex;align-items:center;padding:8px 4px 18px}
+  .ghead .seal{width:44px;height:44px;font-size:27px;margin-right:12px}
+  .ghead .t{font-family:var(--font-kai);font-size:25px;font-weight:bold;letter-spacing:3px}
+  .ghead .s{font-size:12px;color:var(--ink-3);margin-top:4px}
+  .gsec{margin-bottom:18px}
+  .gst{font-family:var(--font-kai);font-size:15px;color:var(--cinnabar);font-weight:bold;letter-spacing:2px;padding-left:9px;border-left:3px solid var(--cinnabar);margin-bottom:10px;line-height:1.2}
+  .gcard{background:var(--paper-soft);border:1px solid var(--line);border-radius:12px;padding:6px 13px;box-shadow:0 2px 12px rgba(58,46,30,.06)}
+  .ling{display:flex;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+  .ling:last-child{border-bottom:none}
+  .lbadge{width:28px;height:28px;border-radius:5px;color:#fff;font-family:var(--font-kai);font-size:16px;display:flex;align-items:center;justify-content:center;margin-right:10px;flex-shrink:0}
+  .lfast{background:var(--ink)} .lart{background:var(--cinnabar)} .lbiz{background:var(--bamboo)}
+  .lname{font-size:15px;font-weight:bold;margin-bottom:3px}
+  .ldesc{font-size:12.5px;color:var(--ink-2);line-height:1.5}
+  .gbtn{width:100%;height:46px;line-height:46px;background:var(--cinnabar);color:#fff;border-radius:23px;text-align:center;font-family:var(--font-kai);font-size:16px;letter-spacing:3px;margin-top:8px}
+
+  .note{max-width:1100px;margin:60px auto 0;background:var(--paper-soft);border:1px solid var(--line);border-radius:16px;padding:28px 32px;box-shadow:0 4px 20px rgba(0,0,0,.05)}
+  .note h3{font-family:var(--font-kai);font-size:20px;color:var(--cinnabar);margin-bottom:16px;letter-spacing:2px}
+  .note ul{list-style:none;line-height:2;color:var(--ink-2);font-size:14px}
+  .note li::before{content:'◆';color:var(--cinnabar);font-size:9px;margin-right:10px;vertical-align:middle}
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="seal">令</div>
+    <h1>江湖令 · 视觉统一预览</h1>
+    <p>宣纸米白 · 浓墨 · 朱砂 · 竹青 · 古铜 —— 新中式水墨江湖</p>
+  </div>
+
+  <div class="section-label">统一色板</div>
+  <div class="palette">
+    <div class="sw"><div class="c" style="background:#f6f2e9"></div><div class="n">宣纸底</div></div>
+    <div class="sw"><div class="c" style="background:#262521"></div><div class="n">浓墨</div></div>
+    <div class="sw"><div class="c" style="background:#9e2b25"></div><div class="n">朱砂（主色）</div></div>
+    <div class="sw"><div class="c" style="background:#4f7a5b"></div><div class="n">竹青</div></div>
+    <div class="sw"><div class="c" style="background:#b08d4f"></div><div class="n">古铜</div></div>
+    <div class="sw"><div class="c" style="background:#5a8f6b"></div><div class="n">成就绿</div></div>
+  </div>
+
+  <div class="section-label">核心界面预览</div>
+  <div class="phones">
+    <!-- 首页 -->
+    <div class="phone">
+      <div class="phone-cap">首页 · 水墨门面</div>
+      <div class="screen">
+        <div class="navbar">江湖令</div>
+        <div class="body">
+          <div class="home-bg"></div>
+          <div class="home">
+            <div class="brand">
+              <div class="seal">令</div>
+              <div><div class="brand-t">江湖令</div><div class="brand-s">一纸江湖令 · 万事有人应</div></div>
+            </div>
+            <div class="setting">设置 ›</div>
+            <div class="circles">
+              <div class="circle">
+                <img src="images/circle-publish.png">
+                <div class="t">发布任务</div><div class="s">广发英雄帖</div>
+              </div>
+              <div class="circle">
+                <img src="images/circle-receive.png">
+                <div class="t">领取任务</div><div class="s">仗剑走江湖</div>
+              </div>
+            </div>
+            <div class="footer-tip">快令 · 艺令 · 商令 —— 总有一令适合你</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 任务大厅 -->
+    <div class="phone">
+      <div class="phone-cap">任务大厅 · 领取任务</div>
+      <div class="screen">
+        <div class="navbar">领取任务</div>
+        <div class="body">
+          <div class="list-bg"></div>
+          <div class="list-content">
+            <div class="tabs"><div class="tab on">快令</div><div class="tab">艺令</div><div class="tab">商令</div></div>
+            <div class="tcard">
+              <div class="thead"><div class="tleft"><span class="type">快令</span><span class="count">已领 1/3 人</span></div><span class="star">★</span></div>
+              <div class="ttitle">帮忙搬运教材到教室</div>
+              <div class="tinfo">时间：明天 14:00</div>
+              <div class="tinfo">地点：第三教学楼门口</div>
+              <div class="tinfo reward">报酬：每人 5 江湖币</div>
+              <div class="take">领取任务</div>
+            </div>
+            <div class="tcard">
+              <div class="thead"><div class="tleft"><span class="type">快令</span><span class="count">已领 2/2 人</span></div><span class="star">☆</span></div>
+              <div class="ttitle">取快递（男生）</div>
+              <div class="tinfo">时间：今天 18:00</div>
+              <div class="tinfo">地点：南门驿站</div>
+              <div class="tinfo reward">报酬：每人 3 江湖币</div>
+              <div class="take">领取任务</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 个人中心 -->
+    <div class="phone">
+      <div class="phone-cap">个人中心 · 江湖名片</div>
+      <div class="screen">
+        <div class="navbar">江湖令</div>
+        <div class="body">
+          <div class="list-bg"></div>
+          <div class="person">
+            <div class="ptop">
+              <div class="pavatar"></div>
+              <div><div class="pname">江湖小侠</div><div class="pwelcome">Hi，欢迎来到江湖令</div></div>
+              <div class="pseal">侠</div>
+            </div>
+            <div class="sect">我的任务</div>
+            <div class="task2">
+              <div class="mini"><div class="mico" style="background:var(--ink)">发</div><div class="mt">已发布的任务</div></div>
+              <div class="mini"><div class="mico" style="background:var(--bamboo)">领</div><div class="mt">已领取的任务</div></div>
+            </div>
+            <div class="sect">资产与记录</div>
+            <div class="olist">
+              <div class="orow"><img class="oimg" src="images/我的时长卡.png">我的余额<span class="oarrow">›</span></div>
+              <div class="orow"><img class="oimg" src="images/历史任务.png">历史任务<span class="oarrow">›</span></div>
+              <div class="orow"><span class="oglyph ogold">☆</span>我的收藏<span class="oarrow">›</span></div>
+              <div class="orow"><span class="oglyph ored">侠</span>江湖履历<span class="oarrow">›</span></div>
+            </div>
+            <div class="sect">帮助与支持</div>
+            <div class="olist">
+              <div class="orow"><span class="oglyph oink">?</span>江湖指南<span class="oarrow">›</span></div>
+              <div class="orow"><img class="oimg" src="images/投诉建议.png">投诉建议<span class="oarrow">›</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 江湖指南 -->
+    <div class="phone">
+      <div class="phone-cap">江湖指南 · 新手入门</div>
+      <div class="screen">
+        <div class="navbar">江湖指南</div>
+        <div class="body">
+          <div class="list-bg"></div>
+          <div class="guide">
+            <div class="ghead">
+              <div class="seal">令</div>
+              <div><div class="t">江湖指南</div><div class="s">初入江湖，先读此帖</div></div>
+            </div>
+            <div class="gsec">
+              <div class="gst">三种令 · 各有所长</div>
+              <div class="gcard">
+                <div class="ling"><div class="lbadge lfast">快</div><div><div class="lname">快令</div><div class="ldesc">日常跑腿、搬运、帮忙等即时任务</div></div></div>
+                <div class="ling"><div class="lbadge lart">艺</div><div><div class="lname">艺令</div><div class="ldesc">设计、摄影、文案等技能类任务</div></div></div>
+                <div class="ling"><div class="lbadge lbiz">商</div><div><div class="lname">商令</div><div class="ldesc">推广、地推、商业合作等任务</div></div></div>
+              </div>
+            </div>
+            <div class="gsec">
+              <div class="gst">江湖币 · 流通有道</div>
+              <div class="gcard"><div class="ling"><div class="ldesc">发布时报酬先冻结，领取者完成并确认后结算。1 江湖币 = 1 元，空缺名额自动解冻。</div></div></div>
+            </div>
+            <div class="gbtn">明白了，闯荡江湖去</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <h3>本次改动要点</h3>
+    <ul>
+      <li>统一全局设计令牌：宣纸底 / 浓墨 / 朱砂 / 竹青 / 古铜，所有页面共用一套色板与圆角阴影。</li>
+      <li>清除 5 套混杂风格（微信绿、蓝色、深灰黑、紫色、渐变灰），全部改为水墨江湖风。</li>
+      <li>首页重塑品牌区：朱砂印章「令」+ 江湖口号 + 双入口副标题，保留原水墨侠客背景。</li>
+      <li>新增功能：江湖指南（新手引导）、任务收藏、江湖履历（称号成就系统）、个人数据统计。</li>
+      <li>新增功能全部基于本地缓存，不触碰云函数与江湖币结算，零风险。</li>
+    </ul>
+  </div>
+</body>
+</html>

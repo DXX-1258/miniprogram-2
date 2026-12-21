@@ -1,8 +1,13 @@
+/* durationDetail.wxss — 余额明细 · 宣纸江湖 */
+
 .page-title {
   text-align: center;
-  padding: 20rpx;
+  padding: 28rpx;
   font-size: 34rpx;
   font-weight: bold;
+  font-family: var(--font-kai);
+  color: var(--ink);
+  letter-spacing: 3rpx;
 }
 .detail-list {
   height: calc(100vh - 120rpx);
@@ -10,32 +15,30 @@
   box-sizing: border-box;
 }
 .detail-item {
-  background: #fff;
-  border-radius: 16rpx;
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius);
   padding: 30rpx;
   margin-bottom: 20rpx;
+  box-shadow: var(--shadow-sm);
 }
 .detail-header {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   margin-bottom: 16rpx;
 }
-.detail-source {
-  font-size: 30rpx;
-  color: #333;
-}
-.detail-time {
-  font-size: 24rpx;
-  color: #999;
-}
+.detail-source { font-size: 30rpx; color: var(--ink); font-weight: bold; }
+.detail-time { font-size: 24rpx; color: var(--ink-3); }
 .duration-value {
   font-size: 32rpx;
-  color: #07c160;
+  color: var(--cinnabar);
   font-weight: bold;
 }
 .empty-view {
   text-align: center;
   margin-top: 120rpx;
-  color: #999;
+  color: var(--ink-3);
   font-size: 28rpx;
+  font-family: var(--font-kai);
 }

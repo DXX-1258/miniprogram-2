@@ -1,14 +1,22 @@
 <view class="login-wrap">
-  <view class="logo-box">
-    <view class="logo-text">江湖令</view>
-    <view class="sub-title">高效任务平台</view>
+  <view class="brand-block">
+    <view class="seal">令</view>
+    <view class="brand-title">江湖令</view>
+    <view class="brand-slogan">一纸江湖令 · 万事有人应</view>
   </view>
+
+  <view class="divider"><text>快令 · 艺令 · 商令</text></view>
+
+  <view class="feature-list">
+    <view class="feature-item"><text class="feature-dot">壹</text>发布任务，广发英雄帖</view>
+    <view class="feature-item"><text class="feature-dot">贰</text>领取任务，仗剑走江湖</view>
+    <view class="feature-item"><text class="feature-dot">叁</text>江湖币结算，童叟无欺</view>
+  </view>
+
   <view class="btn-wrap">
     <button class="wechat-btn" bindtap="wechatLogin">
-      <view class="btn-inner">
-        <view class="wechat-icon">微信</view>
-        <text>一键登录</text>
-      </view>
+      <text class="btn-icon">✦</text>
+      <text>微信一键登录</text>
     </button>
   </view>
   <view class="tip-text">登录即代表同意用户协议与隐私政策</view>

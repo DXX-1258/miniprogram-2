@@ -1,44 +1,56 @@
+/* suggest.wxss — 投诉建议 · 宣纸江湖 */
+
 .bg-wrap {
   width: 100%;
   min-height: 100vh;
-  background: #f6f2e9;
-  padding: 40rpx;
+  background: linear-gradient(160deg, #fbf9f3, #f0e9d9);
+  padding: 44rpx 36rpx;
   box-sizing: border-box;
 }
-.wrap {
-  width: 100%;
-}
+.wrap { width: 100%; }
 .title {
-  font-size: 38rpx;
+  font-size: 40rpx;
   font-weight: bold;
   letter-spacing: 6rpx;
-  font-family: "STKaiti", "KaiTi", "楷体", serif;
-  color: #222;
-  margin-bottom: 32rpx;
+  font-family: var(--font-kai);
+  color: var(--ink);
+  margin-bottom: 40rpx;
   text-align: center;
 }
-.textarea {
-  border: 1rpx solid #999;
-  border-radius: 16rpx;
-  padding: 24rpx;
-  min-height: 320rpx;
-  font-size: 30rpx;
-  background: #fff;
-  margin-bottom: 30rpx;
+.title::before, .title::after {
+  content: '◆';
+  font-size: 16rpx;
+  color: var(--cinnabar);
+  margin: 0 16rpx;
+  vertical-align: middle;
 }
-.input {
-  border: 1rpx solid #999;
-  border-radius: 16rpx;
+
+/* 表单卡片 */
+.textarea, .input {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius);
   padding: 24rpx;
-  font-size: 30rpx;
-  background: #fff;
-  margin-bottom: 50rpx;
+  font-size: 28rpx;
+  color: var(--ink);
+  margin-bottom: 28rpx;
+  box-shadow: var(--shadow-sm);
 }
+.textarea { min-height: 320rpx; line-height: 1.7; }
+
 .submit-btn {
-  background: #2c2c2c;
-  color: #f7e9c4;
-  border-radius: 999rpx;
+  width: 100%;
+  height: 92rpx;
+  line-height: 92rpx;
+  background: var(--cinnabar);
+  color: #fff;
+  border-radius: 46rpx;
   font-size: 32rpx;
-  letter-spacing: 4rpx;
-  font-family: "STKaiti", "KaiTi", "楷体", serif;
+  font-family: var(--font-kai);
+  letter-spacing: 6rpx;
+  border: none;
+  box-shadow: 0 8rpx 22rpx rgba(158, 43, 37, 0.24);
 }
+.submit-btn::after { border: none; }

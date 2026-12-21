@@ -14,12 +14,19 @@ module.exports = async function publish(category, data) {
   }
   if (!unitFen || unitFen * count > 99999999) return api.toast('请检查每人金额及冻结总额')
 
+  // 任务形式：线上全国可见、线下按城市筛选。线下必须选城市。
+  const taskMode = data.taskMode === 'online' ? 'online' : 'offline'
+  const city = (data.city || '').trim()
+  if (taskMode === 'offline' && !city) return api.toast('请选择任务所在城市')
+
   const draft = {
-    category, boys, girls, unitFen, title, desc: data.taskDesc, addr: data.taskAddr,
+    category, boys, girls, unitFen, title, taskMode, city,
+    desc: data.taskDesc, addr: data.taskAddr,
     remark: data.taskRemark, date: data.date, time: data.time
   }
+  const scopeText = taskMode === 'online' ? '线上任务 · 全国侠客可见' : '线下任务 · ' + city + ' 附近可见'
   const msg = '每人 ' + api.money(unitFen) + ' × ' + count + ' 人，共冻结 ' +
-    api.money(unitFen * count) + ' 江湖币。空缺名额结算时解冻。'
+    api.money(unitFen * count) + ' 江湖币。空缺名额结算时解冻。\n' + scopeText + '。'
   if (!await api.confirm(api.mock ? '确认发布并冻结模拟余额' : '确认发布并冻结', msg)) return false
 
   // 同一张表单超时重试时复用原编号，避免重复发布和冻结。
@@ -30,8 +37,17 @@ module.exports = async function publish(category, data) {
   wx.setStorageSync(storage, { signature, key })
   try {
     // 旧版云函数会忽略标题。用专用操作名，避免在旧环境里无标题发布并冻结余额。
-    await api.call('publishWithTitle', { ...draft, key })
+    const result = await api.call('publishWithTitle', { ...draft, key })
     wx.removeStorageSync(storage)
+    // 记录本次发布摘要，供发布成功页展示（redirectTo 无法回传参数）。
+    try {
+      wx.setStorageSync('jh_last_publish', {
+        id: result && result.id, title, category,
+        taskMode, city, boys, girls, unitFen,
+        fen: unitFen * count, date: data.date, time: data.time,
+        at: Date.now()
+      })
+    } catch (e) {}
     return true
   } catch (err) {
     if (err.message === '模拟支付参数错误' || err.message === '操作不存在') {

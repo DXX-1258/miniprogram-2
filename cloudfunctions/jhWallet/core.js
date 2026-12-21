@@ -86,6 +86,18 @@ function seats(t) {
 }
 // open 控制任务是否还在招募，canTake 单独判断当前用户能否领取。
 // 例如男生已满、女生还缺一人，男生仍能看见任务，但领取按钮会禁用。
+// 大厅公开视图：只保留侠客决策所需的最小字段。
+// 详细地址、任务描述、备注、发布者身份一律不出现在大厅，领取后由 joined/detail 视图解锁。
+// 注意：脱敏必须在云端做，前端删除字段不可信（抓包/直接调云函数可绕过）。
+function marketTask(t, uid, gender) {
+  const v = publicTask(t, uid, gender)
+  const { desc, remark, addr, members, me, owner, ...safe } = v
+  // taskMode 老数据缺省按线下处理；online 任务不下发城市，线下任务只下发城市。
+  safe.taskMode = t.taskMode === 'online' ? 'online' : 'offline'
+  safe.city = safe.taskMode === 'offline' ? (t.city || '') : ''
+  safe.detailLocked = true
+  return safe
+}
 function publicTask(t, uid, gender = '') {
   const mine = t.owner === uid
   const index = t.members.findIndex(m => m.uid === uid)
@@ -101,6 +113,7 @@ function publicTask(t, uid, gender = '') {
     quota, viewerGender: gender, canTake: !mine && !me && quota.open && vacancy > 0,
     time: t.time, addr: t.addr, remark: t.remark, category: t.category, capacity: t.capacity,
     boys: t.boys, girls: t.girls, fen: t.fen, count, mine, joined: !!me, members, me: me || null,
+    taskMode: t.taskMode === 'online' ? 'online' : 'offline', city: t.city || '',
     share: me ? t.unitFen : 0, unitFen: t.unitFen, settled,
     held: t.state === 'ACTIVE' ? t.fen - t.unitFen * settled : 0,
     ready: count > 0 && t.members.every(m => !!m.proof),
@@ -224,8 +237,11 @@ function engine(store, uid, orderKey, time = Date.now) {
     // 新版发布必须填写标题。旧版发布和旧任务补冻允许没有标题，仍按原字段核对重试。
     const title = typeof p.title === 'string' ? p.title.trim() : ''
     check((!requireTitle && p.title === undefined) || legacy || (title && title.length <= 40), '请填写 1 至 40 字的任务标题')
+    // 任务形式：线上全国可见、线下按城市筛选。缺省按线下，兼容旧版客户端。
+    const taskMode = p.taskMode === 'online' ? 'online' : 'offline'
+    const city = taskMode === 'offline' ? text(p.city, 40) : ''
     const fields = { desc: text(p.desc, 300), addr: text(p.addr, 120), remark: text(p.remark || '', 300, true),
-      date: text(p.date, 10), time: text(p.time, 5), category, boys, girls, unitFen, fen }
+      date: text(p.date, 10), time: text(p.time, 5), category, boys, girls, unitFen, fen, taskMode, city }
     if (title) fields.title = title
     const stamp = fields.date + 'T' + fields.time + ':00'
     // 统一按北京时间解析，避免部署服务器的时区影响任务截止时间。
@@ -361,6 +377,9 @@ function engine(store, uid, orderKey, time = Date.now) {
       check(['fast','art','business'].includes(p.category), '类别无效')
       // 旧记录的 open 可能过早置为 false。以实际名额为准，满员记录不占展示页的条数。
       Object.assign(q, { category: p.category, state:'ACTIVE', future: time() })
+      // 城市与形式筛选由前端传入；线上任务全国可见，城市不影响它。
+      if (p.city) q.city = p.city
+      if (p.taskMode === 'online' || p.taskMode === 'offline') q.taskMode = p.taskMode
       order = 'at'
     } else {
       check(['mine','joined'].includes(p.scope), '请选择列表')
@@ -377,7 +396,7 @@ function engine(store, uid, orderKey, time = Date.now) {
       const page = await store.find(TASK, q, order, offset)
       for (const t of page) {
         offset++
-        const item = publicTask(t, uid, gender)
+        const item = marketTask(t, uid, gender)
         if (item.open) visible.push({ ...item, nextOffset:offset })
         if (visible.length === 20) break
       }

@@ -1,0 +1,125 @@
+/* achievement.wxss — 江湖履历 · 宣纸江湖 */
+
+.pub-bg {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: -999;
+}
+.ach-container {
+  min-height: 100vh;
+  padding: 40rpx 30rpx 60rpx;
+  box-sizing: border-box;
+}
+
+.ach-head { display: flex; align-items: center; padding: 20rpx 8rpx 36rpx; }
+.seal {
+  width: 88rpx; height: 88rpx;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--cinnabar);
+  color: #fff;
+  font-family: var(--font-kai);
+  font-size: 52rpx;
+  font-weight: bold;
+  border-radius: 12rpx;
+  transform: rotate(-5deg);
+  box-shadow: 0 8rpx 20rpx rgba(158, 43, 37, 0.28);
+  margin-right: 24rpx;
+}
+.head-title { font-family: var(--font-kai); font-size: 44rpx; font-weight: bold; color: var(--ink); letter-spacing: 4rpx; }
+.head-sub { font-size: 24rpx; color: var(--ink-3); margin-top: 8rpx; }
+
+/* 称号卡 */
+.rank-card {
+  background: linear-gradient(135deg, #2f2d29, #4a443a);
+  border-radius: var(--radius-lg);
+  padding: 44rpx 36rpx;
+  text-align: center;
+  color: #f6f2e9;
+  box-shadow: 0 12rpx 32rpx rgba(58, 46, 30, 0.2);
+  position: relative;
+  overflow: hidden;
+}
+.rank-card::after {
+  content: '侠';
+  position: absolute;
+  right: 20rpx; top: -30rpx;
+  font-family: var(--font-kai);
+  font-size: 260rpx;
+  color: rgba(246, 242, 233, 0.05);
+  line-height: 1;
+}
+.rank-ring {
+  width: 200rpx; height: 200rpx;
+  margin: 0 auto 20rpx;
+  border: 4rpx solid var(--gold);
+  border-radius: 50%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  box-shadow: 0 0 0 8rpx rgba(176, 141, 79, 0.15);
+  position: relative; z-index: 1;
+}
+.rank-name { font-family: var(--font-kai); font-size: 40rpx; font-weight: bold; letter-spacing: 2rpx; color: #f4dc9f; }
+.rank-total { font-size: 22rpx; opacity: 0.75; margin-top: 8rpx; }
+.rank-desc { font-size: 26rpx; opacity: 0.85; margin-bottom: 28rpx; position: relative; z-index: 1; }
+.progress-wrap { position: relative; z-index: 1; }
+.progress-label { font-size: 24rpx; opacity: 0.8; margin-bottom: 14rpx; }
+.progress-label.max { color: #f4dc9f; }
+.progress-track { height: 12rpx; background: rgba(255,255,255,0.15); border-radius: 6rpx; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold), #f4dc9f); border-radius: 6rpx; transition: width 0.3s ease; }
+
+/* 分组标题 */
+.section-title {
+  font-family: var(--font-kai);
+  font-size: 30rpx;
+  color: var(--cinnabar);
+  font-weight: bold;
+  letter-spacing: 3rpx;
+  padding-left: 18rpx;
+  border-left: 6rpx solid var(--cinnabar);
+  margin: 44rpx 0 20rpx;
+  line-height: 1.2;
+}
+
+/* 数据网格 */
+.stat-grid { display: flex; flex-wrap: wrap; gap: 18rpx; }
+.stat-item {
+  width: calc(50% - 9rpx);
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius);
+  padding: 30rpx;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+  box-sizing: border-box;
+}
+.stat-num { font-family: var(--font-kai); font-size: 56rpx; font-weight: bold; color: var(--cinnabar); line-height: 1; }
+.stat-label { font-size: 26rpx; color: var(--ink-3); margin-top: 12rpx; }
+
+/* 称号阶梯 */
+.ladder {
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius);
+  padding: 12rpx 26rpx;
+  box-shadow: var(--shadow-sm);
+}
+.ladder-item { display: flex; align-items: center; padding: 22rpx 0; border-bottom: 1rpx solid var(--line); }
+.ladder-item:last-child { border-bottom: none; }
+.ladder-dot {
+  width: 48rpx; height: 48rpx;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: var(--paper-deep);
+  color: var(--ink-3);
+  font-size: 28rpx;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+}
+.ladder-item.reached .ladder-dot { background: var(--bamboo); color: #fff; }
+.ladder-info { flex: 1; }
+.ladder-name { font-size: 30rpx; color: var(--ink-2); font-weight: bold; }
+.ladder-item.reached .ladder-name { color: var(--ink); }
+.ladder-need { font-size: 24rpx; color: var(--ink-3); margin-top: 6rpx; }
+
+.ach-tip { font-size: 24rpx; color: var(--ink-3); text-align: center; line-height: 1.6; margin-top: 36rpx; }

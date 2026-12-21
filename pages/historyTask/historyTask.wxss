@@ -1,54 +1,61 @@
+/* historyTask.wxss — 历史任务 · 宣纸江湖 */
+
+page { background: var(--paper); }
+
 .container {
-  background-color: #1c1c1e;
   min-height: 100vh;
-  padding: 20rpx;
+  padding: 24rpx 20rpx;
   box-sizing: border-box;
 }
 
+/* 切换标签 */
 .tab-wrap {
   display: flex;
-  background: #2c2c2e;
-  border-radius: 12rpx;
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: 999rpx;
   overflow: hidden;
   margin-bottom: 30rpx;
+  padding: 6rpx;
+  box-shadow: var(--shadow-sm);
 }
 .tab-item {
   flex: 1;
   text-align: center;
-  padding: 24rpx 0;
-  color: #999;
-  font-size: 15px;
+  padding: 18rpx 0;
+  color: var(--ink-3);
+  font-size: 28rpx;
+  font-family: var(--font-kai);
+  letter-spacing: 2rpx;
+  border-radius: 999rpx;
 }
 .tab-item.active {
-  background-color: #444;
-  color: #ffffff;
+  background: var(--cinnabar);
+  color: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(158, 43, 37, 0.24);
 }
 
-.list-wrap {
-  width: 100%;
-}
-.item-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 20rpx;
-}
+.list-wrap { width: 100%; }
+.item-wrap { display: flex; flex-direction: column; gap: 20rpx; }
 .task-item {
-  background: #2c2c2e;
-  border-radius: 14rpx;
-  padding: 30rpx;
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius);
+  padding: 28rpx;
+  box-shadow: var(--shadow-sm);
 }
 .task-title {
-  color: #fff;
-  font-size: 16px;
-  margin-bottom: 16rpx;
+  color: var(--ink);
+  font-size: 30rpx;
+  font-weight: bold;
+  margin-bottom: 14rpx;
+  line-height: 1.5;
 }
-.task-info {
-  color: #aaa;
-  font-size: 14px;
-}
+.task-info { color: var(--ink-3); font-size: 26rpx; }
 .empty {
-  color: #888;
+  color: var(--ink-3);
   text-align: center;
-  padding: 120rpx 0;
-  font-size: 14px;
+  padding: 140rpx 0;
+  font-size: 28rpx;
+  font-family: var(--font-kai);
 }

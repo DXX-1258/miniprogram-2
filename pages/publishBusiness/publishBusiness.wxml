@@ -2,13 +2,31 @@
 <image class="bg-img" src="/images/bg_publish.png" mode="aspectFill"></image>
 <view class="wrap">
   <view class="form-item">
+    <text class="label">任务形式 <text class="star">*</text></text>
+    <view class="mode-row">
+      <view class="mode-btn {{taskMode==='offline'?'active':''}}" bindtap="setOffline">
+        <text class="mode-icon">址</text>
+        <view class="mode-text"><text class="mode-name">线下任务</text><text class="mode-desc">同城侠客可见</text></view>
+      </view>
+      <view class="mode-btn {{taskMode==='online'?'active':''}}" bindtap="setOnline">
+        <text class="mode-icon">网</text>
+        <view class="mode-text"><text class="mode-name">线上任务</text><text class="mode-desc">全国侠客可见</text></view>
+      </view>
+    </view>
+    <view wx:if="{{taskMode==='offline'}}" class="city-row" bindtap="showCity" hover-class="city-row-hover">
+      <text>所在城市</text>
+      <text class="city-value {{city ? '' : 'placeholder'}}">{{city || '点击选择城市（可定位）'}} ›</text>
+    </view>
+  </view>
+
+  <view class="form-item">
     <text class="label">任务标题 <text class="star">*</text></text>
     <input class="input" maxlength="40" placeholder="请输入任务标题（如：帮忙搬书）" bindinput="onTitleInput" value="{{taskTitle}}"/>
   </view>
 
   <view class="form-item">
     <text class="label">任务描述 <text class="star">*</text></text>
-    <textarea class="textarea" placeholder="请详细描述任务内容" bindinput="onDescInput" value="{{taskDesc}}"></textarea>
+    <textarea class="textarea" placeholder="请详细描述任务内容（如：需要一个男娃来搬东西）" bindinput="onDescInput" value="{{taskDesc}}"></textarea>
   </view>
 
   <view class="form-item">
@@ -24,8 +42,8 @@
   </view>
 
   <view class="form-item">
-    <text class="label">任务地点 <text class="star">*</text></text>
-    <input class="input" placeholder="请输入具体地址" bindinput="onAddrInput" value="{{taskAddr}}"/>
+    <text class="label">任务地点<text wx:if="{{taskMode==='offline'}}" class="star"> *</text><text wx:else class="opt">（选填）</text></text>
+    <input class="input" placeholder="{{taskMode==='online'?'如：线上沟通、腾讯会议':'请输入具体地址（如：某苑门口，某教学楼门口）'}}" bindinput="onAddrInput" value="{{taskAddr}}"/>
   </view>
 
   <view class="form-item">
@@ -45,8 +63,10 @@
 
   <view class="form-item">
     <text class="label">备注（选填）</text>
-    <textarea class="textarea" placeholder="补充说明" bindinput="onNoteInput" value="{{taskRemark}}"></textarea>
+    <textarea class="textarea" placeholder="补充说明：请务必说明何时何地参加任务" bindinput="onNoteInput" value="{{taskRemark}}"></textarea>
   </view>
 
   <button class="submit-btn" bindtap="submitTask" loading="{{submitting}}" disabled="{{submitting}}">发布商令</button>
+  <!-- 城市选择弹层 -->
+  <city-picker show="{{showCityPicker}}" value="{{city}}" bind:select="onCitySelected" bind:close="onCityPickerClose" />
 </view>

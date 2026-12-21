@@ -1,64 +1,94 @@
-/* 累计余额区域 */
+/* myDuration.wxss — 我的余额 · 宣纸江湖 */
+
+/* 余额头部 */
 .duration-header {
-  background: linear-gradient(135deg, #3d4248, #0d0930);
-  color: #fff;
-  padding: 60rpx 20rpx;
+  background: linear-gradient(135deg, #2f2d29, #4a443a);
+  color: #f6f2e9;
+  padding: 60rpx 30rpx 50rpx;
   text-align: center;
-  border-radius: 0 0 20rpx 20rpx;
+  border-radius: 0 0 32rpx 32rpx;
+  box-shadow: 0 10rpx 30rpx rgba(58, 46, 30, 0.18);
+  position: relative;
+  overflow: hidden;
 }
-
+.duration-header::after {
+  content: '币';
+  position: absolute;
+  right: 40rpx;
+  top: 20rpx;
+  font-family: var(--font-kai);
+  font-size: 200rpx;
+  color: rgba(246, 242, 233, 0.06);
+  line-height: 1;
+}
 .header-title {
-  font-size: 16px;
-  opacity: 0.9;
-  display: block;
-  margin-bottom: 20rpx;
-}
-
-.total-duration {
-  font-size: 48rpx;
-  font-weight: 700;
-  display: block;
-  margin-bottom: 15rpx;
-}
-
-.duration-tip {
-  font-size: 14px;
+  font-size: 26rpx;
   opacity: 0.8;
+  display: block;
+  margin-bottom: 16rpx;
+  letter-spacing: 3rpx;
+  font-family: var(--font-kai);
+}
+.total-duration {
+  font-size: 76rpx;
+  font-weight: bold;
+  display: block;
+  margin-bottom: 16rpx;
+  font-family: var(--font-kai);
+  letter-spacing: 2rpx;
+}
+.duration-tip {
+  font-size: 22rpx;
+  opacity: 0.7;
+  line-height: 1.7;
 }
 
 /* 明细按钮 */
 .detail-btn {
   width: 90%;
   margin: 30rpx auto;
-  background: #fff;
-  color: #282d32;
-  border: 1rpx solid #121b27;
-  border-radius: 8rpx;
-  font-size: 14px;
-  padding: 12rpx 0;
+  background: var(--paper-soft);
+  color: var(--ink);
+  border: 1rpx solid var(--line);
+  border-radius: 44rpx;
+  font-size: 28rpx;
+  padding: 20rpx 0;
+  line-height: 1.4;
 }
+.detail-btn::after { border: none; }
 
 /* 空状态 */
 .empty-view {
   text-align: center;
-  font-size: 14px;
-  color: #999;
-  padding: 150rpx 0;
-  margin-top: 30rpx;
-  background: #fff;
-  border-radius: 12rpx;
+  font-size: 28rpx;
+  color: var(--ink-3);
+  padding: 120rpx 0;
   margin: 30rpx 20rpx;
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius);
 }
-/* 仅作用于新增的充值、提现和待处理订单区域，保留原余额页头部与明细按钮的样式。 */
-.pay-form{width:90%;margin:30rpx auto 0;font-size:28rpx;color:#282d32}
-.pay-form .line,.pay-form .actions,.pay-form .amount-line,.pay-form .presets{display:flex;align-items:center;justify-content:space-between;gap:12rpx}
-.pay-form button{font-size:28rpx;margin:0;padding:8rpx 12rpx;border-radius:8rpx}
-.pay-form .actions button,.pay-form .preset{flex:1}
-.pay-form .panel{margin-top:20rpx;padding:20rpx;background:white;border:1rpx solid #eee}
-.pay-form .desc{font-size:24rpx;color:#666;margin:16rpx 0;word-break:break-all}
-.pay-form .link{background:white;color:#007aff}
-.pay-form .link::after{border:0}
-.pay-form .amount-line{margin:22rpx 0;border-bottom:1rpx solid #eee}
-.pay-form .amount{flex:1;min-width:0;height:84rpx}
-.pay-form .chosen,.pay-form .primary,.pay-form .yes{background:#282d32;color:#fff}
-.pay-form .primary{width:100%}
+
+/* 充值 / 提现 / 订单 */
+.pay-form { width: 90%; margin: 30rpx auto 0; font-size: 28rpx; color: var(--ink); }
+.pay-form .line, .pay-form .actions, .pay-form .amount-line, .pay-form .presets {
+  display: flex; align-items: center; justify-content: space-between; gap: 12rpx;
+}
+.pay-form button { font-size: 28rpx; margin: 0; padding: 10rpx 14rpx; border-radius: 12rpx; }
+.pay-form .actions button, .pay-form .preset { flex: 1; }
+.pay-form .panel {
+  margin-top: 20rpx;
+  padding: 28rpx;
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.pay-form .desc { font-size: 24rpx; color: var(--ink-3); margin: 16rpx 0; word-break: break-all; }
+.pay-form .link { background: transparent; color: var(--cinnabar); }
+.pay-form .link::after { border: 0; }
+.pay-form .amount-line { margin: 22rpx 0; border-bottom: 1rpx solid var(--line); }
+.pay-form .amount { flex: 1; min-width: 0; height: 84rpx; }
+.pay-form .chosen, .pay-form .primary, .pay-form .yes { background: var(--cinnabar); color: #fff; }
+.pay-form .primary { width: 100%; height: 88rpx; line-height: 88rpx; border-radius: 44rpx; margin-top: 20rpx; }
+.pay-form .no { background: var(--paper-deep); color: var(--ink-2); }

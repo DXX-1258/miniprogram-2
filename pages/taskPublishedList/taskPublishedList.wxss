@@ -1,49 +1,41 @@
-/* 复用领取页的标题、人数和任务卡片样式。 */
+/* taskPublishedList.wxss — 我发布的任务 · 宣纸江湖 */
 @import "../taskList/taskList.wxss";
-.page-title{
-  text-align:center;
-  font-size:34rpx;
-  font-weight:bold;
-  padding:30rpx 0;
-}
-.task-list{
-  height: calc(100vh - 120rpx);
-  box-sizing:border-box;
-}
-.status-bar{
-  padding-bottom:16rpx;
-  border-bottom:1rpx solid #eee;
-  margin-bottom:16rpx;
-}
 
-.status-value{
-  color:#07c160;
+.page-title {
+  text-align: center;
+  font-size: 34rpx;
+  font-weight: bold;
+  font-family: var(--font-kai);
+  color: var(--ink);
+  letter-spacing: 3rpx;
+  padding: 30rpx 0;
 }
-.task-info text{
-  display:block;
-  font-size:26rpx;
-  color:#444;
-  line-height:1.6;
+.task-list {
+  height: calc(100vh - 120rpx);
+  box-sizing: border-box;
 }
-.btn-row{
-  display:flex;
-  gap:16rpx;
-  margin-top:20rpx;
+.status-bar {
+  padding-bottom: 16rpx;
+  border-bottom: 1rpx solid var(--line);
+  margin-bottom: 16rpx;
 }
-.green-btn{
-  background:#07c160;
-  color:#fff;
+.status-label { color: var(--ink-3); font-size: 28rpx; }
+.status-value { color: var(--bamboo); font-weight: bold; }
+.task-info text {
+  display: block;
+  font-size: 27rpx;
+  color: var(--ink-2);
+  line-height: 1.7;
 }
-.blue-btn{
-  background:#0081ff;
-  color:#fff;
-}
-.red-btn{
-  background:#f53f3f;
-  color:#fff;
-}
-.empty-tip{
-  text-align:center;
-  padding:100rpx 0;
-  color:#999;
+.btn-row { display: flex; gap: 16rpx; margin-top: 20rpx; }
+.green-btn { background: var(--bamboo); color: #fff; }
+.blue-btn { background: var(--cinnabar); color: #fff; }
+.red-btn { background: #b23b32; color: #fff; }
+.btn-row button { border-radius: 40rpx; font-size: 28rpx; }
+.btn-row button::after { border: none; }
+.empty-tip {
+  text-align: center;
+  padding: 120rpx 0;
+  color: var(--ink-3);
+  font-family: var(--font-kai);
 }

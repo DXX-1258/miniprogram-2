@@ -1,0 +1,59 @@
+<image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
+<view class="ach-container">
+  <view class="ach-head">
+    <view class="seal">侠</view>
+    <view class="head-text">
+      <view class="head-title">江湖履历</view>
+      <view class="head-sub">功名簿 · 见真章</view>
+    </view>
+  </view>
+
+  <!-- 称号卡 -->
+  <view class="rank-card">
+    <view class="rank-ring">
+      <view class="rank-name">{{rank.name}}</view>
+      <view class="rank-total">累计 {{rank.total}} 次任务</view>
+    </view>
+    <view class="rank-desc">{{rank.desc}}</view>
+    <view class="progress-wrap" wx:if="{{rank.next}}">
+      <view class="progress-label">距「{{rank.next}}」还需 {{rank.nextNeed - rank.total}} 次</view>
+      <view class="progress-track"><view class="progress-fill" style="width:{{rank.progress}}%"></view></view>
+    </view>
+    <view class="progress-label max" wx:else>已达最高境界，威震江湖！</view>
+  </view>
+
+  <!-- 数据统计 -->
+  <view class="section-title">江湖足迹</view>
+  <view class="stat-grid">
+    <view class="stat-item">
+      <view class="stat-num">{{published}}</view>
+      <view class="stat-label">发布任务</view>
+    </view>
+    <view class="stat-item">
+      <view class="stat-num">{{received}}</view>
+      <view class="stat-label">完成任务</view>
+    </view>
+    <view class="stat-item">
+      <view class="stat-num">{{favCount}}</view>
+      <view class="stat-label">收藏任务</view>
+    </view>
+    <view class="stat-item">
+      <view class="stat-num">{{rank.total}}</view>
+      <view class="stat-label">江湖总历</view>
+    </view>
+  </view>
+
+  <!-- 称号阶梯 -->
+  <view class="section-title">称号进阶</view>
+  <view class="ladder">
+    <view class="ladder-item {{item.need <= rank.total ? 'reached' : ''}}" wx:for="{{ladder}}" wx:key="need">
+      <view class="ladder-dot">{{item.need <= rank.total ? '✓' : '·'}}</view>
+      <view class="ladder-info">
+        <view class="ladder-name">{{item.name}}</view>
+        <view class="ladder-need">累计 {{item.need}} 次任务</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="ach-tip">称号根据历史完成任务数自动计算，多多参与任务即可进阶。</view>
+</view>

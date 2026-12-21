@@ -1,0 +1,53 @@
+<image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
+<view class="ongoing-container">
+  <!-- 头部 -->
+  <view class="og-head">
+    <view class="seal">任</view>
+    <view class="head-text">
+      <view class="head-title">我的任务</view>
+      <view class="head-sub">发布与领取，进度尽在掌握</view>
+    </view>
+  </view>
+
+  <!-- 状态切换：进行中 / 我发布的 / 我领取的 / 已完成 -->
+  <view class="tab-wrap">
+    <view class="tab-item {{tab==='ongoing'?'active':''}}" bindtap="switchTab" data-tab="ongoing">进行中{{counts.ongoing?' '+counts.ongoing:''}}</view>
+    <view class="tab-item {{tab==='published'?'active':''}}" bindtap="switchTab" data-tab="published">我发布的{{counts.published?' '+counts.published:''}}</view>
+    <view class="tab-item {{tab==='received'?'active':''}}" bindtap="switchTab" data-tab="received">我领取的{{counts.received?' '+counts.received:''}}</view>
+    <view class="tab-item {{tab==='done'?'active':''}}" bindtap="switchTab" data-tab="done">已完成{{counts.done?' '+counts.done:''}}</view>
+  </view>
+
+  <!-- 列表 -->
+  <view class="og-list" wx:if="{{visible.length > 0}}">
+    <view class="og-item" wx:for="{{visible}}" wx:key="_id" bindtap="goDetail" data-id="{{item._id}}" hover-class="item-hover">
+      <view class="og-top">
+        <view class="og-tags">
+          <text class="class-tag">{{item.classLabel}}</text>
+          <text class="role-tag {{item.role}}">{{item.roleLabel}}</text>
+          <text class="mode-tag">{{item.taskMode==='online'?'线上':'线下'}}</text>
+        </view>
+        <text class="status status-{{item.status}}">{{item.statusText}}</text>
+      </view>
+      <view class="og-title">{{item.title}}</view>
+      <view class="og-meta">
+        <text>{{item.time}}{{item.city ? ' · '+item.city : ''}}</text>
+        <text class="og-money">{{item.money}} 江湖币</text>
+      </view>
+      <!-- 进度条：仅进行中相关 Tab 显示 -->
+      <view class="progress-wrap" wx:if="{{item.source==='active'}}">
+        <view class="progress-info"><text>报名进度</text><text>{{item.count}}/{{item.capacity}} 人</text></view>
+        <view class="progress-track"><view class="progress-fill" style="width:{{item.progress}}%"></view></view>
+      </view>
+      <view class="done-mark" wx:else>
+        <text class="done-seal">✓</text><text>已归档</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:elif="{{!loading}}">
+    <view class="empty-icon">令</view>
+    <view class="empty-text">{{tab==='done'?'暂无已完成的任务':'这里还没有任务'}}</view>
+    <view class="empty-sub">{{tab==='done'?'完成的任务会归档到这里':'发布或领取任务后，进度会显示在这里'}}</view>
+  </view>
+  <view class="empty" wx:else><view class="empty-text">加载中…</view></view>
+</view>

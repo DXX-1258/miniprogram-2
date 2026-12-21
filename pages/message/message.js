@@ -1,4 +1,5 @@
 const app = getApp();
+const notices = require('../../services/notices');
 
 const POLL_INTERVAL = 5000; // 会话列表轮询间隔（毫秒）
 
@@ -7,7 +8,9 @@ Page({
     chatList: [],
     myOpenid: "",
     loading: true,
-    totalUnread: 0
+    totalUnread: 0,
+    noticeUnread: 0,
+    noticePreview: ''
   },
 
   onShow() {
@@ -21,6 +24,7 @@ Page({
 
     this.setData({ myOpenid });
     this.loadChatSession();
+    this.loadNotice();
     this.startPolling();
   },
 
@@ -33,13 +37,39 @@ Page({
   },
 
   onPullDownRefresh() {
-    this.loadChatSession(() => wx.stopPullDownRefresh());
+    this.loadChatSession();
+    this.loadNotice(() => wx.stopPullDownRefresh());
+  },
+
+  /* ------------------------- 系统通知 ------------------------- */
+
+  async loadNotice(done) {
+    try {
+      const list = await notices.loadAll();
+      const unread = list.filter(n => n.unread).length;
+      // 取最新一条未读作为预览文案
+      const latest = list.find(n => n.unread) || list[0];
+      const preview = latest
+        ? (latest.title + (latest.amountText ? '  ' + latest.amountText : ''))
+        : '到账 · 冻结 · 客服 · 投诉提醒';
+      this.setData({ noticeUnread: unread, noticePreview: preview });
+      // 系统通知未读并入底部「消息」tab 角标
+      this.updateTabBadge(this.data.totalUnread + unread);
+    } catch (e) {
+      console.error('加载系统通知失败', e);
+    }
+    if (done) done();
+  },
+
+  goNotice() {
+    wx.navigateTo({ url: '/pages/notice/notice' });
   },
 
   startPolling() {
     if (this.pollTimer) return;
     this.pollTimer = setInterval(() => {
       this.loadChatSession();
+      this.loadNotice();
     }, POLL_INTERVAL);
   },
 
@@ -78,7 +108,8 @@ Page({
         totalUnread
       });
 
-      this.updateTabBadge(totalUnread);
+      // tabBar 角标 = 聊天未读 + 系统通知未读
+      this.updateTabBadge(totalUnread + this.data.noticeUnread);
     } catch (err) {
       console.error("加载会话列表失败", err);
       this.setData({ loading: false });

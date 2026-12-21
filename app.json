@@ -17,20 +17,33 @@
     "pages/myDuration/myDuration",
     "pages/durationDetail/durationDetail",
     "pages/historyTask/historyTask",
-    "pages/suggest/suggest"
-
+    "pages/suggest/suggest",
+    "pages/guide/guide",
+    "pages/favorite/favorite",
+    "pages/achievement/achievement",
+    "pages/publishSuccess/publishSuccess",
+    "pages/ongoing/ongoing",
+    "pages/notice/notice"
   ],
   "lazyCodeLoading": "requiredComponents",
+  "requiredPrivateInfos": ["getLocation"],
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于定位您所在的城市，方便筛选附近的线下任务"
+    }
+  },
   "window": {
-    "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#fff",
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#f6f2e9",
     "navigationBarTitleText": "江湖令",
-    "navigationBarTextStyle": "black"
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f6f2e9"
   },
   "tabBar": {
-    "color": "#999",
-    "selectedColor": "#2782e7",
-    "backgroundColor": "#ffffff",
+    "color": "#8c877b",
+    "selectedColor": "#9e2b25",
+    "backgroundColor": "#fbf9f3",
+    "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/index/index",

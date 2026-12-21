@@ -1,57 +1,84 @@
 <image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
-<!-- pages/person/person.wxml -->
 <view class="person-container">
-  <!-- 顶部栏：头像 + 用户名 + 设置（别人主页隐藏设置） -->
+  <!-- 顶部用户信息 -->
   <view class="top-bar">
     <image class="avatar" src="{{userAvatar}}"></image>
     <view class="user-info">
-      <text class="login-btn" wx:if="{{!userName}}">登录/注册</text>
-      <text class="user-name" wx:else>{{userName}}</text>
-      <text class="welcome">{{isOtherUser ? 'TA的主页' : 'Hi,欢迎来到江湖令'}}</text>
+      <text class="user-name" wx:if="{{userName}}">{{userName}}</text>
+      <text class="login-btn" wx:else>登录/注册</text>
+      <text class="welcome">{{isOtherUser ? 'TA 的江湖名片' : 'Hi，欢迎来到江湖令'}}</text>
     </view>
-    <image class="setting-icon" src="/images/设置.png" bindtap="goToSetting" wx:if="{{!isOtherUser}}"></image>
+    <view class="seal" wx:if="{{!isOtherUser}}">侠</view>
   </view>
 
-  <!-- 别人主页：只展示信息，隐藏功能入口 -->
-  <view wx:if="{{isOtherUser}}">
-    <view class="info-item">
-      <text>个人简介：{{userIntro || '这个人还没有填写简介'}}</text>
-    </view>
+  <!-- 别人主页：只展示信息 -->
+  <view wx:if="{{isOtherUser}}" class="other-card">
+    <view class="other-label">个人简介</view>
+    <view class="other-intro">{{userIntro || '这位侠士还没有留下简介'}}</view>
   </view>
 
-  <!-- 自己主页：原来所有功能入口 -->
+  <!-- 自己主页：功能入口 -->
   <view wx:else>
-    <!-- 任务入口卡片 -->
-    <view class="task-card">
-      <view class="task-item" bindtap="goToTaskDetail" data-type="published">
-        <text class="task-title">已发布的任务</text>
+    <!-- 我的任务：统一入口（进行中 / 我发布的 / 我领取的 / 已完成） -->
+    <view class="ongoing-entry" bindtap="goOngoing" hover-class="item-hover">
+      <view class="oe-left">
+        <view class="oe-seal">任</view>
+        <view class="oe-text">
+          <text class="oe-title">我的任务</text>
+          <text class="oe-desc">进行中 · 我发布的 · 我领取的 · 已完成</text>
+        </view>
       </view>
-      <view class="task-item" bindtap="goToTaskDetail" data-type="received">
-        <text class="task-title">已领取的任务</text>
+      <view class="oe-right">
+        <view class="oe-badge" wx:if="{{ongoingCount > 0}}">{{ongoingCount}}</view>
+        <text class="oe-arrow">›</text>
       </view>
-    </view>
-    <!-- 我的余额 -->
-    <view class="option-item" bindtap="gotoMyDuration">
-      <image class="option-icon" src="/images/我的时长卡.png"></image>
-      <text class="option-text">我的余额</text>
     </view>
 
-    <!-- 历史任务 -->
-    <view class="option-item" bindtap="goHistoryTask">
-      <image class="option-icon" src="/images/历史任务.png"></image>
-      <text class="option-text">历史任务</text>
+    <!-- 资产与记录 -->
+    <view class="section-title">资产与记录</view>
+    <view class="option-list">
+      <view class="option-item" bindtap="gotoMyDuration" hover-class="item-hover">
+        <image class="option-icon" src="/images/我的时长卡.png"></image>
+        <text class="option-text">我的余额</text>
+        <text class="option-arrow">›</text>
+      </view>
+      <view class="option-item" bindtap="goFavorite" hover-class="item-hover">
+        <view class="option-glyph gold">☆</view>
+        <text class="option-text">我的收藏</text>
+        <text class="option-arrow">›</text>
+      </view>
+      <view class="option-item" bindtap="goAchievement" hover-class="item-hover">
+        <view class="option-glyph cinnabar">侠</view>
+        <text class="option-text">江湖履历</text>
+        <text class="option-arrow">›</text>
+      </view>
     </view>
-    
-    <!-- 投诉建议 -->
-    <view class="option-item" bindtap="suggest">
-      <image class="option-icon" src="/images/投诉建议.png"></image>
-      <text class="option-text">投诉建议</text>
+
+    <!-- 帮助与支持 -->
+    <view class="section-title">帮助与支持</view>
+    <view class="option-list">
+      <view class="option-item" bindtap="goGuide" hover-class="item-hover">
+        <view class="option-glyph ink">?</view>
+        <text class="option-text">江湖指南</text>
+        <text class="option-arrow">›</text>
+      </view>
+      <view class="option-item" bindtap="suggest" hover-class="item-hover">
+        <image class="option-icon" src="/images/投诉建议.png"></image>
+        <text class="option-text">投诉建议</text>
+        <text class="option-arrow">›</text>
+      </view>
+      <button class="option-item contact-service" open-type="contact" hover-class="item-hover">
+        <image class="option-icon" src="/images/客服.png"></image>
+        <text class="option-text">联系客服</text>
+        <text class="option-arrow">›</text>
+      </button>
+    </view>
+
+    <!-- 设置入口 -->
+    <view class="setting-entry" bindtap="goToSetting" hover-class="item-hover">
+      <image class="setting-icon" src="/images/设置.png"></image>
+      <text>编辑个人资料</text>
+      <text class="option-arrow">›</text>
     </view>
   </view>
-  <!-- 联系客服 -->
-<button class="option-item contact-service" open-type="contact">
-  <image class="option-icon" src="/images/客服.png"></image>
-  <text class="option-text">联系客服</text>
-</button>
-
 </view>

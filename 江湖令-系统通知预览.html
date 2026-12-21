@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>江湖令 · 系统通知</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background:#2b2a27; color:#262521; padding:40px 20px 80px; min-height:100vh; }
+  .page-head { text-align:center; color:#f6f2e9; margin-bottom:44px; }
+  .page-head h1 { font-family:"STKaiti","KaiTi","楷体",serif; font-size:34px; letter-spacing:4px; }
+  .page-head p { color:#a8a297; font-size:14px; margin-top:10px; }
+  .showcase { display:flex; flex-wrap:wrap; gap:36px; justify-content:center; align-items:flex-start; }
+  .phone { width:320px; background:#f6f2e9 url('images/bg_publish.png') center/cover no-repeat; border-radius:40px; border:8px solid #1a1a18; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.4); position:relative; }
+  .notch { position:absolute; top:0; left:50%; transform:translateX(-50%); width:120px; height:22px; background:#1a1a18; border-radius:0 0 16px 16px; z-index:5; }
+  .navbar { text-align:center; font-size:14px; font-weight:600; padding:40px 0 12px; }
+  .phone-cap { text-align:center; color:#d9d4c7; font-size:13px; margin-top:12px; letter-spacing:1px; }
+
+  /* 消息页 */
+  .msg-wrap { padding:8px 14px 70px; }
+  .notice-entry { display:flex; align-items:center; justify-content:space-between; background:#fbf9f3; border:1px solid #e5ddcc; border-radius:14px; padding:14px; margin-bottom:6px; }
+  .notice-entry .l { display:flex; align-items:center; gap:12px; }
+  .notice-seal { width:44px; height:44px; background:#9e2b25; color:#fff; font-family:"STKaiti","KaiTi",serif; font-size:26px; display:flex; align-items:center; justify-content:center; border-radius:8px; transform:rotate(-4deg); }
+  .notice-title { font-family:"STKaiti","KaiTi",serif; font-size:17px; font-weight:bold; }
+  .notice-desc { font-size:11px; color:#8c877b; margin-top:4px; max-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .notice-r { display:flex; align-items:center; gap:6px; }
+  .notice-badge { min-width:20px; height:20px; background:#9e2b25; color:#fff; font-size:11px; border-radius:10px; display:flex; align-items:center; justify-content:center; padding:0 6px; }
+  .notice-arrow { font-size:26px; color:#8c877b; }
+  .sec-label { font-family:"STKaiti","KaiTi",serif; font-size:13px; color:#8c877b; padding:16px 4px 6px; }
+  .chat-list { background:#fbf9f3; border:1px solid #e5ddcc; border-radius:14px; overflow:hidden; }
+  .chat { display:flex; align-items:center; padding:14px; border-bottom:1px solid #efe9db; }
+  .chat:last-child{border-bottom:none;}
+  .avatar { width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,#9e2b25,#b8403a); color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; margin-right:12px; font-family:"STKaiti","KaiTi",serif; }
+  .chat-info { flex:1; min-width:0; }
+  .chat-name { font-size:14px; font-weight:bold; }
+  .chat-tag { font-size:10px; color:#9e2b25; background:#f5e6e3; padding:1px 6px; border-radius:4px; margin-left:6px; }
+  .chat-msg { font-size:11px; color:#8c877b; margin-top:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chat-time { font-size:10px; color:#b8b1a2; }
+
+  /* 通知中心 */
+  .np-wrap { padding:8px 14px 70px; }
+  .np-head { display:flex; align-items:center; padding:8px 4px 18px; }
+  .np-seal { width:44px; height:44px; background:#9e2b25; color:#fff; font-family:"STKaiti","KaiTi",serif; font-size:26px; display:flex; align-items:center; justify-content:center; border-radius:8px; transform:rotate(-5deg); margin-right:12px; }
+  .np-head .t { font-family:"STKaiti","KaiTi",serif; font-size:20px; font-weight:bold; flex:1; }
+  .np-head .d { font-size:9px; color:#8c877b; margin-top:3px; }
+  .np-readall { font-size:11px; color:#9e2b25; border:1px solid rgba(158,43,37,.3); padding:6px 10px; border-radius:16px; }
+  .tabs { display:flex; background:#fbf9f3; border:1px solid #e5ddcc; border-radius:999px; padding:4px; margin-bottom:12px; }
+  .tabs .tb { flex:1; text-align:center; padding:8px 0; font-size:12px; color:#8c877b; border-radius:999px; }
+  .tabs .tb.on { background:#9e2b25; color:#fff; }
+  .np-item { display:flex; align-items:flex-start; background:#fbf9f3; border:1px solid #e5ddcc; border-left:4px solid #9e2b25; border-radius:12px; padding:12px; margin-bottom:10px; }
+  .np-item.read { border-left-color:#e5ddcc; }
+  .np-icon { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:"STKaiti","KaiTi",serif; font-size:18px; font-weight:bold; margin-right:12px; flex-shrink:0; }
+  .green { background:#e8f0e9; color:#4f7a5b; }
+  .red { background:#f5e6e3; color:#9e2b25; }
+  .gold { background:#f6efdf; color:#b08d4f; }
+  .gray { background:#ebe4d5; color:#8c877b; }
+  .np-body { flex:1; min-width:0; }
+  .np-row1 { display:flex; justify-content:space-between; align-items:center; }
+  .np-name { font-size:13px; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .np-amt { font-size:14px; font-weight:bold; flex-shrink:0; margin-left:8px; }
+  .amt-g { color:#4f7a5b; } .amt-r { color:#9e2b25; } .amt-y { color:#b08d4f; }
+  .np-desc { font-size:10px; color:#4a4843; margin-top:4px; }
+  .np-time { font-size:9px; color:#b8b1a2; margin-top:5px; }
+  .np-dot { width:7px; height:7px; background:#9e2b25; border-radius:50%; margin-top:6px; margin-left:6px; }
+  .np-service { display:flex; align-items:center; background:#fbf9f3; border:1px solid #e5ddcc; border-radius:12px; padding:12px; margin-top:20px; }
+  .np-service .ic { width:34px; height:34px; background:#4f7a5b; color:#fff; font-family:"STKaiti","KaiTi",serif; font-size:18px; display:flex; align-items:center; justify-content:center; border-radius:8px; margin-right:12px; }
+  .np-service .tx { flex:1; }
+  .np-service .tt { font-size:13px; font-weight:bold; }
+  .np-service .ds { font-size:10px; color:#8c877b; margin-top:3px; }
+
+  .notes { max-width:1000px; margin:56px auto 0; background:rgba(251,249,243,.95); border-radius:20px; padding:30px 36px; }
+  .notes h2 { font-family:"STKaiti","KaiTi",serif; color:#9e2b25; font-size:22px; margin-bottom:16px; letter-spacing:2px; }
+  .notes ul { list-style:none; line-height:2; font-size:14px; color:#4a4843; }
+  .notes li::before { content:'◆'; color:#b08d4f; font-size:10px; margin-right:10px; }
+  .hl { color:#9e2b25; font-weight:bold; }
+</style>
+</head>
+<body>
+<div class="page-head">
+  <h1>江湖令 · 系统通知</h1>
+  <p>消息页新增通知入口 · 到账/冻结/扣款/解冻自动提醒 · 投诉与客服提醒</p>
+</div>
+
+<div class="showcase">
+  <!-- 消息页 -->
+  <div>
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="navbar">消息</div>
+      <div class="msg-wrap">
+        <div class="notice-entry">
+          <div class="l"><div class="notice-seal">知</div><div><div class="notice-title">系统通知</div><div class="notice-desc">任务收入 · 帮忙搬书  +10.00</div></div></div>
+          <div class="notice-r"><div class="notice-badge">3</div><div class="notice-arrow">›</div></div>
+        </div>
+        <div class="sec-label">消息</div>
+        <div class="chat-list">
+          <div class="chat">
+            <div class="avatar">李</div>
+            <div class="chat-info"><div class="chat-name">李四<span class="chat-tag">任务：帮忙搬书</span></div><div class="chat-msg">好的，我马上到门口</div></div>
+            <div class="chat-time">14:20</div>
+          </div>
+          <div class="chat">
+            <div class="avatar">王</div>
+            <div class="chat-info"><div class="chat-name">王五<span class="chat-tag">任务：海报设计</span></div><div class="chat-msg">设计稿已经发你了，请查收</div></div>
+            <div class="chat-time">昨天</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="phone-cap">① 消息页：顶部系统通知入口 + 未读角标</div>
+  </div>
+
+  <!-- 通知中心 -->
+  <div>
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="navbar">系统通知</div>
+      <div class="np-wrap">
+        <div class="np-head"><div class="np-seal">知</div><div class="t">系统通知<div class="d">账目变动与服务提醒，一条不漏</div></div><div class="np-readall">全部已读</div></div>
+        <div class="tabs"><div class="tb on">全部</div><div class="tb">资金</div><div class="tb">业务</div></div>
+        <div class="np-item">
+          <div class="np-icon green">↑</div>
+          <div class="np-body"><div class="np-row1"><span class="np-name">任务收入 · 帮忙搬书</span><span class="np-amt amt-g">+10.00</span></div><div class="np-desc">已到账，可查看余额</div><div class="np-time">今天 14:20</div></div>
+          <div class="np-dot"></div>
+        </div>
+        <div class="np-item">
+          <div class="np-icon red">↓</div>
+          <div class="np-body"><div class="np-row1"><span class="np-name">任务支出 10.00 · 帮忙搬书</span><span class="np-amt amt-r">-10.00</span></div><div class="np-desc">任务结算支出</div><div class="np-time">今天 13:05</div></div>
+          <div class="np-dot"></div>
+        </div>
+        <div class="np-item read">
+          <div class="np-icon gold">冻</div>
+          <div class="np-body"><div class="np-row1"><span class="np-name">发布冻结 · 帮忙搬书</span><span class="np-amt amt-y">-20.00</span></div><div class="np-desc">资金已冻结，任务完成后结算</div><div class="np-time">昨天 09:30</div></div>
+        </div>
+        <div class="np-item read">
+          <div class="np-icon gray">解</div>
+          <div class="np-body"><div class="np-row1"><span class="np-name">取消解冻 · 帮忙搬书</span><span class="np-amt">+20.00</span></div><div class="np-desc">资金已解冻，恢复可用</div><div class="np-time">12-18</div></div>
+        </div>
+        <div class="np-service"><div class="ic">客</div><div class="tx"><div class="tt">需要帮助？</div><div class="ds">联系客服或提交投诉建议</div></div><div style="font-size:26px;color:#b8b1a2">›</div></div>
+      </div>
+    </div>
+    <div class="phone-cap">② 通知中心：分类 + 已读状态 + 客服入口</div>
+  </div>
+</div>
+
+<div class="notes">
+  <h2>本次改动说明</h2>
+  <ul>
+    <li><span class="hl">Bug 修复</span>：「进行中 2」有角标但列表为空——原因是 setData 前读取了旧的空数组（空数组为真值），导致 visible 拿到空数据。已改用本地新数据映射，角标与列表一致。</li>
+    <li><span class="hl">通知入口</span>：消息页顶部新增「系统通知」卡片，带未读角标，预览最新一条通知；消息 tab 角标 = 聊天未读 + 系统通知未读，5 秒轮询实时刷新。</li>
+    <li><span class="hl">资金通知</span>：直接从账本流水派生（发布冻结 / 任务收入 / 任务支出 / 取消解冻 / 充值到账 / 提现冻结），按「到账绿 / 扣款红 / 冻结金 / 解冻灰」着色，带金额。<span class="hl">不改云函数、无需重新部署</span>。</li>
+    <li><span class="hl">业务通知</span>：投诉建议提交成功后自动写入「反馈已收到」提醒；通知中心底部常驻客服入口。</li>
+    <li><span class="hl">通知中心</span>：全部 / 资金 / 业务 三类筛选，点击标记已读、一键全部已读，下拉刷新，空态引导。</li>
+  </ul>
+</div>
+</body>
+</html>

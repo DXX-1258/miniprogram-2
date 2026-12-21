@@ -1,0 +1,60 @@
+<image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
+<view class="notice-page">
+  <!-- 头部 -->
+  <view class="np-head">
+    <view class="np-seal">知</view>
+    <view class="np-head-text">
+      <view class="np-title">系统通知</view>
+      <view class="np-sub">账目变动与服务提醒，一条不漏</view>
+    </view>
+    <view class="np-readall" bindtap="markAllRead">全部已读</view>
+  </view>
+
+  <!-- 筛选 -->
+  <view class="np-filter">
+    <view class="np-filter-item {{filter==='all'?'active':''}}" bindtap="setFilter" data-key="all">全部</view>
+    <view class="np-filter-item {{filter==='fund'?'active':''}}" bindtap="setFilter" data-key="fund">资金</view>
+    <view class="np-filter-item {{filter==='biz'?'active':''}}" bindtap="setFilter" data-key="biz">业务</view>
+  </view>
+
+  <!-- 列表 -->
+  <view class="np-list" wx:if="{{filtered.length > 0}}">
+    <view class="np-item {{item.unread?'unread':''}}" wx:for="{{filtered}}" wx:key="id" bindtap="tapNotice" data-id="{{item.id}}" hover-class="np-item-hover">
+      <view class="np-icon tone-{{item.tone}}">
+        <text wx:if="{{item.type==='income'}}">↑</text>
+        <text wx:elif="{{item.type==='expense'}}">↓</text>
+        <text wx:elif="{{item.type==='freeze'}}">冻</text>
+        <text wx:elif="{{item.type==='unfreeze'}}">解</text>
+        <text wx:elif="{{item.type==='feedback'}}">言</text>
+        <text wx:elif="{{item.type==='service'}}">客</text>
+        <text wx:else>知</text>
+      </view>
+      <view class="np-body">
+        <view class="np-row1">
+          <text class="np-name">{{item.title}}</text>
+          <text class="np-amount tone-text-{{item.tone}}" wx:if="{{item.amountText}}">{{item.amountText}}</text>
+        </view>
+        <view class="np-desc" wx:if="{{item.desc}}">{{item.desc}}</view>
+        <view class="np-time">{{item.timeText}}</view>
+      </view>
+      <view class="np-dot" wx:if="{{item.unread}}"></view>
+    </view>
+  </view>
+
+  <view class="np-empty" wx:elif="{{!loading}}">
+    <view class="np-empty-seal">空</view>
+    <view class="np-empty-text">暂无通知</view>
+    <view class="np-empty-sub">资金变动与服务提醒会显示在这里</view>
+  </view>
+  <view class="np-empty" wx:else><view class="np-empty-text">加载中…</view></view>
+
+  <!-- 客服入口 -->
+  <view class="np-service" bindtap="goService">
+    <view class="np-service-icon">客</view>
+    <view class="np-service-text">
+      <view class="np-service-title">需要帮助？</view>
+      <view class="np-service-sub">联系客服或提交投诉建议</view>
+    </view>
+    <text class="np-service-arrow">›</text>
+  </view>
+</view>

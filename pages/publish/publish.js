@@ -1,4 +1,5 @@
 const publish = require('../../services/publish')
+const { CITIES } = require('../../services/cities')
 const api = require('../../services/api')
 Page({
   data: {
@@ -11,10 +12,23 @@ Page({
     taskGirlNum: '',
     taskMoney: '',
     taskRemark: '',
+    taskMode: 'offline',
+    city: '',
+    cityIndex: 0,
+    cities: CITIES,
+    showCityPicker: false,
     submitting: false
   },
   // 同步锁，优先用这个判断，不受setData异步延迟影响
   _lock: false,
+
+  setOffline() { this.setData({ taskMode: 'offline' }) },
+  setOnline() { this.setData({ taskMode: 'online', city: '' }) },
+  showCity() { this.setData({ showCityPicker: true }) },
+  onCityPickerClose() { this.setData({ showCityPicker: false }) },
+  onCitySelected(e) {
+    this.setData({ city: e.detail.city, showCityPicker: false })
+  },
 
   // 标题单独保存，详情仍使用原来的任务描述。
   onTitleInput(e) {
@@ -87,10 +101,7 @@ Page({
     try {
       // 任务和每个名额的预算一起提交，避免只发布任务却没有冻结报酬。
       if (!await publish('fast', this.data)) return
-      wx.showToast({ title: '发布成功' })
-      setTimeout(() => {
-        wx.navigateBack()
-      }, 1200)
+      wx.redirectTo({ url: '/pages/publishSuccess/publishSuccess?category=fast' })
     } catch (err) {
       api.error(err)
     } finally {

@@ -1,94 +1,203 @@
-.tab-wrap{
-  display: flex;
-  margin: 20rpx 30rpx;
-  background: #fff;
-  border-radius: 12rpx;
-  overflow: hidden;
+/* taskList.wxss — 领取任务 · 宣纸卡片 */
+
+.bg-img {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: -999;
 }
-.tab-item{
+
+/* ---------- 类型切换 ---------- */
+.tab-wrap {
+  display: flex;
+  margin: 24rpx 30rpx 20rpx;
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: 999rpx;
+  overflow: hidden;
+  padding: 6rpx;
+  box-shadow: var(--shadow-sm);
+}
+.tab-item {
   flex: 1;
   text-align: center;
-  padding: 24rpx 0;
+  padding: 18rpx 0;
   font-size: 30rpx;
-  color: #666;
+  font-family: var(--font-kai);
+  letter-spacing: 3rpx;
+  color: var(--ink-3);
+  border-radius: 999rpx;
+  transition: all 0.2s ease;
 }
-.tab-item.active{
-  background: #222;
+.tab-item.active {
+  background: var(--cinnabar);
   color: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(158, 43, 37, 0.24);
 }
-.type-tag{
+
+/* ---------- 任务卡片 ---------- */
+.task-list { padding: 0 30rpx 40rpx; }
+.task-item {
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: var(--radius);
+  padding: 28rpx;
+  margin-bottom: 22rpx;
+  box-shadow: var(--shadow-sm);
+}
+.task-summary { width: 100%; }
+
+/* 头部：类型印章 + 人数 */
+.task-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16rpx;
+}
+/* 形式与城市筛选 */
+.filter-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 30rpx 16rpx;
+}
+.mode-filter {
+  display: flex;
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: 999rpx;
+  padding: 4rpx;
+}
+.mode-chip {
+  padding: 10rpx 24rpx;
+  font-size: 26rpx;
+  color: var(--ink-3);
+  border-radius: 999rpx;
+}
+.mode-chip.active { background: var(--bamboo); color: #fff; }
+.city-filter-btn {
+  padding: 12rpx 20rpx;
+  font-size: 26rpx;
+  color: var(--ink-2);
+  background: var(--paper-soft);
+  border: 1rpx solid var(--line);
+  border-radius: 999rpx;
+  white-space: nowrap;
+}
+.city-filter-hover { background: var(--paper-deep); }
+.city-filter-dot { color: var(--cinnabar); font-size: 26rpx; margin-right: 6rpx; }
+.filter-tip {
+  margin: 0 30rpx 16rpx;
+  font-size: 22rpx;
+  color: var(--ink-3);
+}
+
+.head-left { display: flex; align-items: center; gap: 12rpx; }
+.mode-tag {
+  padding: 4rpx 12rpx;
+  font-size: 22rpx;
+  color: var(--bamboo);
+  background: var(--bamboo-soft);
+  border-radius: 6rpx;
+}
+.mode-tag.online { color: var(--gold); background: #f6efdf; }
+.fav-star {
+  font-size: 44rpx;
+  color: var(--ink-3);
+  line-height: 1;
+  padding: 0 8rpx;
+  opacity: 0.6;
+}
+.fav-star.on { color: var(--gold); opacity: 1; }
+.type-tag {
   display: inline-block;
-  padding: 6rpx 16rpx;
-  background: #eee;
+  padding: 6rpx 18rpx;
+  background: var(--cinnabar-soft);
+  color: var(--cinnabar);
+  border: 1rpx solid rgba(158, 43, 37, 0.16);
   border-radius: 6rpx;
   font-size: 24rpx;
-  margin-bottom: 10rpx;
+  font-family: var(--font-kai);
+  font-weight: bold;
+  letter-spacing: 2rpx;
 }
-.task-list{
-  padding: 0 30rpx;
+.task-count {
+  color: var(--ink-3);
+  font-size: 24rpx;
 }
-.task-item{
-  border: 1rpx #eee solid;
-  border-radius: 12rpx;
-  padding: 30rpx;
-  margin-bottom: 20rpx;
-}
-/* 沿用原卡片，人数和类型分列两端，长标题及多行描述可自然换行。 */
-.task-head { display: flex; justify-content: space-between; align-items: baseline; }
-.task-count { color: #555; font-size: 26rpx; }
+
+/* 信息区 */
 .task-info { word-break: break-all; }
-.unavailable { margin-top: 20rpx; text-align: center; line-height: 88rpx; color: #aaa; background: #f7f7f7; border: 1rpx solid #ddd; border-radius: 10rpx; }
-.joined { margin-top: 20rpx; text-align: center; color: #14814a; line-height: 80rpx; background: #f0f9f4; border-radius: 8rpx; }
-.task-info .title{
-  font-size: 32rpx;
-  color: #222;
+.task-info .title {
+  font-size: 34rpx;
+  color: var(--ink);
+  font-weight: bold;
   display: block;
-  margin-bottom: 8rpx;
+  margin-bottom: 14rpx;
+  line-height: 1.4;
 }
-.task-info .content{
-  font-size: 28rpx;
-  color: #666;
+.task-info .content {
+  font-size: 27rpx;
+  color: var(--ink-2);
   display: block;
-  margin: 4rpx 0;
+  margin: 6rpx 0;
+  line-height: 1.5;
 }
-.card-btns{
-  display: flex;
+.task-info .content.highlight {
+  color: var(--gold);
+  font-weight: bold;
+}
+
+/* ---------- 状态与按钮 ---------- */
+.joined {
   margin-top: 20rpx;
+  text-align: center;
+  color: var(--bamboo);
+  font-size: 28rpx;
+  line-height: 76rpx;
+  background: var(--bamboo-soft);
+  border-radius: 12rpx;
 }
-.card-btns .take-btn{
-  flex: 1;
-  margin: 0 0 0 16rpx;
-  background: #07c160;
+.unavailable {
+  margin-top: 20rpx;
+  text-align: center;
+  line-height: 80rpx;
+  color: var(--ink-3);
+  background: var(--paper-deep);
+  border-radius: 12rpx;
+  font-size: 28rpx;
+}
+.take-btn {
+  margin-top: 20rpx;
+  background: var(--cinnabar);
   color: #fff;
+  border-radius: 40rpx;
+  font-size: 30rpx;
+  height: 80rpx;
+  line-height: 80rpx;
+  letter-spacing: 3rpx;
 }
-.chat-btn{
+.take-btn::after { border: none; }
+.take-btn:active { background: var(--cinnabar-2); }
+
+.card-btns { display: flex; margin-top: 20rpx; }
+.chat-btn {
   flex: 1;
   margin: 0;
-  background: #fff;
-  color: #07c160;
-  border: 1rpx solid #07c160;
+  background: transparent;
+  color: var(--ink-2);
+  border: 1rpx solid var(--line);
+  border-radius: 40rpx;
   font-size: 28rpx;
+  height: 80rpx;
+  line-height: 78rpx;
 }
-.chat-btn::after{
-  border: none;
-}
-.take-btn{
-  margin-top: 20rpx;
-  background: #07c160;
-  color: #fff;
-}
-.empty{
+.chat-btn::after { border: none; }
+
+.empty {
   text-align: center;
-  margin-top: 100rpx;
+  margin-top: 140rpx;
   font-size: 30rpx;
-  color: #999;
-}
-/* 发布页面背景，新增不覆盖原有代码 */
-.pub-bg {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -999;
+  color: var(--ink-3);
+  font-family: var(--font-kai);
 }

@@ -1,0 +1,32 @@
+<image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
+<view class="fav-container">
+  <view class="fav-head">
+    <view class="seal">藏</view>
+    <view class="head-text">
+      <view class="head-title">我的收藏</view>
+      <view class="head-sub">感兴趣的令，先收着</view>
+    </view>
+  </view>
+
+  <view class="fav-list" wx:if="{{list.length > 0}}">
+    <view class="fav-item" wx:for="{{list}}" wx:key="id">
+      <view class="fav-main" bindtap="goTask" data-id="{{item.id}}" data-index="{{index}}">
+        <view class="fav-top">
+          <text class="type-tag">{{item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令'}}</text>
+          <text class="fav-time">{{item.timeText}}</text>
+        </view>
+        <view class="fav-title">{{item.title}}</view>
+        <view class="fav-info">地点：{{item.addr || '未填写'}}</view>
+        <view class="fav-info reward">报酬：每人 {{item.money || '--'}} 江湖币</view>
+      </view>
+      <view class="fav-remove" catchtap="removeFav" data-id="{{item.id}}" data-index="{{index}}">移除</view>
+    </view>
+  </view>
+
+  <view class="empty" wx:else>
+    <view class="empty-icon">☆</view>
+    <view class="empty-text">还没有收藏的任务</view>
+    <view class="empty-sub">在任务大厅点亮星标即可收藏</view>
+    <button class="empty-btn" bindtap="goMarket">去领取任务</button>
+  </view>
+</view>
