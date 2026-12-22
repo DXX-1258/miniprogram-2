@@ -10,6 +10,7 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 const db = cloud.database()
 const _ = db.command
+function verified(status) { return status === 'APPROVED' || status === 'PASS' || status === '已通过' || status === true }
 
 const MSG_PAGE = 100      // 云函数单次 get 上限 100 条
 const MSG_MAX_PAGE = 5    // 最多翻 5 页，即 500 条历史消息
@@ -249,7 +250,7 @@ async function listSessions(openid) {
       avatar,
       avatarUrl: avatarUrlMap[avatar] || '',
       trustScore: Number.isFinite(u.trustScore) ? u.trustScore : null,
-      verified: u.verifyStatus === 'APPROVED',
+      verified: verified(u.verifyStatus),
       taskTitle: (t && t.taskDesc) || '',
       lastContent: s.lastContent || '',
       lastTime: s.lastTime || s.updateTime || null,

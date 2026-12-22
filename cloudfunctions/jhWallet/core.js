@@ -14,6 +14,9 @@ function validId(id) {
   check(typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id), '编号格式不正确')
   return id
 }
+function verified(status) {
+  return status === 'APPROVED' || status === 'PASS' || status === '已通过' || status === true
+}
 function text(v, max, optional = false) {
   check(typeof v === 'string' && (optional || v.trim()) && v.length <= max, '请检查必填项或文字长度')
   return v.trim()
@@ -138,7 +141,7 @@ function engine(store, uid, orderKey, time = Date.now) {
     if (!store.profileDoc) return key
     const user = await store.profileDoc(uid)
     check(user && user.profileComplete, '请先完善个人信息（头像、昵称、手机号、性别）')
-    check(user && user.verifyStatus === 'APPROVED', '请先上传证件并通过人工审核后再操作')
+    check(user && verified(user.verifyStatus), '请先上传证件并通过人工审核后再操作')
     check(user.trustScore === undefined || user.trustScore === null || user.trustScore >= 60,
       '信誉分低于 60，暂不能发布或领取任务，请联系客服申诉')
     return key
@@ -424,7 +427,7 @@ function engine(store, uid, orderKey, time = Date.now) {
       visible.forEach(v => {
         const u = users[v.ownerRef] || {}
         v.ownerTrust = Number.isFinite(u.trustScore) ? u.trustScore : null
-        v.ownerVerified = u.verifyStatus === 'APPROVED'
+        v.ownerVerified = verified(u.verifyStatus)
         delete v.ownerRef
       })
     }

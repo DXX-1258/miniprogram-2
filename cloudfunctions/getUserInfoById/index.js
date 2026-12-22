@@ -7,7 +7,12 @@ exports.main = async (event) => {
   if (!openid) return { success: false, msg: '缺少openid' }
   try {
     const res = await db.collection('users').where({ _openid: openid }).get()
-    return { success: true, data: res.data[0] || null }
+    const u = res.data[0] || null
+    if (u && (u.verifyStatus === 'PASS' || u.verifyStatus === '已通过' || u.verifyStatus === true)) {
+      u.verifyStatus = 'APPROVED'
+      u.verified = true
+    }
+    return { success: true, data: u }
   } catch (err) {
     console.error(err)
     return { success: false, msg: '查询失败' }
