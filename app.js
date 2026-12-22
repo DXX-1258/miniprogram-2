@@ -9,6 +9,8 @@ App({
     this.globalData.userInfo = userInfo
     this.globalData.openid = userInfo ? userInfo.openid : ""
     // userRole 默认 taker，你后面可以根据数据库修改
+    // 预热订阅消息模板 ID（可选功能，失败不影响启动）
+    try { require('./services/subscribe').preload() } catch (e) { console.warn('订阅消息未就绪', e) }
   },
 
   // 全局登录校验函数

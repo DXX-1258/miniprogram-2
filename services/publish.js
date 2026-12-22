@@ -1,5 +1,9 @@
 const api = require('./api')
 
+// 订阅消息是增强功能，模块异常时不影响发布
+let subscribe = null
+try { subscribe = require('./subscribe') } catch (e) { console.warn('订阅消息模块未加载，通知功能关闭', e) }
+
 // 三种发布页沿用各自的输入和校验。这里只处理单价、预算确认和提交。
 module.exports = async function publish(category, data) {
   // 标题随草稿参与重试校验，修改标题时会重新生成发布编号。
@@ -28,6 +32,11 @@ module.exports = async function publish(category, data) {
   const msg = '每人 ' + api.money(unitFen) + ' × ' + count + ' 人，共冻结 ' +
     api.money(unitFen * count) + ' 江湖币。空缺名额结算时解冻。\n' + scopeText + '。'
   if (!await api.confirm(api.mock ? '确认发布并冻结模拟余额' : '确认发布并冻结', msg)) return false
+
+  // 发布后要收「有人领取」「凭证待验收」，先把订阅额度拿到；用户拒绝也能继续发布
+  if (subscribe && subscribe.ask) {
+    try { await subscribe.ask(['taken', 'proof']) } catch (e) {}
+  }
 
   // 同一张表单超时重试时复用原编号，避免重复发布和冻结。
   const storage = 'jh_draft_' + (api.mock ? 'cloud_mock_' : 'live_') + getApp().globalData.openid + '_' + category
