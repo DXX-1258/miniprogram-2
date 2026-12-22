@@ -5,12 +5,29 @@ function orderKey(prefix, uid, nonce) {
 }
 // 只有后端能指定模式。模拟任务与对应账本独立存放，原 users 个人资料两边共用。
 function cloudStore(db, mode = 'live') {
+  const _ = db.command
   const tableName = name => mode === 'mock' ? name.replace(/^jh_/, 'jh_mock_') : name
   return {
     tableName,
     async profileKey(uid) {
       const r = await db.collection('users').where({ _openid: uid }).limit(1).get()
       return r.data[0] && r.data[0]._id
+    },
+    // 发布/领取门槛直接读用户资料，不经过事务写集，避免只改性别的约定干扰。
+    async profileDoc(uid) {
+      const r = await db.collection('users').where({ _openid: uid }).limit(1).get()
+      return r.data[0] || null
+    },
+    // 批量读取公开信誉信息，供任务列表和接单人列表展示。
+    async usersInfo(uids) {
+      const ids = Array.from(new Set((uids || []).filter(Boolean)))
+      if (!ids.length) return {}
+      const map = {}
+      for (let i = 0; i < ids.length; i += 50) {
+        const r = await db.collection('users').where({ _openid: _.in(ids.slice(i, i + 50)) }).limit(50).get()
+        r.data.forEach(u => { map[u._openid] = u })
+      }
+      return map
     },
     // 凭证只接受位于当前用户上传目录中的云文件路径。
     allowImage(url, uid) {

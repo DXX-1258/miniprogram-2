@@ -1,0 +1,43 @@
+<image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
+<view class="page" wx:if="{{profile}}">
+  <view class="head">
+    <image wx:if="{{profile.avatarUrl}}" class="avatar" src="{{profile.avatarUrl}}" mode="aspectFill"></image>
+    <view wx:else class="avatar letter">{{profile.first}}</view>
+    <view class="head-text">
+      <view class="name">{{profile.name}}</view>
+      <view class="sub">{{profile.verified ? '✓ 已实名认证' : '未认证'}}{{profile.gender ? ' · ' + profile.gender : ''}}</view>
+    </view>
+  </view>
+
+  <view class="score-card">
+    <view class="score-num">{{scoreText}}</view>
+    <view class="score-label">信誉分 · 共 {{profile.trustCount}} 条评价</view>
+    <view class="score-note">任务结束后双方互评，双方都提交后公开。低于 60 分将暂停发布和领取。</view>
+  </view>
+
+  <view class="intro" wx:if="{{profile.intro}}">{{profile.intro}}</view>
+
+  <view class="self-actions" wx:if="{{self}}">
+    <button class="ghost" bindtap="goProfileEdit">编辑资料</button>
+    <button class="ghost" bindtap="goVerify">身份认证</button>
+    <button class="primary" bindtap="goReview">去评价</button>
+  </view>
+
+  <view class="section-title">收到的评价</view>
+  <view class="review-list" wx:if="{{reviews.length > 0}}">
+    <view class="review" wx:for="{{reviews}}" wx:key="index">
+      <view class="review-head">
+        <image wx:if="{{item.reviewer.avatarUrl}}" class="mini-avatar" src="{{item.reviewer.avatarUrl}}" mode="aspectFill"></image>
+        <view wx:else class="mini-avatar letter">{{item.reviewer.first}}</view>
+        <text class="reviewer">{{item.reviewer.name}}</text>
+        <text class="stars"><text wx:for="{{item.starsArr}}" wx:for-item="s" wx:key="*this">★</text><text wx:for="{{item.emptyStarsArr}}" wx:for-item="s" wx:key="*this">☆</text></text>
+      </view>
+      <view class="tags" wx:if="{{item.tags.length > 0}}">
+        <text class="tag" wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
+      </view>
+      <view class="comment" wx:if="{{item.comment}}">{{item.comment}}</view>
+    </view>
+  </view>
+  <view class="empty" wx:else>还没有公开的评价，完成一笔任务后就会有了。</view>
+</view>
+<view class="empty" wx:else>{{loading ? '加载中…' : '未找到该用户'}}</view>

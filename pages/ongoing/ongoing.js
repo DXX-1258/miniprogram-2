@@ -116,6 +116,9 @@ Page({
       taskMode: t.taskMode || 'offline',
       money: t.taskMoney || t.money || '',
       count, capacity, status, statusText, progress,
+      peerOpenid: source === 'history'
+        ? (role === 'taker' ? (t.owner || '') : (((t.members || []).find(m => m.settled) || {}).uid || ''))
+        : '',
       sort: t.sort || Date.now()
     }
   },
@@ -160,6 +163,16 @@ Page({
       ? '/pages/taskPublishedList/taskPublishedList'
       : '/pages/taskDetail/taskDetail'
     wx.navigateTo({ url: page + '?taskId=' + encodeURIComponent(item._id) })
+  },
+  goReview(e) {
+    const id = e.currentTarget.dataset.id
+    if (!id) return
+    wx.navigateTo({ url: '/pages/review/review?taskId=' + encodeURIComponent(id) })
+  },
+  goPeer(e) {
+    const openid = e.currentTarget.dataset.openid
+    if (!openid) return wx.showToast({ title: '对方信息暂不可用', icon: 'none' })
+    wx.navigateTo({ url: '/pages/userProfile/userProfile?openid=' + encodeURIComponent(openid) })
   }
 })
 

@@ -118,3 +118,8 @@
 }
 .empty-text { font-size: 32rpx; color: var(--ink-2); font-family: var(--font-kai); }
 .empty-sub { font-size: 24rpx; color: var(--ink-3); margin-top: 12rpx; }
+
+.peer-actions { display: flex; gap: 12rpx; margin-top: 16rpx; }
+.peer-btn { flex: 1; margin: 0; padding: 0; height: 64rpx; line-height: 62rpx; font-size: 24rpx; color: var(--ink-2); background: transparent; border: 1rpx solid var(--line); border-radius: 32rpx; }
+.peer-btn::after { border: none; }
+.peer-btn.primary { color: #fff; background: var(--cinnabar); border-color: var(--cinnabar); }

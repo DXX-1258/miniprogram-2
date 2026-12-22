@@ -1,0 +1,50 @@
+<image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
+<view class="page">
+  <view class="head">
+    <view class="seal">名</view>
+    <view class="head-text">
+      <view class="head-title">个人信息</view>
+      <view class="head-sub">资料齐全，江湖相见才有凭据</view>
+    </view>
+  </view>
+
+  <view class="status-card" wx:if="{{verifyStatus === 'PENDING'}}">证件审核中，通过前无法发布或领取任务。</view>
+  <view class="status-card ok" wx:if="{{verifyStatus === 'APPROVED'}}">✓ 已通过身份认证{{trustScore !== null ? ' · 信誉 ' + trustScore + ' 分' : ''}}</view>
+
+  <view class="card">
+    <view class="row">
+      <text class="label">头像</text>
+      <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+        <image class="avatar" src="{{avatar}}" mode="aspectFill"></image>
+        <text class="avatar-tip">点击更换</text>
+      </button>
+    </view>
+    <view class="row">
+      <text class="label">昵称</text>
+      <input class="input" type="nickname" placeholder="点击使用微信昵称" value="{{name}}" bindinput="onNameInput" />
+    </view>
+    <view class="row">
+      <text class="label">性别</text>
+      <picker mode="selector" range="{{genderList}}" value="{{genderIndex}}" bindchange="onGenderChange">
+        <view class="picker">{{gender || '请选择（影响名额）'}}</view>
+      </picker>
+    </view>
+    <view class="row">
+      <text class="label">手机号</text>
+      <block wx:if="{{!phoneManual}}">
+        <button class="phone-btn" open-type="getPhoneNumber" bindgetphonenumber="onGetPhone">{{phone || '微信授权手机号'}}</button>
+      </block>
+      <input wx:else class="input" type="number" placeholder="请输入手机号" value="{{phone}}" bindinput="onPhoneInput" />
+    </view>
+    <view class="row-column">
+      <text class="label">简介</text>
+      <textarea class="textarea" placeholder="简单介绍一下自己，让对方更放心" maxlength="100" value="{{intro}}" bindinput="onIntroInput"></textarea>
+    </view>
+  </view>
+
+  <view class="tips">头像、昵称、手机号和性别都是发布/领取任务的必填项。手机号仅用于身份核实，不会公开展示。</view>
+
+  <button class="primary" loading="{{saving}}" disabled="{{saving || uploading}}" bindtap="save">保存并继续</button>
+  <button class="ghost" bindtap="goVerify">前往身份认证</button>
+  <button class="ghost" bindtap="goHome">先去逛逛</button>
+</view>

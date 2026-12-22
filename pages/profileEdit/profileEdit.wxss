@@ -1,0 +1,24 @@
+.pub-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -999; }
+.page { padding: 24rpx; }
+.head { display: flex; align-items: center; margin: 12rpx 8rpx 24rpx; }
+.seal { width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; background: var(--cinnabar); color: #fff; font-family: var(--font-kai); font-size: 44rpx; border-radius: 12rpx; transform: rotate(-4deg); margin-right: 20rpx; }
+.head-title { font-family: var(--font-kai); font-size: 36rpx; font-weight: bold; color: var(--ink); }
+.head-sub { font-size: 24rpx; color: var(--ink-3); margin-top: 6rpx; }
+.status-card { padding: 20rpx 24rpx; margin: 0 8rpx 20rpx; background: var(--cinnabar-soft); color: var(--cinnabar); border-radius: var(--radius); font-size: 26rpx; }
+.status-card.ok { background: var(--bamboo-soft); color: var(--bamboo); }
+.card { background: var(--paper-soft); border: 1rpx solid var(--line); border-radius: var(--radius); padding: 8rpx 24rpx; box-shadow: var(--shadow-sm); }
+.row { display: flex; align-items: center; min-height: 104rpx; border-bottom: 1rpx solid var(--line); }
+.row:last-child { border-bottom: none; }
+.row-column { display: flex; flex-direction: column; padding: 22rpx 0; }
+.label { width: 140rpx; color: var(--ink-2); font-size: 28rpx; flex-shrink: 0; }
+.input, .picker { flex: 1; font-size: 28rpx; color: var(--ink); }
+.avatar-btn { display: flex; align-items: center; padding: 0; margin: 0; background: transparent; border: none; line-height: normal; flex: 1; }
+.avatar-btn::after { border: none; }
+.avatar { width: 96rpx; height: 96rpx; border-radius: 50%; margin-right: 20rpx; background: var(--paper-deep); }
+.avatar-tip { font-size: 26rpx; color: var(--cinnabar); }
+.phone-btn { flex: 1; padding: 12rpx 20rpx; margin: 0; text-align: left; font-size: 28rpx; color: var(--ink); background: transparent; border: none; }
+.phone-btn::after { border: none; }
+.textarea { width: 100%; min-height: 140rpx; margin-top: 16rpx; padding: 16rpx; box-sizing: border-box; background: var(--paper); border: 1rpx solid var(--line); border-radius: 12rpx; font-size: 28rpx; }
+.tips { margin: 24rpx 8rpx; font-size: 24rpx; color: var(--ink-3); line-height: 1.7; }
+.primary { background: var(--cinnabar); color: #fff; border-radius: var(--radius); font-size: 30rpx; }
+.ghost { margin-top: 16rpx; background: transparent; color: var(--ink-2); border: 1rpx solid var(--line); border-radius: var(--radius); font-size: 28rpx; }

@@ -201,3 +201,13 @@
   color: var(--ink-3);
   font-family: var(--font-kai);
 }
+
+.trust-chip {
+  padding: 2rpx 12rpx;
+  margin-left: 10rpx;
+  background: var(--bamboo-soft);
+  color: var(--bamboo);
+  border-radius: 8rpx;
+  font-size: 20rpx;
+  line-height: 32rpx;
+}

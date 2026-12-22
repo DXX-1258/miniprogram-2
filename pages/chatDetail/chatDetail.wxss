@@ -108,3 +108,17 @@
 }
 .send-btn::after { border: none; }
 .send-btn-active { color: #fff; background: var(--cinnabar); }
+
+.peer-bar {
+  display: flex;
+  align-items: center;
+  padding: 16rpx 24rpx;
+  background: var(--paper-soft);
+  border-bottom: 1rpx solid var(--line);
+  flex-shrink: 0;
+}
+.peer-avatar { width: 72rpx; height: 72rpx; border-radius: 50%; margin-right: 16rpx; background: var(--paper-deep); }
+.peer-info { flex: 1; min-width: 0; }
+.peer-name { font-size: 28rpx; color: var(--ink); font-weight: bold; }
+.peer-trust { font-size: 22rpx; color: var(--bamboo); margin-top: 6rpx; }
+.peer-arrow { font-size: 24rpx; color: var(--ink-3); }

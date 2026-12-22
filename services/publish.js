@@ -1,4 +1,5 @@
 const api = require('./api')
+const user = require('./user')
 
 // 订阅消息是增强功能，模块异常时不影响发布
 let subscribe = null
@@ -22,6 +23,14 @@ module.exports = async function publish(category, data) {
   const taskMode = data.taskMode === 'online' ? 'online' : 'offline'
   const city = (data.city || '').trim()
   if (taskMode === 'offline' && !city) return api.toast('请选择任务所在城市')
+
+  // 强制门槛：资料完整 + 证件审核通过 + 信誉分不低于 60（云端也会独立复核）
+  try {
+    if (!await user.ensureEligible()) return false
+  } catch (e) {
+    api.error(e)
+    return false
+  }
 
   const draft = {
     category, boys, girls, unitFen, title, taskMode, city,

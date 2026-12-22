@@ -25,5 +25,10 @@ Page({
   onHide() {
     this.token++
     this.setData({ task:null })
+  },
+  goOwnerProfile(e) {
+    const openid = e.currentTarget.dataset.openid
+    if (!openid) return
+    wx.navigateTo({ url: '/pages/userProfile/userProfile?openid=' + encodeURIComponent(openid) })
   }
 })
