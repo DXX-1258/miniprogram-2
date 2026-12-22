@@ -21,6 +21,8 @@ async function call(op, params = {}) {
     })
     result = response.result
   } catch (e) {
+    // 调用层失败（未部署 / 执行报错 / 超时 / 网络）时打印原始错误，便于定位
+    console.error('[api.call] jhWallet op=' + op, e && (e.errMsg || e.message), e)
     if (/FUNCTION_NOT_FOUND|function not found|云函数不存在|-501000/i.test(e.errMsg || e.message || '')) {
       throw new Error('请先在当前小程序云环境上传并部署 jhWallet 云函数')
     }
@@ -37,6 +39,8 @@ function date(ms) {
   return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+' '+two(d.getHours())+':'+two(d.getMinutes())
 }
 function error(e) {
+  // 原始错误先打到控制台，避免兜底文案掩盖真实原因
+  console.error('[api.error]', e && (e.errMsg || e.message), e)
   const message = e && (e.business || (!e.errMsg && e.message && /[\u4e00-\u9fff]/.test(e.message))) ? e.message :
     '网络或服务异常，请刷新核对原记录'
   wx.showModal({title:'操作提示', content:message, showCancel:false})
