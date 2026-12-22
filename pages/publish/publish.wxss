@@ -1,12 +1,24 @@
 /* publish.wxss — 发布表单 · 宣纸江湖（三个发布页共用） */
 
-.bg-img {
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%; height: 100vh;
-  z-index: -1;
-}
+/* 页面根容器：负责定位，背景图铺满全部内容高度 */
 .wrap {
+  position: relative;
+  min-height: 100vh;
+}
+/* 背景图跟着内容走（absolute），不用 fixed。
+   fixed 元素在手机上弹键盘时会干扰微信计算输入框位置，表现为页面滚回顶部。 */
+.bg-img {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+/* 正文压在背景图上层 */
+.body {
+  position: relative;
+  z-index: 1;
   padding: 32rpx 32rpx 60rpx;
   box-sizing: border-box;
 }
@@ -60,9 +72,84 @@
   flex-shrink: 0;
 }
 .mode-btn.active .mode-icon { background: var(--cinnabar); color: #fff; }
+.mode-btn-hover { opacity: 0.9; }
 .mode-text { display: flex; flex-direction: column; }
 .mode-name { font-size: 28rpx; color: var(--ink); font-weight: bold; }
 .mode-desc { font-size: 22rpx; color: var(--ink-3); margin-top: 4rpx; }
+
+/* 单人任务的性别要求：三选一 */
+.seg-row { display: flex; gap: 12rpx; margin-top: 18rpx; }
+.seg {
+  flex: 1;
+  height: 72rpx;
+  line-height: 72rpx;
+  text-align: center;
+  font-size: 26rpx;
+  color: var(--ink-2);
+  background: #fff;
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
+}
+.seg.active {
+  color: var(--cinnabar);
+  font-weight: bold;
+  border-color: var(--cinnabar);
+  background: var(--cinnabar-soft);
+}
+
+/* 多人任务：男女名额加减器，不弹数字键盘 */
+.num-rows { margin-top: 8rpx; }
+.num-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 88rpx;
+  padding: 0 4rpx;
+  border-bottom: 1rpx dashed var(--line);
+}
+.num-row:last-child { border-bottom: none; }
+.num-label { font-size: 28rpx; color: var(--ink-2); }
+.stepper { display: flex; align-items: center; }
+.step-btn {
+  width: 64rpx; height: 64rpx;
+  line-height: 60rpx;
+  text-align: center;
+  font-size: 34rpx;
+  color: var(--ink);
+  background: #fff;
+  border: 1rpx solid var(--line);
+  border-radius: 10rpx;
+}
+.step-btn.off { color: var(--ink-3); opacity: 0.5; }
+.step-val {
+  min-width: 76rpx;
+  text-align: center;
+  font-size: 30rpx;
+  font-weight: bold;
+  color: var(--ink);
+}
+/* 名额可以直接打字输入，和加减号配合使用 */
+.step-input {
+  width: 104rpx;
+  height: 64rpx;
+  line-height: 64rpx;
+  margin: 0 10rpx;
+  text-align: center;
+  font-size: 30rpx;
+  font-weight: bold;
+  color: var(--ink);
+  background: #fff;
+  border: 1rpx solid var(--line);
+  border-radius: 10rpx;
+}
+
+/* 实时提示 */
+.hint {
+  margin-top: 14rpx;
+  font-size: 24rpx;
+  color: var(--ink-3);
+}
+.hint-strong { color: var(--cinnabar); font-weight: bold; }
 
 /* 城市选择 */
 .city-row {

@@ -11,8 +11,11 @@
   </view>
   <view>时间：{{task.taskTime}}</view>
   <view>地点：{{task.taskAddr}}</view>
-  <view>男生人数：{{task.taskBoyNum || 0}} 人</view>
-  <view>女生人数：{{task.taskGirlNum || 0}} 人</view>
+  <view wx:if="{{task.single}}">人数：1 人（{{task.genderLimitText}}）</view>
+  <block wx:else>
+    <view>男生人数：{{task.taskBoyNum || 0}} 人</view>
+    <view>女生人数：{{task.taskGirlNum || 0}} 人</view>
+  </block>
   <view>每人报酬：{{task.taskMoney}} 江湖币{{task.legacy ? '（旧任务，未冻结）' : task.mock ? '（模拟）' : ''}}</view>
   <view class="section">任务描述</view>
   <text class="body">{{task.taskDesc || '暂无描述'}}</text>

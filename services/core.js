@@ -216,8 +216,8 @@ function engine(store, uid, orderKey, time = Date.now) {
     const unitFen = amount(p.unitFen)
     const { boys, girls, category } = p
     const capacity = boys + girls
-    check([boys,girls].every(n => Number.isInteger(n) && n >= 0) && capacity > 0 && capacity <= 20,
-      '每个任务合计需要 1 至 20 人')
+    check([boys,girls].every(n => Number.isInteger(n) && n >= 0) && capacity > 0 && capacity <= 100,
+      '每个任务合计需要 1 至 100 人')
     const fen = amount(unitFen * capacity)
     check(['fast','art','business'].includes(category), '任务类型不正确')
     const now = time()

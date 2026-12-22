@@ -30,6 +30,9 @@ function display(task) {
     taskTitle: task.title, taskDesc: task.desc, taskAddr: task.addr, taskRemark: task.remark,
     taskTime: task.date + ' ' + task.time, takeTime: me ? api.date(me.joinedAt) : '',
     taskBoyNum: boys, taskGirlNum: girls, taskMoney: api.money(unitFen),
+    // 单人任务：不限性别在云端存成「男1女1」，这里还原成一句人话给页面展示
+    single: !!task.single,
+    genderLimitText: task.single ? (boys > 0 && girls > 0 ? '性别不限' : boys > 0 ? '只限男生' : '只限女生') : '',
     myProofInfo: me && me.proof ? { ...me.proof, isConfirm: !!me.settled } : null,
     needsGender, action, amount: api.money(task.fen),
     ownerTrustText: task.ownerTrust === null || task.ownerTrust === undefined
