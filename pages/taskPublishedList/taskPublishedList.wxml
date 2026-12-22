@@ -42,6 +42,7 @@
       <view wx:for="{{item.members}}" wx:for-item="m" wx:for-index="pos" wx:key="uid">
         <view class="task-info">
           <text>接单人 {{(pos + 1)}}{{m.gender ? "（" + m.gender + "）" : ""}} · {{m.settled ? '已到账 ' + item.taskMoney : m.proof ? '待验收' : '待提交凭证'}}</text>
+          <text class="peer-trust" wx:if="{{!item.legacy && m.uid}}">信誉 {{m.peerTrust === null || m.peerTrust === undefined ? '暂无评价' : m.peerTrust + ' 分'}}{{m.peerVerified ? ' · 已认证' : ''}} <text class="peer-link" catchtap="goPeerProfile" data-openid="{{m.uid}}">查看名片 ›</text></text>
           <text wx:if="{{m.proof.desc}}">凭证说明：{{m.proof.desc}}</text>
           <image wx:for="{{m.proof.images}}" wx:for-item="src" wx:for-index="imgIndex" wx:key="*this" src="{{src}}" mode="aspectFill" style="width:140rpx;height:140rpx;margin-right:10rpx" catchtap="preview" data-src="{{src}}"/>
         </view>

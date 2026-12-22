@@ -1,0 +1,44 @@
+<image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
+<view class="page">
+  <view class="head">
+    <view class="seal">评</view>
+    <view class="head-text">
+      <view class="head-title">任务互评</view>
+      <view class="head-sub">好评差评，双方都提交后同时公开</view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{pending.length > 0}}">
+    <view class="row">
+      <text class="label">待评任务</text>
+      <picker mode="selector" range="{{pending}}" range-key="taskTitle" value="{{pendingIndex}}" bindchange="onPendingChange">
+        <view class="picker">{{pending[pendingIndex].taskTitle || '未命名任务'}}</view>
+      </picker>
+    </view>
+    <view class="row">
+      <text class="label">评价对象</text>
+      <view class="picker">{{targetName}} · {{role}}</view>
+      <text class="link" bindtap="goProfile">看他名片</text>
+    </view>
+  </view>
+
+  <view class="empty" wx:elif="{{!loading}}">当前没有待评价的任务。任务结算完成后再来评价。</view>
+
+  <block wx:if="{{taskId}}">
+    <view class="section-title">总体评分</view>
+    <view class="stars-row">
+      <view class="star {{stars >= s ? 'on' : ''}}" wx:for="{{starsArr}}" wx:for-item="s" wx:key="*this" bindtap="setStars" data-star="{{s}}">★</view>
+      <text class="star-text">{{stars}} 星</text>
+    </view>
+
+    <view class="section-title">快速标签（最多 3 个）</view>
+    <view class="tag-list">
+      <view class="tag {{t.selected ? 'on' : ''}}" wx:for="{{tagOptions}}" wx:for-item="t" wx:key="label" bindtap="toggleTag" data-tag="{{t.label}}">{{t.label}}</view>
+    </view>
+
+    <view class="section-title">补充说明</view>
+    <textarea class="textarea" placeholder="说说这次合作的情况，帮助其他人判断" maxlength="200" value="{{comment}}" bindinput="onComment"></textarea>
+
+    <button class="primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submit">提交评价</button>
+  </block>
+</view>

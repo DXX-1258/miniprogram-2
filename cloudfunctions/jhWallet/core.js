@@ -131,6 +131,18 @@ function engine(store, uid, orderKey, time = Date.now) {
     check(key, '找不到个人资料，请重新登录')
     return key
   }
+  // 发布和领取的统一门槛：资料完整、证件审核通过、信誉分不低于 60。
+  // 前端也会拦一次，但这里才是不可绕过的最终校验。
+  async function gate() {
+    const key = await profileKey()
+    if (!store.profileDoc) return key
+    const user = await store.profileDoc(uid)
+    check(user && user.profileComplete, '请先完善个人信息（头像、昵称、手机号、性别）')
+    check(user && user.verifyStatus === 'APPROVED', '请先上传证件并通过人工审核后再操作')
+    check(user.trustScore === undefined || user.trustScore === null || user.trustScore >= 60,
+      '信誉分低于 60，暂不能发布或领取任务，请联系客服申诉')
+    return key
+  }
   async function readProfile(tx, key) {
     const user = await tx.get('users', key)
     check(user ? user._openid === uid : !store.profileKey, '请重新登录后再试')
@@ -225,6 +237,10 @@ function engine(store, uid, orderKey, time = Date.now) {
   // 发布者输入的是每个人的报酬 unitFen。招 2 人、每人 10 江湖币，共冻结 2000 分。
   // 旧任务只能由服务端适配器传入。客户端 publish 即使附带同名字段也无法指定成员或任务号。
   function publish(p, legacy, requireTitle = false) {
+    // 资料门槛在审核前校验，避免无效请求占用编号或产生冻结流水。
+    return gate().then(key => publishAfterGate(p, legacy, requireTitle, key))
+  }
+  function publishAfterGate(p, legacy, requireTitle, gateKey) {
     const id = legacy ? legacy.id : unique('T', p.key)
     const unitFen = amount(p.unitFen)
     const { boys, girls, category } = p
@@ -274,7 +290,7 @@ function engine(store, uid, orderKey, time = Date.now) {
   async function task(op, p) {
     const id = validId(p.id)
     const now = time()
-    const userKey = op === 'take' ? await profileKey() : null
+    const userKey = op === 'take' ? await gate() : null
     return store.run(async tx => {
       const t = await tx.get(TASK, id)
       check(t, '任务不存在或属于旧系统')
@@ -397,10 +413,20 @@ function engine(store, uid, orderKey, time = Date.now) {
       for (const t of page) {
         offset++
         const item = marketTask(t, uid, gender)
-        if (item.open) visible.push({ ...item, nextOffset:offset })
+        // owner 在脱敏视图里被移除，这里临时保留编号用于取公开信誉信息。
+        if (item.open) visible.push({ ...item, ownerRef: t.owner, nextOffset:offset })
         if (visible.length === 20) break
       }
       if (page.length < 20) break
+    }
+    if (store.usersInfo) {
+      const users = await store.usersInfo(visible.map(v => v.ownerRef))
+      visible.forEach(v => {
+        const u = users[v.ownerRef] || {}
+        v.ownerTrust = Number.isFinite(u.trustScore) ? u.trustScore : null
+        v.ownerVerified = u.verifyStatus === 'APPROVED'
+        delete v.ownerRef
+      })
     }
     return visible
   }

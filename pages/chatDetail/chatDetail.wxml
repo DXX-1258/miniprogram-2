@@ -1,6 +1,14 @@
 <image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
 
 <view class="chat-container">
+  <view class="peer-bar" bindtap="goPeerProfile">
+    <image class="peer-avatar" src="{{targetUser.avatar || '/images/个人中心.png'}}" mode="aspectFill"></image>
+    <view class="peer-info">
+      <view class="peer-name">{{targetUser.name || '微信用户'}}</view>
+      <view class="peer-trust">{{targetVerified ? '✓ 已认证' : '未认证'}}{{targetTrust !== null ? ' · 信誉 ' + targetTrust + ' 分' : ' · 暂无评价'}}</view>
+    </view>
+    <text class="peer-arrow">查看名片 ›</text>
+  </view>
   <scroll-view
     class="msg-scroll"
     scroll-y

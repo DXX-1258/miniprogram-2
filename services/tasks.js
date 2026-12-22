@@ -19,6 +19,9 @@ function display(task) {
     taskBoyNum: boys, taskGirlNum: girls, taskMoney: api.money(unitFen),
     myProofInfo: me && me.proof ? { ...me.proof, isConfirm: !!me.settled } : null,
     needsGender, action, amount: api.money(task.fen),
+    ownerTrustText: task.ownerTrust === null || task.ownerTrust === undefined
+      ? '暂无评价' : task.ownerTrust + ' 分',
+    ownerVerified: !!task.ownerVerified,
     toPay: api.money((count - settled) * unitFen),
     release: api.money((capacity - count) * unitFen)
   }

@@ -5,6 +5,10 @@
     <text>已领 {{task.count}}/{{task.capacity}} 人</text>
   </view>
   <view class="title">{{task.taskTitle || '旧任务'}}</view>
+  <view class="trust-row" wx:if="{{!task.legacy && task.owner}}">
+    <text>发布者信誉：{{task.ownerTrustText}}{{task.ownerVerified ? ' · 已认证' : ''}}</text>
+    <text class="trust-link" catchtap="goOwnerProfile" data-openid="{{task.owner}}">查看名片 ›</text>
+  </view>
   <view>时间：{{task.taskTime}}</view>
   <view>地点：{{task.taskAddr}}</view>
   <view>男生人数：{{task.taskBoyNum || 0}} 人</view>

@@ -59,3 +59,16 @@
   font-family: var(--font-kai);
   font-size: 30rpx;
 }
+
+.trust-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 20rpx;
+  margin: 12rpx 0;
+  background: var(--bamboo-soft);
+  border-radius: 12rpx;
+  font-size: 26rpx;
+  color: var(--bamboo);
+}
+.trust-link { color: var(--cinnabar); }

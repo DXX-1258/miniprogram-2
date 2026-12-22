@@ -23,7 +23,11 @@
     "pages/achievement/achievement",
     "pages/publishSuccess/publishSuccess",
     "pages/ongoing/ongoing",
-    "pages/notice/notice"
+    "pages/notice/notice",
+    "pages/profileEdit/profileEdit",
+    "pages/verify/verify",
+    "pages/userProfile/userProfile",
+    "pages/review/review"
   ],
   "lazyCodeLoading": "requiredComponents",
   "requiredPrivateInfos": ["getLocation"],

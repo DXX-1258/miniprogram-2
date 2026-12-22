@@ -1,0 +1,23 @@
+.pub-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -999; }
+.page { padding: 24rpx; }
+.head { display: flex; align-items: center; margin: 12rpx 8rpx 24rpx; }
+.seal { width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; background: var(--cinnabar); color: #fff; font-family: var(--font-kai); font-size: 44rpx; border-radius: 12rpx; transform: rotate(-4deg); margin-right: 20rpx; }
+.head-title { font-family: var(--font-kai); font-size: 36rpx; font-weight: bold; color: var(--ink); }
+.head-sub { font-size: 24rpx; color: var(--ink-3); margin-top: 6rpx; }
+.card { background: var(--paper-soft); border: 1rpx solid var(--line); border-radius: var(--radius); padding: 8rpx 24rpx; box-shadow: var(--shadow-sm); }
+.row { display: flex; align-items: center; min-height: 100rpx; border-bottom: 1rpx solid var(--line); }
+.row:last-child { border-bottom: none; }
+.label { width: 160rpx; color: var(--ink-2); font-size: 28rpx; flex-shrink: 0; }
+.picker { flex: 1; font-size: 28rpx; color: var(--ink); }
+.link { font-size: 24rpx; color: var(--cinnabar); }
+.section-title { font-family: var(--font-kai); font-size: 28rpx; color: var(--ink-3); padding: 28rpx 8rpx 12rpx; letter-spacing: 2rpx; }
+.stars-row { display: flex; align-items: center; background: var(--paper-soft); border: 1rpx solid var(--line); border-radius: var(--radius); padding: 24rpx; }
+.star { font-size: 60rpx; color: var(--line); margin-right: 12rpx; line-height: 1; }
+.star.on { color: var(--gold); }
+.star-text { margin-left: auto; font-family: var(--font-kai); font-size: 30rpx; color: var(--gold); }
+.tag-list { display: flex; flex-wrap: wrap; padding: 8rpx; }
+.tag { padding: 12rpx 22rpx; margin: 8rpx; background: var(--paper-soft); border: 1rpx solid var(--line); border-radius: 30rpx; font-size: 26rpx; color: var(--ink-2); }
+.tag.on { background: var(--bamboo-soft); border-color: var(--bamboo); color: var(--bamboo); }
+.textarea { width: calc(100% - 16rpx); min-height: 200rpx; margin: 0 8rpx; padding: 20rpx; box-sizing: border-box; background: var(--paper-soft); border: 1rpx solid var(--line); border-radius: var(--radius); font-size: 28rpx; }
+.primary { margin-top: 32rpx; background: var(--cinnabar); color: #fff; border-radius: var(--radius); font-size: 30rpx; }
+.empty { text-align: center; padding: 80rpx 40rpx; color: var(--ink-3); font-size: 26rpx; line-height: 1.7; }

@@ -39,3 +39,6 @@
   color: var(--ink-3);
   font-family: var(--font-kai);
 }
+
+.peer-trust { display: block; margin-top: 8rpx; font-size: 24rpx; color: var(--bamboo); }
+.peer-link { color: var(--cinnabar); }

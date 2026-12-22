@@ -3,6 +3,7 @@ const db = wx.cloud.database();
 const tasks = require('../../services/tasks');
 const api = require('../../services/api');
 const features = require('../../services/local-features');
+const user = require('../../services/user');
 const { CITIES } = require('../../services/cities');
 
 Page({
@@ -148,8 +149,16 @@ Page({
     }
     const task = this.data.taskList.find(item => item._id === taskId)
     if (!task) return
-    if (task.needsGender) return wx.navigateTo({ url: '/pages/setting/setting?showEdit=1' })
+    if (task.needsGender) return wx.navigateTo({ url: '/pages/profileEdit/profileEdit' })
     if (!task.canTake) return api.toast(task.action)
+    // 领取前强制门槛（云端也会复核）
+    let eligible
+    try {
+      eligible = await user.ensureEligible()
+    } catch (e) {
+      return api.error(e)
+    }
+    if (!eligible) return
     // 上锁
     this.setData({ isSubmitting: true })
     wx.showLoading({title:"领取中..."})
