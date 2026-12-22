@@ -14,6 +14,12 @@ const PHONE_RE = /^1[3-9]\d{9}$/
 function fail(msg) { const e = new Error(msg); e.business = true; throw e }
 function check(ok, msg) { if (!ok) fail(msg) }
 function clean(v, max) { return typeof v === 'string' ? v.trim().slice(0, max) : '' }
+function isApproved(status) {
+  return status === 'APPROVED' || status === 'PASS' || status === '已通过' || status === true
+}
+function normalizedStatus(status) {
+  return isApproved(status) ? 'APPROVED' : (status || 'NONE')
+}
 
 async function userDoc(uid) {
   const r = await db.collection(USERS).where({ _openid: uid }).limit(1).get()
@@ -35,8 +41,8 @@ function publicUser(u) {
     avatar: u.avatar || '',
     intro: u.intro || '',
     gender: u.gender || '',
-    verified: u.verifyStatus === 'APPROVED',
-    verifyStatus: u.verifyStatus || 'NONE',
+    verified: isApproved(u.verifyStatus),
+    verifyStatus: normalizedStatus(u.verifyStatus),
     verifyType: u.verifyType || '',
     verifyNote: u.verifyNote || '',
     trustScore: Number.isFinite(score) && score >= 0 ? score : null,
@@ -76,7 +82,7 @@ async function getMine(uid) {
     phone: u && u.phone ? u.phone.replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2') : '',
     hasPhone: !!(u && u.phone),
     profileComplete: !!(u && u.name && u.avatar && u.phone && u.gender),
-    verifyFileID: u && u.verifyStatus === 'APPROVED' ? '' : ((u && u.verifyFileID) || '')
+    verifyFileID: u && isApproved(u.verifyStatus) ? '' : ((u && u.verifyFileID) || '')
   }
 }
 
@@ -146,7 +152,7 @@ async function getVerify(uid) {
     }
   }
   return {
-    status: (u && u.verifyStatus) || 'NONE',
+    status: normalizedStatus(u && u.verifyStatus),
     type: (u && u.verifyType) || '',
     note: (u && u.verifyNote) || '',
     fileID,
