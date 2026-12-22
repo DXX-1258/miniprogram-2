@@ -23,8 +23,11 @@ async function call(op, params = {}) {
   } catch (e) {
     // 调用层失败（未部署 / 执行报错 / 超时 / 网络）时打印原始错误，便于定位
     console.error('[api.call] jhWallet op=' + op, e && (e.errMsg || e.message), e)
-    if (/FUNCTION_NOT_FOUND|function not found|云函数不存在|-501000/i.test(e.errMsg || e.message || '')) {
-      throw new Error('请先在当前小程序云环境上传并部署 jhWallet 云函数')
+    const raw = String((e && (e.errMsg || e.message || e.errCode)) || '')
+    if (/FUNCTIONS?_NOT_FOUND|FunctionName parameter could not be found|function not found|云函数不存在|-505005|-501000/i.test(raw)) {
+      const err = new Error('jhWallet 云函数还没有部署到云端。请在微信开发者工具左侧 cloudfunctions/jhWallet 上右键 → 上传并部署：云端安装依赖，部署成功后重新编译。')
+      err.code = 'CLOUD_FUNCTION_MISSING'
+      throw err
     }
     throw e
   }
@@ -41,8 +44,10 @@ function date(ms) {
 function error(e) {
   // 原始错误先打到控制台，避免兜底文案掩盖真实原因
   console.error('[api.error]', e && (e.errMsg || e.message), e)
-  const message = e && (e.business || (!e.errMsg && e.message && /[\u4e00-\u9fff]/.test(e.message))) ? e.message :
-    '网络或服务异常，请刷新核对原记录'
+  const raw = String((e && (e.errMsg || e.message || e.errCode)) || '')
+  const message = e && (e.code === 'CLOUD_FUNCTION_MISSING' || e.business || (!e.errMsg && e.message && /[\u4e00-\u9fff]/.test(e.message)))
+    ? e.message
+    : '网络或服务异常（' + (raw.slice(0, 120) || '请查看云函数日志') + '），请刷新核对原记录'
   wx.showModal({title:'操作提示', content:message, showCancel:false})
 }
 module.exports = { call, nonce, money, parse, toast, confirm, error, date, mock:config.paymentMode === 'mock' }

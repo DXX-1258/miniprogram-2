@@ -1,1 +1,10 @@
-{"name":"jianghu-wallet","version":"1.0.0","private":true,"main":"index.js","dependencies":{"wx-server-sdk":"4.0.2"}}
+{
+  "name": "jianghu-wallet",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "4.0.2",
+    "sax": "1.8.1"
+  }
+}
