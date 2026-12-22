@@ -1,5 +1,18 @@
 const api = require('./api')
 
+// 订阅消息属于增强功能：万一模块没被编译进来，也不能影响任务主流程
+let subscribe = null
+try { subscribe = require('./subscribe') } catch (e) { console.warn('订阅消息模块未加载，通知功能关闭', e) }
+
+function askSubscribe(keys) {
+  if (!subscribe || !subscribe.ask) return Promise.resolve(null)
+  try { return subscribe.ask(keys).catch(() => null) } catch (e) { return Promise.resolve(null) }
+}
+function pushNotice(event, taskId, member) {
+  if (!subscribe || !subscribe.push) return
+  try { subscribe.push(event, taskId, member) } catch (e) {}
+}
+
 // 接口返回金额和每人的凭证。转换成原任务页使用的字段，原来的模板和按钮可继续使用。
 function display(task) {
   const { me, boys, girls, unitFen, capacity, count, settled, viewerGender } = task
@@ -17,6 +30,9 @@ function display(task) {
     taskTitle: task.title, taskDesc: task.desc, taskAddr: task.addr, taskRemark: task.remark,
     taskTime: task.date + ' ' + task.time, takeTime: me ? api.date(me.joinedAt) : '',
     taskBoyNum: boys, taskGirlNum: girls, taskMoney: api.money(unitFen),
+    // 单人任务：不限性别在云端存成「男1女1」，这里还原成一句人话给页面展示
+    single: !!task.single,
+    genderLimitText: task.single ? (boys > 0 && girls > 0 ? '性别不限' : boys > 0 ? '只限男生' : '只限女生') : '',
     myProofInfo: me && me.proof ? { ...me.proof, isConfirm: !!me.settled } : null,
     needsGender, action, amount: api.money(task.fen),
     ownerTrustText: task.ownerTrust === null || task.ownerTrust === undefined
@@ -76,13 +92,27 @@ async function list(scope, options = {}, previous = []) {
 }
 
 // 验收时带上发布者看见的版本、人数和金额。发生变更时由账本拒绝过期操作。
-function submit(op, task, extra = {}) {
+async function submit(op, task, extra = {}) {
   if (task && task.legacy) throw new Error('旧任务没有冻结报酬，无法从江湖币账本结算')
   if (!task) throw new Error('请刷新任务列表后重试')
-  return api.call(op, {
+
+  // 领取任务、提交凭证时顺手订阅「验收到账」「凭证退回」两条通知
+  if (op === 'take' || op === 'proof') await askSubscribe(['settled', 'rejected'])
+
+  const data = await api.call(op, {
     id: task.id, version: task.version, count: task.count,
     fen: task.fen, unitFen: task.unitFen, ...extra
   })
+
+  // 成功后通知对方，不阻塞、不影响任务状态
+  if (op === 'take') pushNotice('taken', task.id)
+  else if (op === 'proof') pushNotice('proof', task.id)
+  else if (op === 'settleOne') pushNotice('settled', task.id, extra.member)
+  else if (op === 'settle') {
+    (task.members || []).filter(m => !m.settled).forEach(m => pushNotice('settled', task.id, m.uid))
+  } else if (op === 'reject') pushNotice('rejected', task.id, extra.member)
+
+  return data
 }
 
 // 已补冻的旧任务由新账本展示，完成或取消也不会再回到旧列表。
