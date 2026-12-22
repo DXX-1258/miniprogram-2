@@ -1,13 +1,38 @@
 <image class="bg-img" src="/images/bg_publish.png" mode="aspectFill"></image>
-<view class="wrap">
-<text class="title">请选择发布任务类型</text>
-<view class="btn-box" bindtap="goFast">
-  <image class="btn-img" src="/images/btn_kuai.png" mode="aspectFit"></image>
-</view>
-<view class="btn-box" bindtap="goArt">
-  <image class="btn-img" src="/images/btn_yi.png" mode="aspectFit"></image>
-</view>
-<view class="btn-box" bindtap="goShop">
-  <image class="btn-img" src="/images/btn_shang.png" mode="aspectFit"></image>
-</view>
+
+<view class="page">
+  <!-- 顶部仪式区 -->
+  <view class="header">
+    <view class="header-mark">令</view>
+    <view class="header-title">发布江湖令</view>
+    <view class="header-rule"><text class="rule-diamond">◆</text></view>
+    <view class="header-sub">择一令而发 · 召集天下侠客</view>
+  </view>
+
+  <!-- 三令卡片 -->
+  <view class="decree-list">
+    <view
+      class="decree decree-{{item.theme}}"
+      wx:for="{{decrees}}"
+      wx:key="id"
+      data-url="{{item.url}}"
+      bindtap="onDecree"
+      hover-class="decree-hover"
+      hover-stay-time="80"
+    >
+      <view class="seal">{{item.no}}</view>
+      <view class="center">
+        <view class="name">{{item.first}}<text class="name-i">令</text></view>
+        <view class="desc">{{item.desc}}</view>
+      </view>
+      <view class="arrow">›</view>
+    </view>
+  </view>
+
+  <!-- 底部落款 -->
+  <view class="footer">
+    <text class="footer-line"></text>
+    <text class="footer-text">一令既出 · 千里必应</text>
+    <text class="footer-line"></text>
+  </view>
 </view>
