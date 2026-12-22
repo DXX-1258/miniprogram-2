@@ -89,9 +89,9 @@ Page({
     this.setData({ genderIndex });
   },
 
-  // 显示编辑弹窗
+  // 统一跳到新的资料完善页（微信头像昵称授权 + 手机号 + 性别）
   showEditModal() {
-    this.setData({ editModalShow: true });
+    wx.navigateTo({ url: '/pages/profileEdit/profileEdit' });
   },
 
   // 隐藏编辑弹窗

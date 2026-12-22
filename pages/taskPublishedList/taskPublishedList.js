@@ -252,6 +252,12 @@ Page({
       await this.loadMyPublishTask()
     }
   },
+  // 查看接单人的公开信誉档案
+  goPeerProfile(e) {
+    const openid = e.currentTarget.dataset.openid
+    if (!openid) return
+    wx.navigateTo({ url: '/pages/userProfile/userProfile?openid=' + encodeURIComponent(openid) })
+  },
   // 和领取人聊天
   chatWithTaker(e) {
     const openid = e.currentTarget.dataset.openid

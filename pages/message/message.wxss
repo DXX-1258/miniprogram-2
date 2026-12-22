@@ -92,6 +92,18 @@
   flex-shrink: 0;
   box-shadow: 0 4rpx 12rpx rgba(158, 43, 37, 0.2);
 }
+.avatar-img { border: 2rpx solid var(--line); background: var(--paper-deep); }
+.trust-mini {
+  margin-left: 10rpx;
+  padding: 2rpx 10rpx;
+  font-size: 20rpx;
+  line-height: 30rpx;
+  color: #fff;
+  background: var(--bamboo, #4c7a5d);
+  border-radius: 8rpx;
+  flex-shrink: 0;
+}
+.trust-mini.score { background: var(--gold); }
 
 .chat-info { flex: 1; min-width: 0; }
 .name-row { display: flex; align-items: center; margin-bottom: 10rpx; }

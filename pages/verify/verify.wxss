@@ -1,0 +1,24 @@
+.pub-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -999; }
+.page { padding: 24rpx; }
+.head { display: flex; align-items: center; margin: 12rpx 8rpx 24rpx; }
+.seal { width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; background: var(--cinnabar); color: #fff; font-family: var(--font-kai); font-size: 44rpx; border-radius: 12rpx; transform: rotate(-4deg); margin-right: 20rpx; }
+.head-title { font-family: var(--font-kai); font-size: 36rpx; font-weight: bold; color: var(--ink); }
+.head-sub { font-size: 24rpx; color: var(--ink-3); margin-top: 6rpx; }
+.banner { padding: 22rpx 24rpx; margin: 0 8rpx 20rpx; border-radius: var(--radius); background: var(--paper-deep); color: var(--ink-2); font-size: 26rpx; line-height: 1.6; }
+.banner.pending { background: var(--cinnabar-soft); color: var(--cinnabar); }
+.banner.ok { background: var(--bamboo-soft); color: var(--bamboo); }
+.banner.reject { background: #f7e0dd; color: var(--cinnabar); }
+.card { background: var(--paper-soft); border: 1rpx solid var(--line); border-radius: var(--radius); padding: 8rpx 24rpx 24rpx; box-shadow: var(--shadow-sm); }
+.row { display: flex; align-items: center; min-height: 100rpx; border-bottom: 1rpx solid var(--line); }
+.label { width: 160rpx; color: var(--ink-2); font-size: 28rpx; }
+.picker { flex: 1; font-size: 28rpx; color: var(--ink); }
+.upload { margin-top: 28rpx; height: 360rpx; border: 2rpx dashed var(--line); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--paper); }
+.upload-inner { text-align: center; }
+.plus { font-size: 80rpx; color: var(--cinnabar); line-height: 1; }
+.upload-text { font-size: 30rpx; color: var(--ink); margin-top: 16rpx; }
+.upload-sub { font-size: 24rpx; color: var(--ink-3); margin-top: 10rpx; }
+.preview { width: 100%; height: 100%; }
+.privacy { margin: 28rpx 8rpx; padding: 24rpx; background: var(--paper-soft); border-left: 6rpx solid var(--gold); border-radius: 8rpx; }
+.privacy-title { font-family: var(--font-kai); font-size: 28rpx; color: var(--ink); font-weight: bold; margin-bottom: 10rpx; }
+.privacy-text { font-size: 24rpx; color: var(--ink-2); line-height: 1.7; }
+.primary { background: var(--cinnabar); color: #fff; border-radius: var(--radius); font-size: 30rpx; }

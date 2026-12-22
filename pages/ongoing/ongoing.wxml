@@ -41,6 +41,10 @@
       <view class="done-mark" wx:else>
         <text class="done-seal">✓</text><text>已归档</text>
       </view>
+      <view class="peer-actions" wx:if="{{item.source==='history'}}">
+        <button class="peer-btn" catchtap="goPeer" data-openid="{{item.peerOpenid}}">查看对方信誉 ›</button>
+        <button class="peer-btn primary" catchtap="goReview" data-id="{{item._id}}">去评价</button>
+      </view>
     </view>
   </view>
 

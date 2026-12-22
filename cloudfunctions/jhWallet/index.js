@@ -70,6 +70,27 @@ async function attachPreviews(tasks) {
   for (const proof of proofs) proof.images = proof.images.map(id => urls.get(id) || id)
 }
 
+// 我的任务列表：给接单人和发布者补上公开信誉信息，便于双方互相判断。
+async function attachPeerTrust(tasks) {
+  if (!store.usersInfo || !Array.isArray(tasks)) return
+  const ids = new Set()
+  for (const t of tasks) {
+    if (t.mine) (t.members || []).forEach(m => ids.add(m.uid))
+    else if (t.owner) ids.add(t.owner)
+  }
+  if (!ids.size) return
+  const users = await store.usersInfo(Array.from(ids))
+  const trust = uid => {
+    const u = users[uid] || {}
+    return { peerTrust: Number.isFinite(u.trustScore) ? u.trustScore : null,
+      peerVerified: u.verifyStatus === 'APPROVED', peerName: u.name || '微信用户' }
+  }
+  for (const t of tasks) {
+    if (t.mine) (t.members || []).forEach(m => Object.assign(m, trust(m.uid)))
+    else if (t.owner) Object.assign(t, trust(t.owner))
+  }
+}
+
 // 模拟支付也使用微信登录身份和云数据库。只处理本人在模拟账本创建的订单。
 async function mockPayment(wallet, op, params) {
   if (op === 'recharge' || op === 'withdraw') {
@@ -101,6 +122,7 @@ exports.main = async (event = {}) => {
     if (business.includes(op)) {
       data = await wallet.act(op, params)
       if (op === 'list' && params.scope === 'mine' && !params.history) await attachPreviews(data)
+      if (op === 'list' && (params.scope === 'mine' || params.scope === 'joined')) await attachPeerTrust(data)
     } else if (op === 'linkedTasks') {
       data = await linkedTasks(db, store, params.ids)
     } else if (op === 'fundLegacy') {

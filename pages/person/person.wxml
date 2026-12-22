@@ -7,6 +7,7 @@
       <text class="user-name" wx:if="{{userName}}">{{userName}}</text>
       <text class="login-btn" wx:else>登录/注册</text>
       <text class="welcome">{{isOtherUser ? 'TA 的江湖名片' : 'Hi，欢迎来到江湖令'}}</text>
+      <text class="welcome" wx:if="{{verified}}">✓ 已实名认证{{trustScore !== null ? ' · 信誉 ' + trustScore : ''}}</text>
     </view>
     <view class="seal" wx:if="{{!isOtherUser}}">侠</view>
   </view>
@@ -31,6 +32,26 @@
       <view class="oe-right">
         <view class="oe-badge" wx:if="{{ongoingCount > 0}}">{{ongoingCount}}</view>
         <text class="oe-arrow">›</text>
+      </view>
+    </view>
+
+    <!-- 可信身份与信誉 -->
+    <view class="section-title">身份与信誉</view>
+    <view class="option-list">
+      <view class="option-item" bindtap="goProfileEdit" hover-class="item-hover">
+        <view class="option-glyph cinnabar">名</view>
+        <text class="option-text">个人信息</text>
+        <text class="option-arrow">›</text>
+      </view>
+      <view class="option-item" bindtap="goVerify" hover-class="item-hover">
+        <view class="option-glyph gold">证</view>
+        <text class="option-text">身份认证{{verified ? ' · 已通过' : ' · 未通过'}}</text>
+        <text class="option-arrow">›</text>
+      </view>
+      <view class="option-item" bindtap="goMyTrust" hover-class="item-hover">
+        <view class="option-glyph ink">信</view>
+        <text class="option-text">我的信誉{{trustScore !== null ? ' · ' + trustScore + '分' : ' · 暂无评价'}}</text>
+        <text class="option-arrow">›</text>
       </view>
     </view>
 

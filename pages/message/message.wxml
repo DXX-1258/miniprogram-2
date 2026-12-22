@@ -26,10 +26,13 @@
     data-target="{{item.targetOpenid}}"
     data-taskid="{{item.taskId}}"
   >
-    <view class="avatar">{{item.letter}}</view>
+    <image wx:if="{{item.avatarUrl}}" class="avatar avatar-img" src="{{item.avatarUrl}}" mode="aspectFill"></image>
+    <view wx:else class="avatar">{{item.letter}}</view>
     <view class="chat-info">
       <view class="name-row">
         <view class="name">{{item.nickName}}</view>
+        <view class="trust-mini" wx:if="{{item.verified}}">已认证</view>
+        <view class="trust-mini score" wx:if="{{item.trustScore !== null}}">信 {{item.trustScore}}</view>
         <view class="task-tag" wx:if="{{item.taskTitle}}">任务：{{item.taskTitle}}</view>
       </view>
       <view class="last-msg">{{item.lastContent || '暂无消息'}}</view>

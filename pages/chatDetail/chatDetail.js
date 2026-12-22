@@ -10,6 +10,8 @@ Page({
     targetOpenid: "",
     myOpenid: "",
     targetUser: { name: "微信用户", avatar: DEFAULT_AVATAR },
+    targetTrust: null,
+    targetVerified: false,
     myAvatar: DEFAULT_AVATAR,
     msgList: [],
     inputContent: "",
@@ -136,7 +138,12 @@ Page({
       if (targetRes.result && targetRes.result.success && targetRes.result.data) {
         const targetUser = targetRes.result.data;
         targetUser.avatar = await this.getAvatarUrl(targetUser.avatar || "");
-        this.setData({ targetUser });
+        const trust = Number(targetUser.trustScore);
+        this.setData({
+          targetUser,
+          targetTrust: Number.isFinite(trust) && trust >= 0 ? trust : null,
+          targetVerified: targetUser.verifyStatus === "APPROVED"
+        });
         wx.setNavigationBarTitle({ title: targetUser.name || "微信用户" });
       }
 
@@ -403,6 +410,11 @@ Page({
   },
 
   // 点图片全屏预览（直接预览已经换好的临时链接）
+  goPeerProfile() {
+    if (!this.data.targetOpenid) return
+    wx.navigateTo({ url: '/pages/userProfile/userProfile?openid=' + encodeURIComponent(this.data.targetOpenid) })
+  },
+
   previewImage(e) {
     const url = e.currentTarget.dataset.src;
     if (!url) {

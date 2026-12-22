@@ -27,6 +27,7 @@
           <text class="type-tag">{{item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令'}}</text>
           <text class="mode-tag {{item.taskMode==='online'?'online':''}}">{{item.taskMode==='online'?'线上':'线下'}}</text>
           <text class="task-count">已领 {{item.count}}/{{item.capacity}} 人</text>
+          <text class="trust-chip" wx:if="{{!item.legacy && item.ownerTrustText}}">雇主 {{item.ownerTrustText}}{{item.ownerVerified ? ' ✓' : ''}}</text>
         </view>
         <view class="fav-star {{item.favorited ? 'on' : ''}}" catchtap="toggleFavorite" data-taskid="{{item._id}}" data-index="{{index}}">☆</view>
       </view>

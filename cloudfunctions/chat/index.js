@@ -203,6 +203,24 @@ async function listSessions(openid) {
     })
   }
 
+  // 头像存的是云存储 fileID，<image> 不能直接显示，云函数管理员身份换成临时链接。
+  const avatarUrlMap = {}
+  const avatarIds = uniq
+    .map(id => userMap[id] && userMap[id].avatar)
+    .filter(a => typeof a === 'string' && a.startsWith('cloud://'))
+  if (avatarIds.length) {
+    try {
+      for (let i = 0; i < avatarIds.length; i += 50) {
+        const { fileList } = await cloud.getTempFileURL({ fileList: avatarIds.slice(i, i + 50) })
+        ;(fileList || []).forEach(f => {
+          if (f && f.fileID && f.tempFileURL) avatarUrlMap[f.fileID] = f.tempFileURL
+        })
+      }
+    } catch (e) {
+      console.warn('[chat] 会话头像临时链接获取失败', e)
+    }
+  }
+
   // 顺带把任务标题查出来，列表里能区分"同一个人的不同任务"
   const taskIds = Array.from(new Set(rows.map(s => s.taskId).filter(Boolean)))
   const taskMap = {}
@@ -222,12 +240,16 @@ async function listSessions(openid) {
     if (!target) return
     const u = userMap[target] || {}
     const t = s.taskId ? taskMap[s.taskId] : null
+    const avatar = u.avatar || ''
     list.push({
       _id: s._id,
       taskId: s.taskId || '',
       targetOpenid: target,
       nickName: u.name || '微信用户',
-      avatar: u.avatar || '',
+      avatar,
+      avatarUrl: avatarUrlMap[avatar] || '',
+      trustScore: Number.isFinite(u.trustScore) ? u.trustScore : null,
+      verified: u.verifyStatus === 'APPROVED',
       taskTitle: (t && t.taskDesc) || '',
       lastContent: s.lastContent || '',
       lastTime: s.lastTime || s.updateTime || null,
