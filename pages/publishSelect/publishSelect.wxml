@@ -1,51 +1,38 @@
-<view class="wrap">
-  <image class="bg-img" src="/images/bg_publish.png" mode="aspectFill"></image>
-  <view class="body">
-    <view class="head">
-      <text class="title">选择发布任务类型</text>
-      <view class="title-line"></view>
-      <text class="sub">所求皆如愿 · 各有所托</text>
-    </view>
+<image class="bg-img" src="/images/bg_publish.png" mode="aspectFill"></image>
 
-    <view class="card" bindtap="goFast" hover-class="card-hover">
-      <image class="cover" src="/images/card_fast.jpg" mode="aspectFill"></image>
-      <view class="info">
-        <text class="ling">快令</text>
-        <text class="ling-sub">急事速办 · 同城速递</text>
-        <view class="tags">
-          <text class="tag">同城</text>
-          <text class="tag">当天办</text>
-          <text class="tag">当面交付</text>
-        </view>
+<view class="page">
+  <!-- 顶部仪式区 -->
+  <view class="header">
+    <view class="header-mark">令</view>
+    <view class="header-title">发布江湖令</view>
+    <view class="header-rule"><text class="rule-diamond">◆</text></view>
+    <view class="header-sub">择一令而发 · 召集天下侠客</view>
+  </view>
+
+  <!-- 三令卡片 -->
+  <view class="decree-list">
+    <view
+      class="decree decree-{{item.theme}}"
+      wx:for="{{decrees}}"
+      wx:key="id"
+      data-url="{{item.url}}"
+      bindtap="onDecree"
+      hover-class="decree-hover"
+      hover-stay-time="80"
+    >
+      <view class="seal">{{item.no}}</view>
+      <view class="center">
+        <view class="name">{{item.first}}<text class="name-i">令</text></view>
+        <view class="desc">{{item.desc}}</view>
       </view>
+      <view class="arrow">›</view>
     </view>
+  </view>
 
-    <view class="card" bindtap="goArt" hover-class="card-hover">
-      <image class="cover" src="/images/card_art.jpg" mode="aspectFill"></image>
-      <view class="info">
-        <text class="ling">艺令</text>
-        <text class="ling-sub">以艺会友 · 创意变现</text>
-        <view class="tags">
-          <text class="tag">线上</text>
-          <text class="tag">技能</text>
-          <text class="tag">长期接单</text>
-        </view>
-      </view>
-    </view>
-
-    <view class="card" bindtap="goShop" hover-class="card-hover">
-      <image class="cover" src="/images/card_biz.jpg" mode="aspectFill"></image>
-      <view class="info">
-        <text class="ling">商令</text>
-        <text class="ling-sub">商家招人 · 到店兼职</text>
-        <view class="tags">
-          <text class="tag">到店</text>
-          <text class="tag">兼职</text>
-          <text class="tag">商家直招</text>
-        </view>
-      </view>
-    </view>
-
-    <view class="foot">发布前请确认任务信息真实</view>
+  <!-- 底部落款 -->
+  <view class="footer">
+    <text class="footer-line"></text>
+    <text class="footer-text">一令既出 · 千里必应</text>
+    <text class="footer-line"></text>
   </view>
 </view>

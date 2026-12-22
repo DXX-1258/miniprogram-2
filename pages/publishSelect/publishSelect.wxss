@@ -1,115 +1,207 @@
-/* publishSelect.wxss — 选择发布类型 · 插画卡版 */
+/* publishSelect.wxss — 选择发布令类型 · 新中式水墨江湖 · 紧凑文字按钮 */
 
 page {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
   background: var(--paper);
 }
-/* 背景跟着内容走，页面可滚动 */
-.wrap {
-  position: relative;
-  min-height: 100vh;
-}
+
 .bg-img {
-  position: absolute;
+  position: fixed;
   top: 0; left: 0;
   width: 100%; height: 100%;
-  z-index: 0;
-  pointer-events: none;
-}
-.body {
-  position: relative;
-  z-index: 1;
-  padding: 30rpx 32rpx 70rpx;
-  box-sizing: border-box;
+  z-index: -999;
+  opacity: 0.45;
 }
 
-/* 标题区 */
-.head {
-  text-align: center;
-  padding: 20rpx 0 10rpx;
+.page {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  box-sizing: border-box;
+  padding: 0 48rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
-.title {
+
+/* ---------- 顶部仪式区 ---------- */
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin-top: 44rpx;
+}
+
+.header-mark {
+  width: 88rpx;
+  height: 88rpx;
+  line-height: 84rpx;
+  text-align: center;
+  font-family: var(--font-kai);
+  font-size: 50rpx;
+  font-weight: bold;
+  color: #fff;
+  background: var(--cinnabar);
+  border-radius: 12rpx;
+  box-shadow: 0 6rpx 20rpx rgba(158, 43, 37, 0.3);
+  transform: rotate(-6deg);
+}
+
+.header-title {
+  margin-top: 20rpx;
   font-family: var(--font-kai);
   font-size: 56rpx;
   font-weight: bold;
   color: var(--ink);
-  letter-spacing: 6rpx;
+  letter-spacing: 16rpx;
+  text-shadow: 0 2rpx 4rpx rgba(58, 46, 30, 0.08);
 }
-.title-line {
-  width: 110rpx;
-  height: 3rpx;
-  margin: 16rpx auto 12rpx;
-  background: var(--cinnabar);
-  opacity: 0.65;
-  border-radius: 2rpx;
+
+.header-rule {
+  margin: 18rpx 0 14rpx;
+  width: 360rpx;
+  height: 2rpx;
+  background: linear-gradient(90deg, transparent, #c9bfa8 20%, #c9bfa8 80%, transparent);
+  position: relative;
+  text-align: center;
 }
-.sub {
-  font-size: 22rpx;
+
+.rule-diamond {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 18rpx;
+  color: var(--cinnabar);
+  background: var(--paper);
+  padding: 0 16rpx;
+}
+
+.header-sub {
+  font-family: var(--font-kai);
+  font-size: 24rpx;
   color: var(--ink-3);
   letter-spacing: 4rpx;
 }
 
-/* 三张插画卡 */
-.card {
-  margin-top: 36rpx;
-  background: var(--paper-soft);
-  border: 1rpx solid rgba(158, 43, 37, 0.16);
-  border-radius: 20rpx;
-  overflow: hidden;
-  box-shadow: 0 10rpx 26rpx rgba(38, 37, 33, 0.08);
-  transition: transform 0.12s;
-}
-.card-hover {
-  transform: scale(0.985);
-  opacity: 0.94;
-}
-.cover {
+/* ---------- 三令文字按钮 ---------- */
+.decree-list {
   width: 100%;
-  height: 330rpx;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  margin: auto 0;
 }
-.info {
-  padding: 24rpx 24rpx 28rpx;
+
+.decree {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 176rpx;
+  box-sizing: border-box;
+  padding: 0 8rpx;
+}
+
+.decree + .decree {
+  border-top: 2rpx solid #dfd5c0;
+}
+
+.decree-hover {
+  opacity: 0.7;
+}
+
+.decree-cinnabar { --ac: var(--cinnabar); }
+.decree-bamboo   { --ac: var(--bamboo); }
+.decree-gold     { --ac: var(--gold); }
+
+/* 编号印章 */
+.seal {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  width: 92rpx;
+  height: 92rpx;
+  line-height: 88rpx;
   text-align: center;
-}
-.ling {
-  display: block;
   font-family: var(--font-kai);
-  font-size: 56rpx;
+  font-size: 50rpx;
+  font-weight: bold;
+  color: #fff;
+  background: var(--ac);
+  border-radius: 10rpx;
+  box-shadow: 0 4rpx 14rpx rgba(58, 46, 30, 0.16);
+  transform: rotate(-4deg);
+  margin-right: 36rpx;
+}
+
+/* 中间：书法大字 + 描述 */
+.center {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.name {
+  font-family: var(--font-kai);
+  font-size: 68rpx;
   font-weight: bold;
   color: var(--ink);
-  letter-spacing: 8rpx;
-  line-height: 1.2;
-}
-.ling-sub {
-  display: block;
-  margin-top: 10rpx;
-  font-size: 23rpx;
-  color: var(--ink-2);
-  letter-spacing: 2rpx;
+  letter-spacing: 10rpx;
+  line-height: 1.1;
 }
 
-/* 胶囊标签 */
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  margin-top: 18rpx;
-}
-.tag {
-  font-size: 20rpx;
-  color: var(--cinnabar);
-  background: rgba(158, 43, 37, 0.08);
-  border-radius: 999rpx;
-  padding: 6rpx 18rpx;
-  margin: 0 8rpx 10rpx;
-  letter-spacing: 1rpx;
+.name-i {
+  color: var(--ac);
 }
 
-.foot {
-  margin-top: 34rpx;
-  text-align: center;
-  font-size: 20rpx;
+.desc {
+  margin-top: 8rpx;
+  font-family: var(--font-kai);
+  font-size: 24rpx;
   color: var(--ink-3);
-  opacity: 0.6;
-  letter-spacing: 1rpx;
+  letter-spacing: 4rpx;
+}
+
+/* 右侧箭头 */
+.arrow {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  font-size: 56rpx;
+  line-height: 1;
+  color: var(--ac);
+  opacity: 0.8;
+}
+
+/* ---------- 底部落款 ---------- */
+.footer {
+  margin-bottom: 44rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: 24rpx;
+}
+
+.footer-line {
+  width: 92rpx;
+  height: 2rpx;
+  background: #d8cfba;
+}
+
+.footer-text {
+  font-family: var(--font-kai);
+  font-size: 22rpx;
+  color: #a09880;
+  letter-spacing: 6rpx;
 }
