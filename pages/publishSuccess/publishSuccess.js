@@ -13,7 +13,12 @@ Page({
         ...info,
         categoryLabel: LABELS[info.category] || '江湖令',
         modeLabel: info.taskMode === 'online' ? '线上 · 全国' : '线下 · ' + info.city,
-        total: Number(info.boys) + Number(info.girls),
+        total: info.single ? 1 : Number(info.boys) + Number(info.girls),
+        // 单人任务的性别要求按男女名额还原成一句人话
+        single: !!info.single,
+        genderLimitText: info.single
+          ? (Number(info.boys) > 0 && Number(info.girls) > 0 ? '性别不限' : Number(info.boys) > 0 ? '只限男生' : '只限女生')
+          : '',
         unitText: money(info.unitFen),
         fenText: money(info.fen)
       }

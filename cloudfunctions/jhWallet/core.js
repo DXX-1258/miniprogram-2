@@ -115,7 +115,7 @@ function publicTask(t, uid, gender = '') {
     id: t.id, version: t.version, state: t.state, open: quota.open, title: t.title || '', desc: t.desc, date: t.date,
     quota, viewerGender: gender, canTake: !mine && !me && quota.open && vacancy > 0,
     time: t.time, addr: t.addr, remark: t.remark, category: t.category, capacity: t.capacity,
-    boys: t.boys, girls: t.girls, fen: t.fen, count, mine, joined: !!me, members, me: me || null,
+    boys: t.boys, girls: t.girls, single: t.single === true, fen: t.fen, count, mine, joined: !!me, members, me: me || null,
     taskMode: t.taskMode === 'online' ? 'online' : 'offline', city: t.city || '',
     share: me ? t.unitFen : 0, unitFen: t.unitFen, settled,
     held: t.state === 'ACTIVE' ? t.fen - t.unitFen * settled : 0,
@@ -247,9 +247,13 @@ function engine(store, uid, orderKey, time = Date.now) {
     const id = legacy ? legacy.id : unique('T', p.key)
     const unitFen = amount(p.unitFen)
     const { boys, girls, category } = p
-    const capacity = boys + girls
-    check([boys,girls].every(n => Number.isInteger(n) && n >= 0) && capacity > 0 && capacity <= 20,
-      '每个任务合计需要 1 至 20 人')
+    // 单人任务固定 1 个名额：不限性别存「男1女1」，只限男「男1女0」，只限女「男0女1」。
+    // 名额计算仍沿用男女分组，领取时的性别校验无需改动。
+    const single = p.single === true
+    const capacity = single ? 1 : boys + girls
+    check([boys,girls].every(n => Number.isInteger(n) && n >= 0) && capacity > 0 && capacity <= 100,
+      '每个任务合计需要 1 至 100 人')
+    check(!single || boys + girls === 1 || boys + girls === 2, '单人任务的人数设置不正确')
     const fen = amount(unitFen * capacity)
     check(['fast','art','business'].includes(category), '任务类型不正确')
     const now = time()
@@ -262,6 +266,7 @@ function engine(store, uid, orderKey, time = Date.now) {
     const fields = { desc: text(p.desc, 300), addr: text(p.addr, 120), remark: text(p.remark || '', 300, true),
       date: text(p.date, 10), time: text(p.time, 5), category, boys, girls, unitFen, fen, taskMode, city }
     if (title) fields.title = title
+    if (single) fields.single = true
     const stamp = fields.date + 'T' + fields.time + ':00'
     // 统一按北京时间解析，避免部署服务器的时区影响任务截止时间。
     const at = Date.parse(stamp + '+08:00')

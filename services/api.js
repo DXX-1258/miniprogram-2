@@ -21,6 +21,8 @@ async function call(op, params = {}) {
     })
     result = response.result
   } catch (e) {
+    // 调用层失败（未部署 / 执行报错 / 超时 / 网络）时打印原始错误，便于定位
+    console.error('[api.call] jhWallet op=' + op, e && (e.errMsg || e.message), e)
     const raw = String((e && (e.errMsg || e.message || e.errCode)) || '')
     if (/FUNCTIONS?_NOT_FOUND|FunctionName parameter could not be found|function not found|云函数不存在|-505005|-501000/i.test(raw)) {
       const err = new Error('jhWallet 云函数还没有部署到云端。请在微信开发者工具左侧 cloudfunctions/jhWallet 上右键 → 上传并部署：云端安装依赖，部署成功后重新编译。')
@@ -40,6 +42,8 @@ function date(ms) {
   return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+' '+two(d.getHours())+':'+two(d.getMinutes())
 }
 function error(e) {
+  // 原始错误先打到控制台，避免兜底文案掩盖真实原因
+  console.error('[api.error]', e && (e.errMsg || e.message), e)
   const raw = String((e && (e.errMsg || e.message || e.errCode)) || '')
   const message = e && (e.code === 'CLOUD_FUNCTION_MISSING' || e.business || (!e.errMsg && e.message && /[\u4e00-\u9fff]/.test(e.message)))
     ? e.message
