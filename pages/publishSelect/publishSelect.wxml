@@ -1,13 +1,51 @@
-<image class="bg-img" src="/images/bg_publish.png" mode="aspectFill"></image>
 <view class="wrap">
-<text class="title">请选择发布任务类型</text>
-<view class="btn-box" bindtap="goFast">
-  <image class="btn-img" src="/images/btn_kuai.png" mode="aspectFit"></image>
-</view>
-<view class="btn-box" bindtap="goArt">
-  <image class="btn-img" src="/images/btn_yi.png" mode="aspectFit"></image>
-</view>
-<view class="btn-box" bindtap="goShop">
-  <image class="btn-img" src="/images/btn_shang.png" mode="aspectFit"></image>
-</view>
+  <image class="bg-img" src="/images/bg_publish.png" mode="aspectFill"></image>
+  <view class="body">
+    <view class="head">
+      <text class="title">选择发布任务类型</text>
+      <view class="title-line"></view>
+      <text class="sub">所求皆如愿 · 各有所托</text>
+    </view>
+
+    <view class="card" bindtap="goFast" hover-class="card-hover">
+      <image class="cover" src="/images/card_fast.jpg" mode="aspectFill"></image>
+      <view class="info">
+        <text class="ling">快令</text>
+        <text class="ling-sub">急事速办 · 同城速递</text>
+        <view class="tags">
+          <text class="tag">同城</text>
+          <text class="tag">当天办</text>
+          <text class="tag">当面交付</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="card" bindtap="goArt" hover-class="card-hover">
+      <image class="cover" src="/images/card_art.jpg" mode="aspectFill"></image>
+      <view class="info">
+        <text class="ling">艺令</text>
+        <text class="ling-sub">以艺会友 · 创意变现</text>
+        <view class="tags">
+          <text class="tag">线上</text>
+          <text class="tag">技能</text>
+          <text class="tag">长期接单</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="card" bindtap="goShop" hover-class="card-hover">
+      <image class="cover" src="/images/card_biz.jpg" mode="aspectFill"></image>
+      <view class="info">
+        <text class="ling">商令</text>
+        <text class="ling-sub">商家招人 · 到店兼职</text>
+        <view class="tags">
+          <text class="tag">到店</text>
+          <text class="tag">兼职</text>
+          <text class="tag">商家直招</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="foot">发布前请确认任务信息真实</view>
+  </view>
 </view>
