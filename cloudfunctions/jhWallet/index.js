@@ -6,6 +6,8 @@ const {payments}=require('./service')
 const {credentials,provider,notification}=require('./wechat')
 const { fundLegacy, linkedTasks } = require('./legacy')
 const db = cloud.database({ throwOnNotFound: false })
+function verified(status) { return status === 'APPROVED' || status === 'PASS' || status === '已通过' || status === true }
+
 // 云端决定资金通道。默认仅模拟，不读取正式商户凭据，不处理正式回调或查单。
 const mode = process.env.JH_PAYMENT_MODE || 'mock'
 const expectedApp = process.env.JH_APPID || (mode === 'mock' ? 'wx2f5b4e375fd95c17' : '')
@@ -83,7 +85,7 @@ async function attachPeerTrust(tasks) {
   const trust = uid => {
     const u = users[uid] || {}
     return { peerTrust: Number.isFinite(u.trustScore) ? u.trustScore : null,
-      peerVerified: u.verifyStatus === 'APPROVED', peerName: u.name || '微信用户' }
+      peerVerified: verified(u.verifyStatus), peerName: u.name || '微信用户' }
   }
   for (const t of tasks) {
     if (t.mine) (t.members || []).forEach(m => Object.assign(m, trust(m.uid)))

@@ -1,3 +1,5 @@
 applications:
   - name: 江湖令
     locator: wbapp_7ZzLhtORPOUij0J5mH0ogi
+  - name: 江湖令审核后台
+    locator: wbapp_d3MqUHyXAuhShBEPmYTJ57
