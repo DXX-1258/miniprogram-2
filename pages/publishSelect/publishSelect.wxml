@@ -21,11 +21,11 @@
       hover-stay-time="80"
     >
       <view class="seal">{{item.no}}</view>
-      <view class="decree-body">
-        <image class="decree-plate" src="{{item.img}}" mode="aspectFit"></image>
-        <view class="decree-desc">{{item.desc}}</view>
+      <view class="center">
+        <view class="name">{{item.first}}<text class="name-i">令</text></view>
+        <view class="desc">{{item.desc}}</view>
       </view>
-      <view class="decree-arrow">›</view>
+      <view class="arrow">›</view>
     </view>
   </view>
 
