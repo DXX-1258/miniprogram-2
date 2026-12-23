@@ -108,6 +108,9 @@ Page({
         totalUnread
       });
 
+      // 云端没拼出昵称/头像的，前端自己补
+      this.hydrateProfiles(list);
+
       // tabBar 角标 = 聊天未读 + 系统通知未读
       this.updateTabBadge(totalUnread + this.data.noticeUnread);
     } catch (err) {
@@ -116,6 +119,72 @@ Page({
     }
 
     if (done) done();
+  },
+
+  /* ------------------------- 头像 / 昵称兜底 ------------------------- */
+  // 场景：chat 云函数旧版本只返回会话原始数据，没有拼对方昵称头像。
+  // 这里用已部署的 jhUser.getTrust 补，结果按 openid 缓存在内存里，轮询不会重复请求。
+
+  async hydrateProfiles(list) {
+    if (!this.profileCache) this.profileCache = {};
+    const need = [];
+    (list || []).forEach(it => {
+      const t = it.targetOpenid;
+      if (!t) return;
+      if (this.profileCache[t]) return;                       // 已经查过
+      if (it.avatarUrl && it.nickName && it.nickName !== "微信用户") return; // 云端已给全
+      if (need.indexOf(t) === -1) need.push(t);
+    });
+
+    if (!need.length) {
+      this.applyProfiles();
+      return;
+    }
+
+    // 一轮最多补 6 个，避免同时打太多云函数
+    const batch = need.slice(0, 6);
+    await Promise.all(batch.map(t => this.fetchProfile(t)));
+    this.applyProfiles();
+  },
+
+  async fetchProfile(openid) {
+    try {
+      const res = await wx.cloud.callFunction({
+        name: "jhUser",
+        data: { op: "getTrust", params: { openid, skip: 0 } }
+      });
+      const r = res.result || {};
+      const profile = r.success && r.data && r.data.profile;
+      this.profileCache[openid] = profile || { name: "", avatarUrl: "" };
+    } catch (e) {
+      // 失败也记一笔，避免每 5 秒重试一次
+      this.profileCache[openid] = { name: "", avatarUrl: "" };
+      console.warn("[message] 补昵称头像失败", openid, e);
+    }
+  },
+
+  applyProfiles() {
+    const cache = this.profileCache || {};
+    const list = (this.data.chatList || []).map(it => {
+      const p = cache[it.targetOpenid];
+      if (!p) return it;
+
+      const nameOk = it.nickName && it.nickName !== "微信用户";
+      const name = nameOk ? it.nickName : (p.name || it.nickName || "微信用户");
+      const score = it.trustScore;
+      const trustScore = (score === null || score === undefined)
+        ? (Number.isFinite(p.trustScore) ? p.trustScore : null)
+        : score;
+
+      return Object.assign({}, it, {
+        nickName: name,
+        letter: name.charAt(0),
+        avatarUrl: it.avatarUrl || p.avatarUrl || "",
+        verified: it.verified || !!p.verified,
+        trustScore
+      });
+    });
+    this.setData({ chatList: list });
   },
 
   // 把未读总数显示在底部「消息」tab 上（tabBar 第 2 个，index 为 1）
