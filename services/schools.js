@@ -1,47 +1,56 @@
 // 学校库：用于「附近学校」定位推荐和关键词搜索。
-// 坐标只要大致准确即可，作用是就近匹配，用户也能直接搜索或手动输入任意校名。
+// 坐标是各校区的大致中心点（GCJ02），只用于就近推荐；用户也能搜索或手动输入任意校名。
 
 const SCHOOLS = [
-  { name: '西安明德理工学院', lat: 34.1069, lng: 108.8769 },
-  { name: '西安交通大学', lat: 34.2466, lng: 108.9837 },
-  { name: '西北工业大学', lat: 34.2453, lng: 108.9110 },
-  { name: '西北大学', lat: 34.1245, lng: 108.8583 },
-  { name: '西安电子科技大学', lat: 34.1247, lng: 108.8390 },
-  { name: '陕西师范大学', lat: 34.1556, lng: 108.8917 },
-  { name: '长安大学', lat: 34.2352, lng: 108.9547 },
-  { name: '西安理工大学', lat: 34.2456, lng: 108.9840 },
-  { name: '西安建筑科技大学', lat: 34.2311, lng: 108.9705 },
-  { name: '西安科技大学', lat: 34.3667, lng: 109.2167 },
-  { name: '西安石油大学', lat: 34.1086, lng: 108.6047 },
-  { name: '西安工业大学', lat: 34.3794, lng: 108.9470 },
+  // 长安区科教园区一带
+  { name: '西安明德理工学院', lat: 34.0454, lng: 108.78583 },
+  { name: '西北工业大学长安校区', lat: 34.0340, lng: 108.7660 },
+  { name: '西安建筑科技大学草堂校区', lat: 34.0130, lng: 108.7420 },
+  { name: '西安翻译学院', lat: 34.0140, lng: 108.9440 },
+  // 长安区大学城
+  { name: '陕西师范大学', lat: 34.1560, lng: 108.8920 },
+  { name: '西安电子科技大学', lat: 34.1215, lng: 108.8360 },
+  { name: '西北大学', lat: 34.1230, lng: 108.8580 },
+  { name: '西安邮电大学', lat: 34.1460, lng: 108.8830 },
+  { name: '西安财经大学', lat: 34.1520, lng: 108.8790 },
+  { name: '西安外国语大学', lat: 34.1600, lng: 108.8880 },
+  { name: '西北政法大学', lat: 34.1540, lng: 108.8840 },
+  { name: '西安培华学院', lat: 34.1420, lng: 108.8760 },
+  { name: '西安欧亚学院', lat: 34.2050, lng: 108.9280 },
+  { name: '西安思源学院', lat: 34.2080, lng: 108.9390 },
+  // 城六区
+  { name: '西安交通大学', lat: 34.2480, lng: 108.9830 },
+  { name: '西北工业大学', lat: 34.2450, lng: 108.9110 },
+  { name: '长安大学', lat: 34.2350, lng: 108.9550 },
+  { name: '西安理工大学', lat: 34.2450, lng: 108.9840 },
+  { name: '西安建筑科技大学', lat: 34.2310, lng: 108.9700 },
   { name: '西安工程大学', lat: 34.2530, lng: 108.9950 },
-  { name: '西安邮电大学', lat: 34.1466, lng: 108.8833 },
-  { name: '西安财经大学', lat: 34.1500, lng: 108.8800 },
-  { name: '西安外国语大学', lat: 34.1600, lng: 108.8900 },
-  { name: '西北政法大学', lat: 34.1550, lng: 108.8850 },
   { name: '西安体育学院', lat: 34.2400, lng: 108.9300 },
   { name: '西安美术学院', lat: 34.2500, lng: 108.9400 },
   { name: '西安音乐学院', lat: 34.2450, lng: 108.9450 },
+  // 外围区县
+  { name: '西安科技大学', lat: 34.3670, lng: 109.2170 },
+  { name: '西安工业大学', lat: 34.3790, lng: 108.9470 },
   { name: '西安医学院', lat: 34.3800, lng: 108.9500 },
-  { name: '西安培华学院', lat: 34.1400, lng: 108.8900 },
-  { name: '西安翻译学院', lat: 34.0300, lng: 108.9300 },
-  { name: '西安欧亚学院', lat: 34.1900, lng: 108.9200 },
-  { name: '西安思源学院', lat: 34.2100, lng: 108.9300 },
   { name: '陕西科技大学', lat: 34.3700, lng: 108.9200 },
+  { name: '西安石油大学', lat: 34.1090, lng: 108.6050 },
   { name: '西安航空学院', lat: 34.6600, lng: 109.2300 },
   { name: '咸阳师范学院', lat: 34.3300, lng: 108.7000 }
 ]
 
 const SCHOOL_NAMES = SCHOOLS.map(s => s.name)
 
-// 常用学校：优先展示，用户所在学校排第一
+// 我的学校：默认置顶，发任务时基本一键选中
+const MY_SCHOOL = '西安明德理工学院'
+
+// 常用学校：优先展示
 const HOT_SCHOOLS = [
-  '西安明德理工学院',
-  '西安交通大学',
-  '西北工业大学',
-  '西北大学',
-  '西安电子科技大学',
+  MY_SCHOOL,
+  '西北工业大学长安校区',
   '陕西师范大学',
+  '西安电子科技大学',
+  '西北大学',
+  '西安翻译学院',
   '西安培华学院',
   '西安欧亚学院'
 ]
@@ -63,15 +72,24 @@ function distance(lat1, lng1, lat2, lng2) {
   return 2 * R * Math.asin(Math.sqrt(a))
 }
 
-// 就近匹配学校，超过 30 公里认为附近没有可推荐学校
-function nearestSchool(lat, lng) {
-  let best = ''
-  let min = Infinity
-  SCHOOLS.forEach(s => {
-    const d = distance(lat, lng, s.lat, s.lng)
-    if (d < min) { min = d; best = s.name }
-  })
-  return min <= 30000 ? best : ''
+// 附近最近的几个学校，带距离。
+// 不再只返回一个：定位本身有误差（楼层、基站定位），把距离摆出来让用户自己判断更靠谱。
+function nearbySchools(lat, lng, limit) {
+  const max = limit || 3
+  return SCHOOLS
+    .map(s => ({ name: s.name, meters: Math.round(distance(lat, lng, s.lat, s.lng)) }))
+    .sort((a, b) => a.meters - b.meters)
+    .slice(0, max)
+    .map(s => ({
+      name: s.name,
+      meters: s.meters,
+      distanceText: s.meters < 1000 ? s.meters + ' 米' : (s.meters / 1000).toFixed(1) + ' 公里'
+    }))
 }
 
-module.exports = { SCHOOLS, SCHOOL_NAMES, HOT_SCHOOLS, searchSchools, nearestSchool }
+function nearestSchool(lat, lng) {
+  const list = nearbySchools(lat, lng, 1)
+  return list.length && list[0].meters <= 3000 ? list[0].name : ''
+}
+
+module.exports = { SCHOOLS, SCHOOL_NAMES, HOT_SCHOOLS, MY_SCHOOL, searchSchools, nearbySchools, nearestSchool }

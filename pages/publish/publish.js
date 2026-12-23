@@ -31,8 +31,9 @@ Page({
     city: '',
     school: '',
     cities: CITIES,
-    showCityPicker: false,
-    showSchoolPicker: false,
+    // 城市和学校共用一个左右分栏的选择弹层，locTab 决定打开时停在哪个大类
+    showLocPicker: false,
+    locTab: 'city',
     submitting: false,
     // 下面三个是纯展示文案，随人数和金额变化
     quotaText: '',
@@ -51,15 +52,14 @@ Page({
 
   setOffline() { this.setData({ taskMode: 'offline' }) },
   setOnline() { this.setData({ taskMode: 'online', city: '', school: '' }) },
-  showCity() { this.setData({ showCityPicker: true }) },
-  onCityPickerClose() { this.setData({ showCityPicker: false }) },
-  onCitySelected(e) {
-    this.setData({ city: e.detail.city, showCityPicker: false })
-  },
-  showSchool() { this.setData({ showSchoolPicker: true }) },
-  onSchoolPickerClose() { this.setData({ showSchoolPicker: false }) },
-  onSchoolSelected(e) {
-    this.setData({ school: e.detail.school, showSchoolPicker: false })
+  showCity() { this.setData({ showLocPicker: true, locTab: 'city' }) },
+  showSchool() { this.setData({ showLocPicker: true, locTab: 'school' }) },
+  onLocClose() { this.setData({ showLocPicker: false }) },
+  // 点一下就选中并关闭（弹层自己会发 close）
+  onLocPicked(e) {
+    const { type, value } = e.detail || {}
+    if (type === 'city') this.setData({ city: value || '' })
+    if (type === 'school') this.setData({ school: value || '' })
   },
 
   // 单人 / 多人切换

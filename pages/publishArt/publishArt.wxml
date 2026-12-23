@@ -73,7 +73,6 @@
   </view>
 
   <button class="submit-btn" bindtap="submitTask" loading="{{submitting}}" disabled="{{submitting}}">发布艺令</button>
-  <!-- 城市 / 学校 选择弹层 -->
-  <city-picker show="{{showCityPicker}}" value="{{city}}" bind:select="onCitySelected" bind:close="onCityPickerClose" />
-  <school-picker show="{{showSchoolPicker}}" value="{{school}}" bind:select="onSchoolSelected" bind:close="onSchoolPickerClose" />
+  <!-- 城市 / 学校 共用一个左右分栏选择弹层 -->
+  <location-picker show="{{showLocPicker}}" tab="{{locTab}}" city="{{city}}" school="{{school}}" bind:pick="onLocPicked" bind:close="onLocClose" />
 </view>

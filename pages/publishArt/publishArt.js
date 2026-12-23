@@ -18,23 +18,22 @@ Page({
     school: '',
     cityIndex: 0,
     cities: CITIES,
-    showCityPicker: false,
-    showSchoolPicker: false,
+    // 城市和学校共用一个左右分栏弹层，locTab 决定打开时停在哪个大类
+    showLocPicker: false,
+    locTab: 'city',
     submitting: false
   },
   _lock: false,
 
   setOffline() { this.setData({ taskMode: 'offline' }) },
   setOnline() { this.setData({ taskMode: 'online', city: '', school: '' }) },
-  showCity() { this.setData({ showCityPicker: true }) },
-  onCityPickerClose() { this.setData({ showCityPicker: false }) },
-  onCitySelected(e) {
-    this.setData({ city: e.detail.city, showCityPicker: false })
-  },
-  showSchool() { this.setData({ showSchoolPicker: true }) },
-  onSchoolPickerClose() { this.setData({ showSchoolPicker: false }) },
-  onSchoolSelected(e) {
-    this.setData({ school: e.detail.school, showSchoolPicker: false })
+  showCity() { this.setData({ showLocPicker: true, locTab: 'city' }) },
+  showSchool() { this.setData({ showLocPicker: true, locTab: 'school' }) },
+  onLocClose() { this.setData({ showLocPicker: false }) },
+  onLocPicked(e) {
+    const { type, value } = e.detail || {}
+    if (type === 'city') this.setData({ city: value || '' })
+    if (type === 'school') this.setData({ school: value || '' })
   },
 
   // 标题单独保存，详情仍使用原来的任务描述。

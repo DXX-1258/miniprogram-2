@@ -1,0 +1,135 @@
+// 位置选择弹层：左边「城市 / 学校」两个大类，右边是该类的选项。
+// 点一下选项就选中并关闭（用户确认的交互）。城市和学校是两个独立字段，互不覆盖。
+const { CITIES, HOT_CITIES, nearestCity } = require('../../services/cities')
+const { SCHOOL_NAMES, HOT_SCHOOLS, MY_SCHOOL, searchSchools, nearbySchools } = require('../../services/schools')
+
+Component({
+  properties: {
+    show: { type: Boolean, value: false },
+    // 打开时停在哪个大类：city / school
+    tab: { type: String, value: 'city' },
+    city: { type: String, value: '' },
+    school: { type: String, value: '' }
+  },
+
+  data: {
+    active: 'city',
+    hotCities: HOT_CITIES,
+    allCities: CITIES,
+    cityKeyword: '',
+    cityResult: CITIES,
+    locatedCity: '',
+    mySchool: MY_SCHOOL,
+    hotSchools: HOT_SCHOOLS,
+    allSchools: SCHOOL_NAMES,
+    schoolKeyword: '',
+    schoolResult: SCHOOL_NAMES,
+    locatedSchools: [],
+    locating: false
+  },
+
+  observers: {
+    'show': function (show) {
+      if (!show) return
+      // 每次打开都重置状态，避免上次的搜索词和定位结果残留
+      this.setData({
+        active: this.data.tab === 'school' ? 'school' : 'city',
+        cityKeyword: '', cityResult: CITIES, locatedCity: '',
+        schoolKeyword: '', schoolResult: SCHOOL_NAMES, locatedSchools: [],
+        locating: false
+      })
+    }
+  },
+
+  methods: {
+    close() { this.triggerEvent('close') },
+    noop() {},
+
+    switchTab(e) {
+      const tab = e.currentTarget.dataset.tab
+      if (tab && tab !== this.data.active) this.setData({ active: tab })
+    },
+
+    /* 搜索 */
+    onCitySearch(e) {
+      const keyword = (e.detail.value || '').trim()
+      this.setData({
+        cityKeyword: e.detail.value,
+        cityResult: keyword ? CITIES.filter(c => c.indexOf(keyword) !== -1) : CITIES
+      })
+    },
+    clearCitySearch() { this.setData({ cityKeyword: '', cityResult: CITIES }) },
+
+    onSchoolSearch(e) {
+      this.setData({ schoolKeyword: e.detail.value, schoolResult: searchSchools(e.detail.value) })
+    },
+    clearSchoolSearch() { this.setData({ schoolKeyword: '', schoolResult: SCHOOL_NAMES }) },
+
+    /* 定位 */
+    locateCity() {
+      if (this.data.locating) return
+      this.setData({ locating: true })
+      wx.getLocation({
+        type: 'gcj02',
+        success: (res) => {
+          const near = nearestCity(res.latitude, res.longitude)
+          this.setData({ locating: false, locatedCity: near || '' })
+          if (!near) wx.showToast({ title: '定位失败，请手动选择', icon: 'none' })
+        },
+        fail: () => {
+          this.setData({ locating: false })
+          this.askSetting('允许获取位置后会自动匹配附近的城市，也可以直接从列表里选。')
+        }
+      })
+    },
+
+    // 学校：一次给出最近 3 所并带距离，定位有误差也能自己判断
+    locateSchool() {
+      if (this.data.locating) return
+      this.setData({ locating: true })
+      wx.getLocation({
+        type: 'gcj02',
+        success: (res) => {
+          const list = nearbySchools(res.latitude, res.longitude, 3)
+          this.setData({ locating: false, locatedSchools: list })
+          if (!list.length) wx.showToast({ title: '附近没有收录的学校，请搜索或手动输入', icon: 'none' })
+        },
+        fail: () => {
+          this.setData({ locating: false })
+          this.askSetting('允许获取位置后会自动匹配附近学校，也可以直接搜索。')
+        }
+      })
+    },
+
+    askSetting(content) {
+      wx.showModal({
+        title: '需要定位权限',
+        content,
+        confirmText: '去设置',
+        cancelText: '手动选择',
+        success: (r) => { if (r.confirm) wx.openSetting({}) }
+      })
+    },
+
+    /* 选中 */
+    onPickCity(e) { this.pick('city', e.currentTarget.dataset.value) },
+    onPickSchool(e) { this.pick('school', e.currentTarget.dataset.value) },
+    useLocatedCity() { if (this.data.locatedCity) this.pick('city', this.data.locatedCity) },
+
+    // 搜索词不在库里时直接当校名用
+    useCustomSchool() {
+      const k = String(this.data.schoolKeyword || '').trim()
+      if (!k) return
+      if (k.length > 20) {
+        wx.showToast({ title: '学校名请控制在 20 字内', icon: 'none' })
+        return
+      }
+      this.pick('school', k)
+    },
+
+    pick(type, value) {
+      this.triggerEvent('pick', { type, value: value || '' })
+      this.triggerEvent('close')
+    }
+  }
+})
