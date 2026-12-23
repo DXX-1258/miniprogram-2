@@ -1,7 +1,6 @@
 {
   "navigationBarTitleText": "发布艺令",
   "usingComponents": {
-    "city-picker": "/components/city-picker/city-picker",
-    "school-picker": "/components/school-picker/school-picker"
+    "location-picker": "/components/location-picker/location-picker"
   }
 }

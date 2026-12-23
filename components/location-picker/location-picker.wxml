@@ -1,0 +1,136 @@
+<view class="lp-mask" wx:if="{{show}}" bindtap="close">
+  <view class="lp-panel" catchtap="noop">
+    <!-- 头部 -->
+    <view class="lp-head">
+      <text class="lp-title">选择位置</text>
+      <text class="lp-close" bindtap="close">×</text>
+    </view>
+
+    <!-- 已选状态 -->
+    <view class="lp-current">
+      <view class="lp-current-item">
+        <text class="lp-current-label">城市</text>
+        <text class="lp-current-val {{city ? '' : 'empty'}}">{{city || '未选'}}</text>
+      </view>
+      <view class="lp-current-item">
+        <text class="lp-current-label">学校</text>
+        <text class="lp-current-val {{school ? '' : 'empty'}}">{{school || '未选'}}</text>
+      </view>
+    </view>
+
+    <!-- 左右分栏：左侧大类，右侧选项 -->
+    <view class="lp-body">
+      <scroll-view class="lp-side" scroll-y>
+        <view class="lp-side-item {{active==='city'?'on':''}}" bindtap="switchTab" data-tab="city">城市</view>
+        <view class="lp-side-item {{active==='school'?'on':''}}" bindtap="switchTab" data-tab="school">学校</view>
+      </scroll-view>
+
+      <scroll-view class="lp-main" scroll-y>
+        <!-- ============ 城市 ============ -->
+        <block wx:if="{{active==='city'}}">
+          <view class="lp-locate" wx:if="{{locatedCity}}" bindtap="useLocatedCity">
+            <view class="lp-locate-info">
+              <text class="lp-locate-icon">◎</text>
+              <view class="lp-locate-text">
+                <text class="lp-locate-label">定位到附近城市</text>
+                <text class="lp-locate-name">{{locatedCity}}</text>
+              </view>
+            </view>
+            <view class="lp-locate-btn">选择</view>
+          </view>
+          <view class="lp-locate lp-locate-idle" wx:else bindtap="locateCity">
+            <text class="lp-locate-icon">◎</text>
+            <text class="lp-locate-idle-text">{{locating ? '定位中…' : '定位当前城市'}}</text>
+            <text class="lp-locate-arrow">›</text>
+          </view>
+
+          <view class="lp-search">
+            <text class="lp-search-icon">⌕</text>
+            <input class="lp-search-input" placeholder="输入城市名" bindinput="onCitySearch" value="{{cityKeyword}}" confirm-type="search"/>
+            <text class="lp-search-clear" wx:if="{{cityKeyword}}" bindtap="clearCitySearch">×</text>
+          </view>
+
+          <block wx:if="{{cityKeyword}}">
+            <view class="lp-label">搜索结果</view>
+            <view class="lp-chips">
+              <view class="lp-chip {{city===item?'on':''}}" wx:for="{{cityResult}}" wx:key="*this" bindtap="onPickCity" data-value="{{item}}">{{item}}</view>
+            </view>
+            <view class="lp-none" wx:if="{{cityResult.length===0}}">没有找到这个城市</view>
+          </block>
+          <block wx:else>
+            <view class="lp-label">热门城市</view>
+            <view class="lp-chips">
+              <view class="lp-chip {{city===item?'on':''}}" wx:for="{{hotCities}}" wx:key="*this" bindtap="onPickCity" data-value="{{item}}">{{item}}</view>
+            </view>
+            <view class="lp-label">全部城市</view>
+            <view class="lp-chips">
+              <view class="lp-chip {{city===item?'on':''}}" wx:for="{{allCities}}" wx:key="*this" bindtap="onPickCity" data-value="{{item}}">{{item}}</view>
+            </view>
+          </block>
+        </block>
+
+        <!-- ============ 学校 ============ -->
+        <block wx:else>
+          <view class="lp-locate" wx:if="{{locatedSchools.length}}" bindtap="onPickSchool" data-value="{{locatedSchools[0].name}}">
+            <view class="lp-locate-info">
+              <text class="lp-locate-icon">◎</text>
+              <view class="lp-locate-text">
+                <text class="lp-locate-label">定位到最近学校（{{locatedSchools[0].distanceText}}）</text>
+                <text class="lp-locate-name">{{locatedSchools[0].name}}</text>
+              </view>
+            </view>
+            <view class="lp-locate-btn">选择</view>
+          </view>
+          <view class="lp-locate lp-locate-idle" wx:else bindtap="locateSchool">
+            <text class="lp-locate-icon">◎</text>
+            <text class="lp-locate-idle-text">{{locating ? '定位中…' : '定位附近学校'}}</text>
+            <text class="lp-locate-arrow">›</text>
+          </view>
+
+          <!-- 定位给出的其他候选，带距离，方便判断 -->
+          <block wx:if="{{locatedSchools.length > 1}}">
+            <view class="lp-label">附近还有</view>
+            <view class="lp-near-list">
+              <view class="lp-near" wx:for="{{locatedSchools}}" wx:key="name" wx:if="{{index > 0}}" bindtap="onPickSchool" data-value="{{item.name}}">
+                <text class="lp-near-name">{{item.name}}</text>
+                <text class="lp-near-dist">{{item.distanceText}}</text>
+              </view>
+            </view>
+          </block>
+
+          <view class="lp-search">
+            <text class="lp-search-icon">⌕</text>
+            <input class="lp-search-input" placeholder="输入学校名，如 明德理工" bindinput="onSchoolSearch" value="{{schoolKeyword}}" confirm-type="search"/>
+            <text class="lp-search-clear" wx:if="{{schoolKeyword}}" bindtap="clearSchoolSearch">×</text>
+          </view>
+
+          <block wx:if="{{schoolKeyword}}">
+            <view class="lp-custom" bindtap="useCustomSchool">
+              <text class="lp-custom-text">使用“{{schoolKeyword}}”作为学校</text>
+              <text class="lp-custom-arrow">›</text>
+            </view>
+            <view class="lp-label">搜索结果</view>
+            <view class="lp-chips">
+              <view class="lp-chip {{school===item?'on':''}}" wx:for="{{schoolResult}}" wx:key="*this" bindtap="onPickSchool" data-value="{{item}}">{{item}}</view>
+            </view>
+            <view class="lp-none" wx:if="{{schoolResult.length===0}}">学校库里没有，点上面的“使用”直接填写</view>
+          </block>
+          <block wx:else>
+            <view class="lp-label">我的学校</view>
+            <view class="lp-chips">
+              <view class="lp-chip {{school===mySchool?'on':''}}" bindtap="onPickSchool" data-value="{{mySchool}}">{{mySchool}}</view>
+            </view>
+            <view class="lp-label">常用学校</view>
+            <view class="lp-chips">
+              <view class="lp-chip {{school===item?'on':''}}" wx:for="{{hotSchools}}" wx:key="*this" bindtap="onPickSchool" data-value="{{item}}">{{item}}</view>
+            </view>
+            <view class="lp-label">全部学校</view>
+            <view class="lp-chips">
+              <view class="lp-chip {{school===item?'on':''}}" wx:for="{{allSchools}}" wx:key="*this" bindtap="onPickSchool" data-value="{{item}}">{{item}}</view>
+            </view>
+          </block>
+        </block>
+      </scroll-view>
+    </view>
+  </view>
+</view>
