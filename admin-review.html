@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>江湖令 · 身份认证审核后台</title>
+<title>江湖令 · 管理后台</title>
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/3.11.4/cloudbase.full.js"></script>
 <style>
   :root{
@@ -57,14 +57,20 @@
   .empty{text-align:center;color:var(--ink-3);padding:50px 0}
   .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px}
   .hint{font-size:12px;color:var(--ink-3);line-height:1.7;margin-top:16px}
+  .main-tabs{display:flex;gap:10px;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:12px}
+  .main-tab{padding:9px 22px;border-radius:9px;background:transparent;color:var(--ink-2);font-size:14px;font-family:var(--font-kai);border:1px solid transparent}
+  .main-tab.on{background:var(--cinnabar);color:#fff}
+  .msgbox{background:#fbf7ee;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:13px;color:var(--ink-2);line-height:1.6;white-space:pre-wrap;word-break:break-word}
+  .replybox{background:#eef4ee;border:1px solid #cfe0d0;border-radius:9px;padding:10px 12px;font-size:13px;color:var(--bamboo);line-height:1.6;white-space:pre-wrap;word-break:break-word}
   @media(max-width:600px){.wrap{padding:18px 12px 40px}h1{font-size:23px}.list{grid-template-columns:1fr}}
 </style>
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 </head>
 <body>
 <div class="wrap">
   <div class="head">
     <div class="seal">审</div>
-    <div><h1>江湖令 · 身份认证审核</h1><div class="sub">人工核对证件照片，通过后小程序端写 PASS</div></div>
+    <div><h1>江湖令 · 管理后台</h1><div class="sub">身份认证审核 · 客服与投诉处理</div></div>
   </div>
 
   <div id="loginCard" class="card login">
@@ -77,27 +83,51 @@
   </div>
 
   <div id="main" style="display:none">
-    <div class="stats">
-      <div class="stat"><b id="stPending">-</b><span>待审核</span></div>
-      <div class="stat"><b id="stPassed">-</b><span>已通过</span></div>
-      <div class="stat"><b id="stRejected">-</b><span>已驳回</span></div>
+    <div class="main-tabs">
+      <button class="main-tab on" data-panel="verify">身份认证审核</button>
+      <button class="main-tab" data-panel="suggest">客服 · 投诉处理</button>
     </div>
-    <div class="bar">
-      <div class="tabs">
-        <button class="tab on" data-status="PENDING">待审核</button>
-        <button class="tab" data-status="PASS">已通过</button>
-        <button class="tab" data-status="REJECTED">已驳回</button>
-        <button class="tab" data-status="ALL">全部</button>
+
+    <div id="verifyPanel">
+      <div class="stats">
+        <div class="stat"><b id="stPending">-</b><span>待审核</span></div>
+        <div class="stat"><b id="stPassed">-</b><span>已通过</span></div>
+        <div class="stat"><b id="stRejected">-</b><span>已驳回</span></div>
       </div>
-      <button class="btn ghost small" id="refreshBtn">刷新列表</button>
+      <div class="bar">
+        <div class="tabs" data-group="verify">
+          <button class="tab on" data-status="PENDING">待审核</button>
+          <button class="tab" data-status="PASS">已通过</button>
+          <button class="tab" data-status="REJECTED">已驳回</button>
+          <button class="tab" data-status="ALL">全部</button>
+        </div>
+        <button class="btn ghost small" id="refreshBtn">刷新列表</button>
+      </div>
+      <div class="list" id="list"></div>
+      <div class="hint">审核要点：证件照片上的姓名/头像是否与微信资料一致；学生证需能看到学校与有效期。通过后用户即可发布和领取任务；驳回时请写清楚原因，用户端会看到。</div>
     </div>
-    <div class="list" id="list"></div>
-    <div class="hint">审核要点：证件照片上的姓名/头像是否与微信资料一致；学生证需能看到学校与有效期。通过后用户即可发布和领取任务；驳回时请写清楚原因，用户端会看到。</div>
+
+    <div id="suggestPanel" style="display:none">
+      <div class="stats">
+        <div class="stat"><b id="sgPending">-</b><span>待处理</span></div>
+        <div class="stat"><b id="sgDone">-</b><span>已回复</span></div>
+      </div>
+      <div class="bar">
+        <div class="tabs" data-group="suggest">
+          <button class="tab on" data-status="PENDING">待处理</button>
+          <button class="tab" data-status="DONE">已回复</button>
+          <button class="tab" data-status="ALL">全部</button>
+        </div>
+        <button class="btn ghost small" id="sgRefreshBtn">刷新列表</button>
+      </div>
+      <div class="list" id="sgList"></div>
+      <div class="hint">用户在小程序「投诉建议」或「联系客服」提交的内容会出现在这里。填写回复后，用户可在「消息 → 系统通知」中看到「客服回复」。微信在线客服的消息需在微信公众平台客服工作台查看。</div>
+    </div>
   </div>
 </div>
 
 <script>
-var app = null, auth = null, currentStatus = 'PENDING', token = '';
+var app = null, auth = null, currentStatus = 'PENDING', sgStatus = 'PENDING', currentPanel = 'verify', token = '';
 
 function msg(id, text) { document.getElementById(id).textContent = text || ''; }
 
@@ -140,13 +170,64 @@ async function login() {
 }
 
 async function loadAll() {
+  if (currentPanel === 'verify') {
+    try {
+      var s = await call('stats');
+      document.getElementById('stPending').textContent = s.pending;
+      document.getElementById('stPassed').textContent = s.passed;
+      document.getElementById('stRejected').textContent = s.rejected;
+    } catch (e) { console.warn(e); }
+    await loadList();
+  } else {
+    await loadSuggestAll();
+  }
+}
+
+async function loadSuggestAll() {
   try {
-    var s = await call('stats');
-    document.getElementById('stPending').textContent = s.pending;
-    document.getElementById('stPassed').textContent = s.passed;
-    document.getElementById('stRejected').textContent = s.rejected;
+    var s = await call('suggestStats');
+    document.getElementById('sgPending').textContent = s.pending;
+    document.getElementById('sgDone').textContent = s.done;
   } catch (e) { console.warn(e); }
-  await loadList();
+  await loadSuggestList();
+}
+
+async function loadSuggestList() {
+  var box = document.getElementById('sgList');
+  box.innerHTML = '<div class="empty">加载中…</div>';
+  try {
+    var rows = await call('suggestList', { status: sgStatus });
+    if (!rows.length) { box.innerHTML = '<div class="empty">这个分类下暂时没有工单</div>'; return; }
+    box.innerHTML = rows.map(function (s) {
+      var kind = s.kind === 'service' ? '客服留言' : '投诉建议';
+      var replyHtml = s.reply
+        ? '<div class="replybox">回复：' + esc(s.reply) + '<br><span style="opacity:.7">' + esc(timeText(s.replyAt)) + '</span></div>'
+        : '';
+      return '<div class="item">' +
+        '<div class="item-head">' +
+          '<span class="badge ' + (s.status === 'DONE' ? 'PASS' : 'PENDING') + '">' + (s.status === 'DONE' ? '已回复' : '待处理') + '</span>' +
+          '<span class="badge">' + kind + '</span>' +
+          '<span class="grow"></span>' +
+          '<span class="oid">' + esc(timeText(s.createTime)) + '</span>' +
+        '</div>' +
+        '<div class="msgbox">' + esc(s.content) + '</div>' +
+        '<div class="meta">联系方式：<em>' + esc(s.contact || '未填写') + '</em><br>用户编号：<em>' + esc(s.openid) + '</em></div>' +
+        replyHtml +
+        '<div class="row"><button class="btn ok small grow" onclick="replySuggest(\'' + esc(s._id) + '\')">' + (s.reply ? '修改回复' : '回复用户') + '</button></div>' +
+      '</div>';
+    }).join('');
+  } catch (e) {
+    box.innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
+  }
+}
+
+async function replySuggest(id) {
+  var reply = prompt('请输入回复内容（用户会在「消息 → 系统通知」中看到）：', '');
+  if (!reply || !reply.trim()) return;
+  try {
+    await call('suggestReply', { id: id, reply: reply.trim() });
+    await loadSuggestAll();
+  } catch (e) { alert('回复失败：' + e.message); }
 }
 
 function timeText(ts) {
@@ -205,17 +286,31 @@ async function decide(id, status) {
   } catch (e) { alert('操作失败：' + e.message); }
 }
 
-document.querySelectorAll('.tab').forEach(function (t) {
+document.querySelectorAll('.main-tab').forEach(function (t) {
   t.addEventListener('click', function () {
-    document.querySelectorAll('.tab').forEach(function (x) { x.classList.remove('on'); });
+    document.querySelectorAll('.main-tab').forEach(function (x) { x.classList.remove('on'); });
     t.classList.add('on');
-    currentStatus = t.getAttribute('data-status');
-    loadList();
+    currentPanel = t.getAttribute('data-panel');
+    document.getElementById('verifyPanel').style.display = currentPanel === 'verify' ? 'block' : 'none';
+    document.getElementById('suggestPanel').style.display = currentPanel === 'suggest' ? 'block' : 'none';
+    loadAll();
+  });
+});
+document.querySelectorAll('.tabs').forEach(function (group) {
+  var isSuggest = group.getAttribute('data-group') === 'suggest';
+  group.querySelectorAll('.tab').forEach(function (t) {
+    t.addEventListener('click', function () {
+      group.querySelectorAll('.tab').forEach(function (x) { x.classList.remove('on'); });
+      t.classList.add('on');
+      if (isSuggest) { sgStatus = t.getAttribute('data-status'); loadSuggestList(); }
+      else { currentStatus = t.getAttribute('data-status'); loadList(); }
+    });
   });
 });
 document.getElementById('loginBtn').addEventListener('click', login);
 document.getElementById('refreshBtn').addEventListener('click', loadAll);
-document.getElementById('token').value = localStorage.getItem('jh_admin_token') || 'jianghu-admin-2026';
+document.getElementById('sgRefreshBtn').addEventListener('click', loadSuggestAll);
+document.getElementById('token').value = localStorage.getItem('jh_admin_token') || '';
 </script>
 </body>
 </html>

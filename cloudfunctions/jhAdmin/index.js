@@ -5,8 +5,9 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
 
-const TOKEN = process.env.JH_ADMIN_TOKEN || 'jianghu-admin-2026'
+const TOKEN = process.env.JH_ADMIN_TOKEN || 'AgwguRxpxzh8hH'
 const USERS = 'users'
+const SUGGESTIONS = 'suggestion'
 
 function fail(msg) { const e = new Error(msg); e.business = true; throw e }
 function check(ok, msg) { if (!ok) fail(msg) }
@@ -14,6 +15,14 @@ function normalized(status) {
   return status === 'PASS' || status === 'APPROVED' || status === '已通过' || status === true
     ? 'PASS'
     : (status || 'NONE')
+}
+function ts(v) {
+  if (!v) return 0
+  if (v instanceof Date) return v.getTime()
+  if (typeof v === 'number') return v
+  if (typeof v === 'object' && v.$date) return new Date(v.$date).getTime() || 0
+  const n = new Date(v).getTime()
+  return isNaN(n) ? 0 : n
 }
 
 async function list(params) {
@@ -43,7 +52,7 @@ async function list(params) {
     rawStatus: u.verifyStatus || 'NONE',
     verifyType: u.verifyType || '',
     verifyNote: u.verifyNote || '',
-    verifyAt: u.verifyAt || 0,
+    verifyAt: ts(u.verifyAt),
     verifyFileID: u.verifyFileID || '',
     fileUrl: urls[u.verifyFileID] || '',
     profileComplete: !!(u.name && u.avatar && u.phone && u.gender)
@@ -76,6 +85,44 @@ async function stats() {
   return { pending: pending.total, passed: passed.total, rejected: rejected.total }
 }
 
+// ---------- 客服 / 投诉工单 ----------
+async function suggestList(params) {
+  const status = params.status || 'PENDING'
+  const where = status === 'ALL' ? {} : { status: status }
+  const res = await db.collection(SUGGESTIONS).where(where).orderBy('createTime', 'desc').limit(50).get()
+  return (res.data || []).map(s => ({
+    _id: s._id,
+    openid: s.openid || s._openid || '',
+    kind: s.kind === 'service' ? 'service' : 'complaint',
+    content: s.content || '',
+    contact: s.contact || '',
+    status: s.status === 'DONE' ? 'DONE' : 'PENDING',
+    reply: s.reply || '',
+    replyAt: ts(s.replyAt),
+    createTime: ts(s.createTime)
+  }))
+}
+
+async function suggestReply(params) {
+  const id = String(params.id || '').trim()
+  const reply = String(params.reply || '').trim().slice(0, 500)
+  check(id, '缺少工单编号')
+  check(reply, '请填写回复内容')
+  const now = Date.now()
+  await db.collection(SUGGESTIONS).doc(id).update({
+    data: { status: 'DONE', reply, replyAt: now }
+  })
+  return { success: true }
+}
+
+async function suggestStats() {
+  const [pending, done] = await Promise.all([
+    db.collection(SUGGESTIONS).where({ status: 'PENDING' }).count(),
+    db.collection(SUGGESTIONS).where({ status: 'DONE' }).count()
+  ])
+  return { pending: pending.total, done: done.total }
+}
+
 exports.main = async (event = {}) => {
   const { token, action, params } = event
   if (token !== TOKEN) return { success: false, message: '管理口令不正确' }
@@ -85,6 +132,9 @@ exports.main = async (event = {}) => {
     if (action === 'list') data = await list(p)
     else if (action === 'decide') data = await decide(p)
     else if (action === 'stats') data = await stats()
+    else if (action === 'suggestList') data = await suggestList(p)
+    else if (action === 'suggestReply') data = await suggestReply(p)
+    else if (action === 'suggestStats') data = await suggestStats()
     else fail('未知操作')
     return { success: true, data }
   } catch (e) {
