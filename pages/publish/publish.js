@@ -34,6 +34,8 @@ Page({
     // 城市和学校共用一个左右分栏的选择弹层，locTab 决定打开时停在哪个大类
     showLocPicker: false,
     locTab: 'city',
+    // 城市 + 学校拼成一行展示在「选择位置」里
+    placeText: '',
     submitting: false,
     // 下面三个是纯展示文案，随人数和金额变化
     quotaText: '',
@@ -51,15 +53,23 @@ Page({
   },
 
   setOffline() { this.setData({ taskMode: 'offline' }) },
-  setOnline() { this.setData({ taskMode: 'online', city: '', school: '' }) },
-  showCity() { this.setData({ showLocPicker: true, locTab: 'city' }) },
-  showSchool() { this.setData({ showLocPicker: true, locTab: 'school' }) },
+  setOnline() { this.setData({ taskMode: 'online', city: '', school: '', placeText: '' }) },
+  showLoc() {
+    // 优先补空缺的那一类：先城市后学校，都填了就从城市开始改
+    const locTab = this.data.city && !this.data.school ? 'school' : 'city'
+    this.setData({ showLocPicker: true, locTab })
+  },
   onLocClose() { this.setData({ showLocPicker: false }) },
   // 点一下就选中并关闭（弹层自己会发 close）
   onLocPicked(e) {
     const { type, value } = e.detail || {}
-    if (type === 'city') this.setData({ city: value || '' })
-    if (type === 'school') this.setData({ school: value || '' })
+    const patch = {}
+    if (type === 'city') patch.city = value || ''
+    if (type === 'school') patch.school = value || ''
+    const city = type === 'city' ? patch.city : this.data.city
+    const school = type === 'school' ? patch.school : this.data.school
+    patch.placeText = [city, school].filter(Boolean).join(' · ')
+    this.setData(patch)
   },
 
   // 单人 / 多人切换
