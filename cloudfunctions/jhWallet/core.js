@@ -94,11 +94,13 @@ function seats(t) {
 // 注意：脱敏必须在云端做，前端删除字段不可信（抓包/直接调云函数可绕过）。
 function marketTask(t, uid, gender) {
   const v = publicTask(t, uid, gender)
-  const { desc, remark, addr, members, me, owner, ...safe } = v
+  const { desc, remark, addr, taskImages, addrImages, members, me, owner, ...safe } = v
   // taskMode 老数据缺省按线下处理；online 任务不下发城市，线下任务只下发城市。
   safe.taskMode = t.taskMode === 'online' ? 'online' : 'offline'
   safe.city = safe.taskMode === 'offline' ? (t.city || '') : ''
   safe.school = safe.taskMode === 'offline' ? (t.school || '') : ''
+  // 大厅只带「加急」标识，配图留到详情页再下发，免得列表变重
+  safe.taskUrgent = t.taskUrgent === true
   safe.detailLocked = true
   return safe
 }
@@ -119,6 +121,10 @@ function publicTask(t, uid, gender = '') {
     boys: t.boys, girls: t.girls, single: t.single === true, fen: t.fen, count, mine, joined: !!me, members, me: me || null,
     taskMode: t.taskMode === 'online' ? 'online' : 'offline', city: t.city || '',
     school: t.taskMode === 'online' ? '' : (t.school || ''),
+    // 加急标识和加急费；配图只在详情视图下发，列表不带
+    taskUrgent: t.taskUrgent === true, urgentFen: t.urgentFen || 0,
+    taskImages: Array.isArray(t.taskImages) ? t.taskImages : [],
+    addrImages: Array.isArray(t.addrImages) ? t.addrImages : [],
     share: me ? t.unitFen : 0, unitFen: t.unitFen, settled,
     held: t.state === 'ACTIVE' ? t.fen - t.unitFen * settled : 0,
     ready: count > 0 && t.members.every(m => !!m.proof),
@@ -129,6 +135,16 @@ function publicTask(t, uid, gender = '') {
 function engine(store, uid, orderKey, time = Date.now) {
   validId(uid)
   const view = t => publicTask(t, uid)
+  // 任务配图：只接受本人上传到 jhTask/ 目录的云文件，最多 3 张，防止前端乱传别人的文件编号
+  function taskImagesOf(v, owner) {
+    if (v === undefined || v === null) return []
+    check(Array.isArray(v) && v.length <= 3, '图片最多 3 张')
+    const ok = f => typeof f === 'string' && f.length <= 500 &&
+      (store.allowTaskImage ? store.allowTaskImage(f, owner)
+        : /^cloud:\/\/[^/]+\/jhTask\/[A-Za-z0-9_-]+\/[A-Za-z0-9]+\.jpg$/.test(f))
+    check(v.every(ok), '图片无效，请重新上传')
+    return v
+  }
   // 云端从登录上下文确定用户，先定位用户文档，再在事务中复核所有权与性别。
   async function profileKey() {
     if (!store.profileKey) return uid
@@ -256,7 +272,15 @@ function engine(store, uid, orderKey, time = Date.now) {
     check([boys,girls].every(n => Number.isInteger(n) && n >= 0) && capacity > 0 && capacity <= 100,
       '每个任务合计需要 1 至 100 人')
     check(!single || boys + girls === 1 || boys + girls === 2, '单人任务的人数设置不正确')
-    const fen = amount(unitFen * capacity)
+    // 加急：urgentFen 是加急费（分），1 至 1000 江湖币，和报酬一起冻结。
+    // 加急费没有平台账户可收，任务结束（结算或取消）时按原资金来源退回发布者。
+    const urgent = p.urgent === true || p.taskUrgent === true
+    let urgentFen = 0
+    if (urgent) {
+      urgentFen = Number(p.urgentFen)
+      check(Number.isSafeInteger(urgentFen) && urgentFen >= 100 && urgentFen <= 100000, '加急费请填 1 至 1000 江湖币')
+    }
+    const fen = amount(unitFen * capacity + urgentFen)
     check(['fast','art','business'].includes(category), '任务类型不正确')
     const now = time()
     // 新版发布必须填写标题。旧版发布和旧任务补冻允许没有标题，仍按原字段核对重试。
@@ -265,13 +289,19 @@ function engine(store, uid, orderKey, time = Date.now) {
     // 任务形式：线上全国可见、线下按城市筛选。缺省按线下，兼容旧版客户端。
     const taskMode = p.taskMode === 'online' ? 'online' : 'offline'
     const city = taskMode === 'offline' ? text(p.city, 40) : ''
-    // 学校是第二个定位维度，可为空；为空时不写字段，兼容老任务的重试比对
-    const school = taskMode === 'offline' ? text(p.school, 20) : ''
+    // 学校是第二个定位维度，可空（只选城市也算合法）；空值不写字段，兼容老任务的重试比对
+    const school = taskMode === 'offline' ? text(p.school || '', 20, true) : ''
     const fields = { desc: text(p.desc, 300), addr: text(p.addr, 120), remark: text(p.remark || '', 300, true),
       date: text(p.date, 10), time: text(p.time, 5), category, boys, girls, unitFen, fen, taskMode, city }
     if (school) fields.school = school
     if (title) fields.title = title
     if (single) fields.single = true
+    // 加急与配图：没填就不写字段，兼容老任务的重试比对
+    if (urgent) { fields.taskUrgent = true; fields.urgentFen = urgentFen }
+    const taskImages = taskImagesOf(p.taskImages, uid)
+    const addrImages = taskImagesOf(p.addrImages, uid)
+    if (taskImages.length) fields.taskImages = taskImages
+    if (addrImages.length) fields.addrImages = addrImages
     const stamp = fields.date + 'T' + fields.time + ':00'
     // 统一按北京时间解析，避免部署服务器的时区影响任务截止时间。
     const at = Date.parse(stamp + '+08:00')
@@ -280,7 +310,14 @@ function engine(store, uid, orderKey, time = Date.now) {
     return store.run(async tx => {
       const existing = await tx.get(TASK, id)
       if (existing) {
-        check(existing.owner === uid && Object.keys(fields).every(k => existing[k] === fields[k]), '提交内容变化，请刷新任务列表')
+        // 数组字段（配图）按内容比对，引用不同但内容一样视为同一次重试
+        const same = k => {
+          const v = fields[k]
+          return Array.isArray(v)
+            ? JSON.stringify(existing[k] || []) === JSON.stringify(v)
+            : existing[k] === v
+        }
+        check(existing.owner === uid && Object.keys(fields).every(same), '提交内容变化，请刷新任务列表')
         return view(existing)
       }
       // 已有接单人可以在任务时间过后继续验收，过期的空任务不能重新招募。
@@ -309,7 +346,10 @@ function engine(store, uid, orderKey, time = Date.now) {
       check(t, '任务不存在或属于旧系统')
       const mine = t.owner === uid
       const me = t.members.find(m => m.uid === uid)
-      check(Number.isSafeInteger(t.unitFen) && t.unitFen>0 && t.fen===t.unitFen*t.capacity, '旧任务不能按新规则结算')
+      // 加急任务的总冻结额里多了一笔加急费，校验时要一起算上
+      check(Number.isSafeInteger(t.unitFen) && t.unitFen>0 &&
+        t.fen === t.unitFen*t.capacity + (Number.isSafeInteger(t.urgentFen) ? t.urgentFen : 0),
+        '旧任务不能按新规则结算')
       if (mine && op === 'settleOne' && t.members.some(m => m.uid === p.member && m.settled)) return view(t)
       if (mine && ((op === 'settle' && t.state === 'DONE') || (op === 'cancel' && t.state === 'CANCELLED'))) return view(t)
       check(t.state === 'ACTIVE', '任务已结束')
@@ -362,7 +402,9 @@ function engine(store, uid, orderKey, time = Date.now) {
         const payees = close ? unpaid : unpaid.filter(m => m.uid === p.member)
         check((close || payees.length === 1) && payees.every(m => m.proof), '请先核实领取记录和凭证')
         const charge = payees.length * t.unitFen
-        const release = close ? (t.capacity - n) * t.unitFen : 0
+        // 整单关闭时，剩余名额报酬和加急费一起退回发布者
+        const urgentFen = Number.isSafeInteger(t.urgentFen) ? t.urgentFen : 0
+        const release = close ? (t.capacity - n) * t.unitFen + urgentFen : 0
         const publisher = await load(tx, uid)
         const people = []
         for (const m of payees) people.push(await load(tx, m.uid))
@@ -370,8 +412,8 @@ function engine(store, uid, orderKey, time = Date.now) {
         if (charge) await post(tx, publisher, { taskHold: -charge },
           '任务支出 ' + money(charge) + ' · ' + label, id, now)
         if (release) {
-          // 冻结和支出均优先用充值余额，未用部分按原资金来源释放。
-          const paid = Math.max(0, t.source.paid - n*t.unitFen)
+          // 冻结和支出均优先用充值余额，未用部分按原资金来源释放。paid 不能超过本次释放额
+          const paid = Math.min(release, Math.max(0, t.source.paid - n*t.unitFen))
           await post(tx, publisher, { taskHold:-release, paid, earned:release-paid },
             '空缺名额解冻 · ' + label, id, now)
         }
@@ -432,6 +474,8 @@ function engine(store, uid, orderKey, time = Date.now) {
       }
       if (page.length < 20) break
     }
+    // 加急任务在当前这页里置顶，其余保持原有的截止时间顺序
+    visible.sort((x, y) => (y.taskUrgent ? 1 : 0) - (x.taskUrgent ? 1 : 0))
     if (store.usersInfo) {
       const users = await store.usersInfo(visible.map(v => v.ownerRef))
       visible.forEach(v => {

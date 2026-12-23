@@ -13,6 +13,20 @@
         <view class="mode-text"><text class="mode-name">线上任务</text><text class="mode-desc">全国侠客可见</text></view>
       </view>
     </view>
+    <!-- 加急：多付一笔江湖币，任务在大厅置顶并标「急」 -->
+    <view class="urgent-row">
+      <view class="urgent-head">
+        <view class="urgent-name"><text class="urgent-badge">急</text><text>加急</text></view>
+        <switch checked="{{taskUrgent}}" color="#9e2b25" bindchange="onUrgentToggle" />
+      </view>
+      <view wx:if="{{taskUrgent}}" class="urgent-fee">
+        <text class="urgent-fee-label">加急费</text>
+        <input class="urgent-fee-input" type="number" value="{{urgentFee}}" placeholder="10" bindinput="onUrgentInput" bindblur="onUrgentBlur"/>
+        <text class="urgent-fee-unit">江湖币</text>
+      </view>
+      <view class="hint">加急任务在大厅置顶并标「急」，加急费与报酬一起冻结（1 江湖币 = 1 元）。</view>
+    </view>
+
     <view wx:if="{{taskMode==='offline'}}" class="city-row" bindtap="showLoc" hover-class="city-row-hover">
       <text>选择位置</text>
       <text class="city-value {{placeText ? '' : 'placeholder'}}">{{placeText || '点击选择城市或学校（可定位）'}} ›</text>
@@ -28,6 +42,8 @@
   <view class="form-item">
     <text class="label">任务描述 <text class="star">*</text></text>
     <textarea class="textarea" placeholder="请详细描述任务内容（如：需要一个男娃来搬东西）" bindinput="onDescInput" value="{{taskDesc}}"></textarea>
+    <!-- 描述配图：拍照或相册，最多 3 张，选填 -->
+    <image-picker max="3" bind:change="onDescImages" />
   </view>
 
   <view class="form-item">
@@ -45,6 +61,8 @@
   <view class="form-item">
     <text class="label">任务地点<text wx:if="{{taskMode==='offline'}}" class="star"> *</text><text wx:else class="opt">（选填）</text></text>
     <input class="input" placeholder="{{taskMode==='online'?'如：线上沟通、腾讯会议':'请输入具体地址（如：某苑门口，某教学楼门口）'}}" bindinput="onAddrInput" value="{{taskAddr}}"/>
+    <!-- 地点实景图：帮接单人认路 -->
+    <image-picker max="3" bind:change="onAddrImages" />
   </view>
 
   <view class="form-item">
@@ -69,5 +87,5 @@
 
   <button class="submit-btn" bindtap="submitTask" loading="{{submitting}}" disabled="{{submitting}}">发布艺令</button>
   <!-- 城市 / 学校 共用一个左右分栏选择弹层 -->
-  <location-picker show="{{showLocPicker}}" tab="{{locTab}}" city="{{city}}" school="{{school}}" bind:pick="onLocPicked" bind:close="onLocClose" />
+  <location-picker show="{{showLocPicker}}" tab="{{locTab}}" city="{{city}}" school="{{school}}" bind:pick="onLocPicked" bind:clear="onLocClear" bind:close="onLocClose" />
 </view>

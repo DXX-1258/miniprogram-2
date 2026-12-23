@@ -101,6 +101,15 @@
   border-radius: 6rpx;
 }
 .mode-tag.online { color: var(--gold); background: #f6efdf; }
+/* 加急标：朱红底白字，排在最前面 */
+.urgent-tag {
+  padding: 4rpx 12rpx;
+  font-size: 22rpx;
+  color: #fff;
+  background: var(--cinnabar);
+  border-radius: 6rpx;
+  font-weight: bold;
+}
 .fav-star {
   font-size: 44rpx;
   color: var(--ink-3);

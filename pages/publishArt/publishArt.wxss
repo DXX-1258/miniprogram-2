@@ -142,3 +142,62 @@
   line-height: 1.5;
   color: var(--ink-3);
 }
+/* 加急：一行开关 + 展开后的加急费输入 */
+.urgent-row {
+  margin-top: 16rpx;
+  padding: 16rpx 20rpx 18rpx;
+  background: #fff;
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
+}
+.urgent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.urgent-name {
+  display: flex;
+  align-items: center;
+  font-size: 28rpx;
+  color: var(--ink);
+  font-weight: bold;
+}
+.urgent-badge {
+  width: 40rpx;
+  height: 40rpx;
+  line-height: 40rpx;
+  text-align: center;
+  margin-right: 12rpx;
+  background: var(--cinnabar);
+  color: #fff;
+  border-radius: 8rpx;
+  font-family: var(--font-kai);
+  font-size: 26rpx;
+}
+.urgent-fee {
+  display: flex;
+  align-items: center;
+  margin-top: 14rpx;
+  padding: 10rpx 18rpx;
+  background: var(--paper-deep);
+  border-radius: 10rpx;
+}
+.urgent-fee-label {
+  font-size: 24rpx;
+  color: var(--ink-2);
+  margin-right: 12rpx;
+}
+.urgent-fee-input {
+  flex: 1;
+  font-size: 28rpx;
+  color: var(--cinnabar);
+  font-weight: bold;
+}
+.urgent-fee-unit {
+  font-size: 24rpx;
+  color: var(--ink-3);
+  margin-left: 10rpx;
+}
+
+/* 加急提示文案（沿用快令页的写法） */
+.hint { margin-top: 14rpx; font-size: 24rpx; color: var(--ink-3); }

@@ -6,15 +6,17 @@
       <text class="lp-close" bindtap="close">×</text>
     </view>
 
-    <!-- 已选状态 -->
+    <!-- 已选状态：右侧 × 单独清空这一类，清空后留在弹层继续选 -->
     <view class="lp-current">
       <view class="lp-current-item">
         <text class="lp-current-label">城市</text>
         <text class="lp-current-val {{city ? '' : 'empty'}}">{{city || '未选'}}</text>
+        <text class="lp-current-clear" wx:if="{{city}}" data-type="city" catchtap="clearValue">×</text>
       </view>
       <view class="lp-current-item">
         <text class="lp-current-label">学校</text>
         <text class="lp-current-val {{school ? '' : 'empty'}}">{{school || '未选'}}</text>
+        <text class="lp-current-clear" wx:if="{{school}}" data-type="school" catchtap="clearValue">×</text>
       </view>
     </view>
 
@@ -33,7 +35,7 @@
               <text class="lp-locate-icon">◎</text>
               <view class="lp-locate-text">
                 <text class="lp-locate-label">定位到附近城市</text>
-                <text class="lp-locate-name">{{locatedCity}}</text>
+                <text class="lp-locate-name">{{locatedCity.name}}</text>
               </view>
             </view>
             <view class="lp-locate-btn">选择</view>
@@ -87,6 +89,15 @@
             <text class="lp-locate-arrow">›</text>
           </view>
 
+          <!-- 定位偏了（最近学校都超过 3 公里）：说明原因并给一键兜底 -->
+          <view class="lp-warn" wx:if="{{locWarn}}">
+            <text class="lp-warn-text">{{locWarn}}</text>
+            <view class="lp-warn-acts">
+              <text class="lp-warn-retry" catchtap="locateSchool">重新定位</text>
+              <view class="lp-warn-btn" catchtap="useMySchool">用我的学校</view>
+            </view>
+          </view>
+
           <!-- 定位给出的其他候选，带距离，方便判断 -->
           <block wx:if="{{locatedSchools.length > 1}}">
             <view class="lp-label">附近还有</view>
@@ -131,6 +142,12 @@
           </block>
         </block>
       </scroll-view>
+    </view>
+
+    <!-- 底部：点选项只是勾选，点「完成」才回到发布页 -->
+    <view class="lp-foot">
+      <text class="lp-foot-hint">城市和学校可以只选一个</text>
+      <view class="lp-done {{city || school ? '' : 'off'}}" bindtap="close">完成</view>
     </view>
   </view>
 </view>

@@ -1,5 +1,5 @@
 // 位置选择弹层：左边「城市 / 学校」两个大类，右边是该类的选项。
-// 点一下选项就选中并关闭（用户确认的交互）。城市和学校是两个独立字段，互不覆盖。
+// 点选项只勾选不关闭，城市和学校各选一个后点底部「完成」才回发布页。
 const { CITIES, HOT_CITIES, nearestCity } = require('../../services/cities')
 const { SCHOOL_NAMES, HOT_SCHOOLS, MY_SCHOOL, searchSchools, nearbySchools } = require('../../services/schools')
 
@@ -18,13 +18,16 @@ Component({
     allCities: CITIES,
     cityKeyword: '',
     cityResult: CITIES,
-    locatedCity: '',
+    // 定位结果存 { name, km }，wxml 里必须取字段，直接渲染对象会显示成 [object Object]
+    locatedCity: null,
     mySchool: MY_SCHOOL,
     hotSchools: HOT_SCHOOLS,
     allSchools: SCHOOL_NAMES,
     schoolKeyword: '',
     schoolResult: SCHOOL_NAMES,
     locatedSchools: [],
+    // 定位结果离得太远时给一句提醒（手机给的是模糊位置时很常见）
+    locWarn: '',
     locating: false
   },
 
@@ -34,8 +37,8 @@ Component({
       // 每次打开都重置状态，避免上次的搜索词和定位结果残留
       this.setData({
         active: this.data.tab === 'school' ? 'school' : 'city',
-        cityKeyword: '', cityResult: CITIES, locatedCity: '',
-        schoolKeyword: '', schoolResult: SCHOOL_NAMES, locatedSchools: [],
+        cityKeyword: '', cityResult: CITIES, locatedCity: null,
+        schoolKeyword: '', schoolResult: SCHOOL_NAMES, locatedSchools: [], locWarn: '',
         locating: false
       })
     }
@@ -73,7 +76,10 @@ Component({
         type: 'gcj02',
         success: (res) => {
           const near = nearestCity(res.latitude, res.longitude)
-          this.setData({ locating: false, locatedCity: near || '' })
+          this.setData({
+            locating: false,
+            locatedCity: near ? { name: near.city, km: Number(near.distanceKm) || 0 } : null
+          })
           if (!near) wx.showToast({ title: '定位失败，请手动选择', icon: 'none' })
         },
         fail: () => {
@@ -91,7 +97,13 @@ Component({
         type: 'gcj02',
         success: (res) => {
           const list = nearbySchools(res.latitude, res.longitude, 3)
-          this.setData({ locating: false, locatedSchools: list })
+          // 最近的一所都超过 3 公里，多半是手机给的是模糊位置，提醒用户手动选
+          const far = list.length && list[0].meters > 3000
+          this.setData({
+            locating: false,
+            locatedSchools: list,
+            locWarn: far ? '定位可能不准：最近的是' + list[0].name + '，离你 ' + list[0].distanceText : ''
+          })
           if (!list.length) wx.showToast({ title: '附近没有收录的学校，请搜索或手动输入', icon: 'none' })
         },
         fail: () => {
@@ -114,7 +126,19 @@ Component({
     /* 选中 */
     onPickCity(e) { this.pick('city', e.currentTarget.dataset.value) },
     onPickSchool(e) { this.pick('school', e.currentTarget.dataset.value) },
-    useLocatedCity() { if (this.data.locatedCity) this.pick('city', this.data.locatedCity) },
+    useLocatedCity() {
+      if (!this.data.locatedCity) return
+      this.pick('city', this.data.locatedCity.name)
+    },
+    // 定位偏了的时候，一键用自己学校
+    useMySchool() { this.pick('school', this.data.mySchool) },
+
+    // 清空已选的城市或学校：只清那一项，弹层不关，方便接着重新选
+    clearValue(e) {
+      const type = e.currentTarget.dataset.type
+      if (type !== 'city' && type !== 'school') return
+      this.triggerEvent('clear', { type })
+    },
 
     // 搜索词不在库里时直接当校名用
     useCustomSchool() {
@@ -127,9 +151,9 @@ Component({
       this.pick('school', k)
     },
 
+    // 点选项只是勾上，弹层不关；城市和学校可以各选一个，点底部「完成」才回发布页
     pick(type, value) {
       this.triggerEvent('pick', { type, value: value || '' })
-      this.triggerEvent('close')
     }
   }
 })

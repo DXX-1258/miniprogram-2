@@ -23,7 +23,10 @@ Page({
           ? (Number(info.boys) > 0 && Number(info.girls) > 0 ? '性别不限' : Number(info.boys) > 0 ? '只限男生' : '只限女生')
           : '',
         unitText: money(info.unitFen),
-        fenText: money(info.fen)
+        fenText: money(info.fen),
+        // 加急：成功页多给一行说明，加急费已含在冻结总额里
+        taskUrgent: !!info.urgent,
+        urgentText: info.urgent ? money(info.urgentFen) + ' 江湖币（已含在冻结额内）' : ''
       }
     })
     try { wx.removeStorageSync('jh_last_publish') } catch (e) {}

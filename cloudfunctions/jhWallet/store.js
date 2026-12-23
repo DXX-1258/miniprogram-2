@@ -34,6 +34,11 @@ function cloudStore(db, mode = 'live') {
       return url.startsWith('cloud://') && url.split('/').slice(3).join('/').startsWith('jhProof/'+uid+'/') &&
         /^cloud:\/\/[^/]+\/jhProof\/[A-Za-z0-9_-]+\/[A-Za-z0-9]+\.jpg$/.test(url)
     },
+    // 任务配图允许发布时自己上传的 jhTask/ 目录，规则与凭证图一致
+    allowTaskImage(url, uid) {
+      return url.startsWith('cloud://') && url.split('/').slice(3).join('/').startsWith('jhTask/'+uid+'/') &&
+        /^cloud:\/\/[^/]+\/jhTask\/[A-Za-z0-9_-]+\/[A-Za-z0-9]+\.jpg$/.test(url)
+    },
     run(work) {
       return db.runTransaction(async raw => {
         // 暂存写集，先完成所有读取与检查，避免事务内读写穿插。

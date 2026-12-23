@@ -39,6 +39,12 @@ function display(task) {
     genderLimitText: task.single ? (boys > 0 && girls > 0 ? '性别不限' : boys > 0 ? '只限男生' : '只限女生') : '',
     myProofInfo: me && me.proof ? { ...me.proof, isConfirm: !!me.settled } : null,
     needsGender, action, amount: api.money(task.fen),
+    // 加急：大厅里标「急」，详情页显示加急费
+    taskUrgent: !!task.taskUrgent,
+    urgentFenText: api.money(task.urgentFen || 0),
+    // 任务配图，老任务没有这两个字段时统一补成空数组，页面可以直接取 .length
+    taskImages: Array.isArray(task.taskImages) ? task.taskImages : [],
+    addrImages: Array.isArray(task.addrImages) ? task.addrImages : [],
     ownerTrustText: task.ownerTrust === null || task.ownerTrust === undefined
       ? '暂无评价' : task.ownerTrust + ' 分',
     ownerVerified: !!task.ownerVerified,

@@ -67,6 +67,16 @@ Page({
     const urls = task.myProofInfo ? task.myProofInfo.images : proofImgList
     wx.previewImage({ current: e.currentTarget.dataset.src, urls })
   },
+  // 任务配图（描述图 / 地点实景）全屏预览，同一组内左右滑
+  previewTaskImage(e) {
+    const { task } = this.data
+    if (!task) return
+    const group = e.currentTarget.dataset.group === 'addr' ? task.addrImages : task.taskImages
+    const urls = (group || []).filter(Boolean)
+    if (!urls.length) return
+    const index = Number(e.currentTarget.dataset.index) || 0
+    wx.previewImage({ current: urls[index] || urls[0], urls })
+  },
   async submitProof() {
     const { task, submitting, proofImgList, proofDesc } = this.data
     if (submitting || !task || task.legacy || task.myProofInfo) return
