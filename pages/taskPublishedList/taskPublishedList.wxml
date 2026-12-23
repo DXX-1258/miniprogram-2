@@ -1,5 +1,5 @@
 <!-- 我的发布任务 -->
-<view class="page-title">{{detailId ? '任务详情' : '我发布的任务'}}</view>
+<view class="page-title">{{proofUid ? '凭证详情' : detailId ? '任务详情' : '我发布的任务'}}</view>
 <scroll-view class="task-list" scroll-y bindscrolltolower="next">
   <!-- 整张摘要卡进入独立详情页，列表不挂载审核和支付按钮。 -->
   <block wx:if="{{!detailId}}">
@@ -23,6 +23,47 @@
       </view>
     </view>
   </block>
+  <!-- 以独立页面展示一名接单人的凭证；图文、验收和退回不在成员列表展开。 -->
+  <block wx:elif="{{proofUid}}">
+    <view class="task-item" wx:for="{{taskList}}" wx:key="_id">
+      <view class="task-info"><text class="title">{{item.taskTitle || '旧任务'}}</text></view>
+      <view wx:for="{{item.members}}" wx:for-item="m" wx:key="uid">
+        <view class="proof-heading">
+          <text class="member-name">{{m.peerName}}</text>
+          <text class="proof-state">{{m.settled ? '已验收' : '已提交凭证'}}</text>
+        </view>
+        <view class="proof-meta" wx:if="{{m.proofTime}}">提交时间：{{m.proofTime}}</view>
+        <view class="proof-meta" wx:if="{{!item.legacy}}">每人报酬：{{item.taskMoney}} 江湖币{{item.mock ? '（模拟）' : ''}}</view>
+        <block wx:if="{{m.proof.desc}}">
+          <view class="proof-label">凭证说明</view>
+          <text class="proof-text" selectable>{{m.proof.desc}}</text>
+        </block>
+        <block wx:if="{{m.proof.images.length}}">
+          <view class="proof-label">凭证图片</view>
+          <view class="evidence">
+            <image wx:for="{{m.proof.images}}" wx:for-item="src" wx:key="*this"
+              src="{{src}}" mode="aspectFill" catchtap="preview" data-src="{{src}}"/>
+          </view>
+        </block>
+        <view class="proof-actions" wx:if="{{!item.legacy && !m.settled}}">
+          <block wx:if="{{reject}}">
+            <textarea class="jh-textarea" maxlength="120" placeholder="请输入退回原因" value="{{reason}}" bindinput="onReasonInput" disabled="{{busy}}"/>
+            <view class="btn-row">
+              <button class="jh-btn jh-btn-ghost" bindtap="close" disabled="{{busy}}">取消</button>
+              <button class="jh-btn red-btn" bindtap="send" disabled="{{busy}}">确认退回</button>
+            </view>
+          </block>
+          <view class="btn-row" wx:else>
+            <button class="jh-btn jh-btn-ghost" catchtap="rejectProof" data-member="{{m.uid}}" data-taskid="{{item._id}}" disabled="{{busy}}">退回凭证</button>
+            <button class="jh-btn green-btn" catchtap="confirmFinish" data-taskid="{{item._id}}" data-member="{{m.uid}}" disabled="{{busy}}">验收并支付</button>
+          </view>
+        </view>
+        <view class="btn-row">
+          <button class="jh-btn jh-btn-ghost" catchtap="chatWithTaker" data-openid="{{m.uid}}" data-taskid="{{item._id}}">联系领取人</button>
+        </view>
+      </view>
+    </view>
+  </block>
   <block wx:else>
     <view class="task-item" wx:for="{{taskList}}" wx:key="_id">
       <view class="task-info"><text class="title">{{item.taskTitle || '旧任务'}}</text></view>
@@ -41,22 +82,21 @@
       </view>
 
       <view wx:if="{{!item.count}}">暂无接单人</view>
-      <!-- 外层 item._id 定位任务，内层 m.uid 定位领取人。审核、退回和聊天都要对应到本人。 -->
-      <view wx:for="{{item.members}}" wx:for-item="m" wx:for-index="pos" wx:key="uid">
-        <view class="task-info">
-          <text>接单人 {{(pos + 1)}}{{m.gender ? "（" + m.gender + "）" : ""}} · {{m.settled ? '已到账 ' + item.taskMoney : m.proof ? '待验收' : '待提交凭证'}}</text>
-          <text class="peer-trust" wx:if="{{!item.legacy && m.uid}}">信誉 {{m.peerTrust === null || m.peerTrust === undefined ? '暂无评价' : m.peerTrust + ' 分'}}{{m.peerVerified ? ' · 已认证' : ''}} <text class="peer-link" catchtap="goPeerProfile" data-openid="{{m.uid}}">查看名片 ›</text></text>
-          <text wx:if="{{m.proof.desc}}">凭证说明：{{m.proof.desc}}</text>
-          <image wx:for="{{m.proof.images}}" wx:for-item="src" wx:for-index="imgIndex" wx:key="*this" src="{{src}}" mode="aspectFill" style="width:140rpx;height:140rpx;margin-right:10rpx" catchtap="preview" data-src="{{src}}"/>
+      <!-- 昵称只用于展示，成员点击、联系和验收都用当前接单人的编号。 -->
+      <view class="proof-label" wx:if="{{item.members.length}}">接单人（{{item.members.length}}）</view>
+      <view class="member-row" wx:for="{{item.members}}" wx:for-item="m" wx:key="uid">
+        <view class="member-summary {{m.submitted ? 'submitted' : 'pending'}}"
+          bindtap="openProof" data-member="{{m.uid}}" hover-class="member-pressed">
+          <text class="member-name">{{m.peerName}}</text>
+          <text class="member-status">{{m.submitted ? (m.settled ? '已提交 · 已验收' : '已提交凭证') : '未提交凭证'}}</text>
+          <text class="member-arrow">›</text>
         </view>
-        <view class="btn-row">
-          <button wx:if="{{!item.legacy && m.proof && !m.settled}}" class="green-btn" catchtap="confirmFinish" data-taskid="{{item._id}}" data-member="{{m.uid}}" disabled="{{busy}}">{{item.capacity > 1 ? '验收并支付给接单人 ' + (pos + 1) : '确认任务已结束'}}</button>
-          <button class="blue-btn" catchtap="chatWithTaker" data-openid="{{m.uid}}" data-taskid="{{item._id}}">联系领取人</button>
-        </view>
-        <button wx:if="{{!item.legacy && m.proof && !m.settled}}" size="mini" catchtap="rejectProof" data-member="{{m.uid}}" data-taskid="{{item._id}}" disabled="{{busy}}">退回凭证</button>
-        <view wx:if="{{reject && reject.task.id === item.id && reject.member === m.uid}}">
-          <textarea maxlength="120" placeholder="请输入退回原因" value="{{reason}}" bindinput="onReasonInput"/>
-          <view class="btn-row"><button bindtap="close">取消</button><button class="red-btn" bindtap="send" disabled="{{busy}}">确认退回</button></view>
+        <view class="member-links">
+          <view wx:if="{{!item.legacy && m.uid}}" catchtap="goPeerProfile" data-openid="{{m.uid}}">
+            信誉 {{m.peerTrust === null || m.peerTrust === undefined ? '暂无评价' : m.peerTrust + ' 分'}}{{m.peerVerified ? ' · 已认证' : ''}}
+            <text class="peer-link">查看名片 ›</text>
+          </view>
+          <text class="peer-link contact" catchtap="chatWithTaker" data-openid="{{m.uid}}" data-taskid="{{item._id}}">联系领取人</text>
         </view>
       </view>
       <view class="btn-row" wx:if="{{mock && item.legacy && !item.linkUnknown}}">
@@ -69,5 +109,5 @@
       </view>
     </view>
   </block>
-  <view class="empty-tip" wx:if="{{loaded && !taskList.length}}">{{detailId ? '该任务已结束或无法查看' : '暂无你发布的任务'}}</view>
+  <view class="empty-tip" wx:if="{{loaded && !taskList.length}}">{{proofUid ? '任务未完成，暂时无法查看' : detailId ? '该任务已结束或无法查看' : '暂无你发布的任务'}}</view>
 </scroll-view>

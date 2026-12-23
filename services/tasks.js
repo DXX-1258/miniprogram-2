@@ -91,6 +91,27 @@ async function list(scope, options = {}, previous = []) {
   return { items: previous.concat(data.map(t => scope === 'market' ? card(display(t)) : display(t))), more: data.length === 20 }
 }
 
+// 新详情和旧列表共用上传流程。只把云文件编号写入当前接单人的凭证。
+async function submitProof(task, paths, note) {
+  const uid = getApp().globalData.openid
+  if (!uid || !task || task.legacy || !task.me || task.me.uid !== uid) throw new Error('请重新进入已领取的任务')
+  if (task.me.proof || task.me.settled) throw new Error('该任务已提交凭证')
+  note = (note || '').trim()
+  if (!note && !paths.length) throw new Error('请上传图片或填写说明')
+  if (note.length > 300 || paths.length > 3) throw new Error('说明最多 300 字，图片最多 3 张')
+  const images = []
+  for (const filePath of paths) {
+    const res = await wx.cloud.uploadFile({
+      cloudPath: 'jhProof/' + uid + '/' + api.nonce() + '.jpg',
+      filePath
+    })
+    if (!res.fileID) throw new Error('图片上传失败，请重试')
+    images.push(res.fileID)
+  }
+  if (uid !== getApp().globalData.openid) throw new Error('登录账号已变化，请刷新')
+  return submit('proof', task, { images, note })
+}
+
 // 验收时带上发布者看见的版本、人数和金额。发生变更时由账本拒绝过期操作。
 async function submit(op, task, extra = {}) {
   if (task && task.legacy) throw new Error('旧任务没有冻结报酬，无法从江湖币账本结算')
@@ -98,11 +119,26 @@ async function submit(op, task, extra = {}) {
 
   // 领取任务、提交凭证时顺手订阅「验收到账」「凭证退回」两条通知
   if (op === 'take' || op === 'proof') await askSubscribe(['settled', 'rejected'])
+  if (op === 'proof' && (!task.me || task.me.uid !== getApp().globalData.openid)) {
+    throw new Error('登录账号已变化，请刷新')
+  }
 
-  const data = await api.call(op, {
+  const params = {
     id: task.id, version: task.version, count: task.count,
     fen: task.fen, unitFen: task.unitFen, ...extra
-  })
+  }
+  let data
+  try {
+    data = await api.call(op, params)
+  } catch (err) {
+    // 多人同时交凭证时，前一个人提交会使版本变化。仅自己的同一次接单仍待提交时，
+    // 复用已经上传的文件重试一次；验收、付款等操作绝不自动重试。
+    if (op !== 'proof' || err.message !== '任务已更新，请刷新后确认') throw err
+    const fresh = await detail(task.id, false)
+    if (!fresh || fresh.me.uid !== task.me.uid || fresh.me.joinedAt !== task.me.joinedAt ||
+      fresh.me.proof || fresh.me.settled || fresh.me.reason !== task.me.reason) throw err
+    data = await api.call('proof', { ...params, version: fresh.version, count: fresh.count })
+  }
 
   // 成功后通知对方，不阻塞、不影响任务状态
   if (op === 'take') pushNotice('taken', task.id)
@@ -135,4 +171,4 @@ async function combine(paid, original, fallback) {
   }
 }
 
-module.exports = { list, submit, combine, card, display, denied, openDetail, detail }
+module.exports = { list, submit, submitProof, combine, card, display, denied, openDetail, detail }

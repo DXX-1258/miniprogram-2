@@ -2,22 +2,68 @@ const app = getApp()
 const db = wx.cloud.database()
 const tasks = require('../../services/tasks')
 const api = require('../../services/api')
+const noProof = '任务未完成，暂时无法查看'
 Page({
   data: {
-    detailId: "", loaded: false, taskList: [], mock: api.mock, busy: false, reject: null, reason: ''
+    detailId: "", proofUid: "", loaded: false, taskList: [], mock: api.mock, busy: false, reject: null, reason: ''
   },
   // 同一个页面用新实例展示详情，返回时仍保留原列表和滚动位置。
   onLoad(options = {}) {
     if (!options.taskId) return
     this.legacyDetail = options.legacy === '1'
-    this.setData({ detailId: options.taskId })
-    wx.setNavigationBarTitle({ title: '任务详情' })
+    this.setData({ detailId: options.taskId, proofUid: options.member || '' })
+    wx.setNavigationBarTitle({ title: options.member ? '凭证详情' : '任务详情' })
   },
   openPublished(e) {
     const task = this.data.taskList.find(t => t._id === e.currentTarget.dataset.taskid)
     if (!task || this.data.detailId) return
     wx.navigateTo({ url: '/pages/taskPublishedList/taskPublishedList?taskId=' +
       encodeURIComponent(task._id) + (task.legacy ? '&legacy=1' : '') })
+  },
+  // 同名接单人也按 uid 区分。只传任务和成员编号，详情页重新核对发布人和最新凭证。
+  async openProof(e) {
+    const task = this.data.taskList[0]
+    if (!task || !this.data.detailId || this.data.busy || this.data.proofUid || this.loading) return
+    const uid = e.currentTarget.dataset.member
+    let member = task.members.find(m => m.uid === uid)
+    // 发布者停留在页面期间，接单人可能刚交了凭证，点红色行时先刷新一次。
+    if (member && !member.submitted) {
+      if (!await this.loadMyPublishTask()) return
+      const updated = this.data.taskList[0]
+      member = updated && updated.members.find(m => m.uid === uid)
+    }
+    if (!member || !member.submitted) {
+      return wx.showModal({ title: '操作提示', content: noProof, showCancel: false })
+    }
+    wx.navigateTo({ url: '/pages/taskPublishedList/taskPublishedList?taskId=' +
+      encodeURIComponent(task._id) + '&member=' + encodeURIComponent(member.uid) +
+      (task.legacy ? '&legacy=1' : '') })
+  },
+  async memberView(task) {
+    const uid = this.data.proofUid
+    // 列表只显示状态。凭证页只取当前选中人的图片与说明。
+    const members = task.members.filter(m => !uid || m.uid === uid)
+    if (uid && (!members.length || !members[0].proof)) return null
+    // 新任务自带 peerName。旧记录缺失时只补查昵称，不读取头像。
+    const missing = members.filter(m => !m.peerName).map(m => m.uid)
+    const names = new Map()
+    if (missing.length) {
+      try {
+        const res = await db.collection('users').where({ _openid: db.command.in(missing) })
+          .field({ _openid: true, name: true }).get()
+        res.data.forEach(u => names.set(u._openid, u.name))
+      } catch (err) {
+        // 无权读取旧资料时，仍允许发布者查看和处理现有凭证。
+        console.warn('暂时无法读取接单人昵称')
+      }
+    }
+    return { ...task, members: members.map(m => {
+      const { proof, ...info } = m
+      const name = String(m.peerName || names.get(m.uid) || '').trim()
+      return { ...info, peerName: name || '接单人 ' + (task.members.indexOf(m) + 1),
+        submitted: !!proof, proof: uid ? proof : null,
+        proofTime: uid && proof.now ? api.date(proof.now) : '' }
+    }) }
   },
   // 卡片只保存摘要，接单人和凭证不传给列表视图。
   summary(t) {
@@ -92,7 +138,7 @@ Page({
       // 旧凭证按接单人匹配，只展示，不开放未冻结任务的付款操作。
       const members = Array.from(receiveMap[t._id] || []).map(uid => {
         const proof = proofs.find(p => p.takerOpenid === uid && (!p._openid || p._openid === uid))
-        return { uid, proof: proof ? { desc: proof.desc || '', images: proof.imgList || [] } : null }
+        return { uid, proof: proof ? { desc: proof.desc || '', images: proof.imgList || [], now: proof.createTime } : null }
       })
       arr.push({
         ...t,
@@ -121,10 +167,11 @@ Page({
     this.loading = true
     try {
       if (this.data.detailId) {
-        const task = await this.publishedDetail(openid, this.data.detailId)
+        const original = await this.publishedDetail(openid, this.data.detailId)
+        const task = original && await this.memberView(original)
         if (openid !== app.globalData.openid) return
         this.setData({ taskList: task ? [task] : [], loaded: true })
-        return
+        return true
       }
       const [result, original] = await tasks.combine(
         tasks.list('mine', {}, next ? this.data.taskList.filter(t => !t.legacy) : []),
@@ -177,9 +224,13 @@ Page({
     const { taskid, member } = e.currentTarget.dataset
     const task = this.data.taskList.find(t => t._id === taskid)
     if (!task || task.legacy || this.data.busy) return
+    const taker = member && task.members.find(m => m.uid === member)
+    if (member || this.data.proofUid) {
+      if (member !== this.data.proofUid || !taker || !taker.proof || taker.settled) return
+    }
     const one = task.capacity > 1 && member
     const message = one
-      ? '支付给此人 ' + task.taskMoney + ' 江湖币，其他名额不受影响。'
+      ? '支付给「' + taker.peerName + '」' + task.taskMoney + ' 江湖币，其他名额不受影响。'
       : '本次结算 ' + task.toPay + ' 江湖币。' +
         (task.open ? '结束招募并退回空缺预算 ' + task.release + ' 江湖币。' : '') + '确认后不可撤销。'
     if (!await api.confirm(one ? '确认支付给此人' : '确认结束任务', message + (api.mock ? ' 本次为模拟结算。' : ''))) return
@@ -196,7 +247,13 @@ Page({
       }
       wx.showToast({ title: api.mock ? "模拟结算成功" : "确认成功，报酬已发放", icon: "success" })
       this.close()
-      if (updated.state === 'DONE') return wx.navigateBack()
+      // 最后一人结清后，跳过已归档任务的管理页，回到任务列表。
+      if (updated.state === 'DONE') {
+        const stack = getCurrentPages()
+        const previous = stack[stack.length - 2]
+        const inDetail = this.data.proofUid && previous && previous.data && previous.data.detailId === taskid
+        return wx.navigateBack({ delta: inDetail ? 2 : 1 })
+      }
       await this.loadMyPublishTask()
     } catch (err) {
       api.error(err)
@@ -223,11 +280,13 @@ Page({
   },
   preview(e) {
     const current = e.currentTarget.dataset.src
-    wx.previewImage({ current, urls: [current] })
+    const member = this.data.taskList[0].members[0]
+    if (member && member.proof) wx.previewImage({ current, urls: member.proof.images })
   },
   rejectProof(e) {
     const { taskid, member } = e.currentTarget.dataset
     const task = this.data.taskList.find(t => t._id === taskid)
+    if (!task || task.legacy || this.data.busy || !member || member !== this.data.proofUid) return
     this.setData({ reject: { task, member }, reason: '' })
   },
   onReasonInput(e) {
@@ -245,11 +304,12 @@ Page({
       await tasks.submit('reject', reject.task, { member: reject.member, reason })
       api.toast('凭证已退回')
       this.close()
+      wx.navigateBack()
     } catch (err) {
       api.error(err)
+      await this.loadMyPublishTask()
     } finally {
       this.setData({ busy: false })
-      await this.loadMyPublishTask()
     }
   },
   // 查看接单人的公开信誉档案

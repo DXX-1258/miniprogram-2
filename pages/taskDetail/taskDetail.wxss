@@ -72,3 +72,27 @@
   color: var(--bamboo);
 }
 .trust-link { color: var(--cinnabar); }
+
+/* 详情内的凭证表单沿用全局宣纸色板。 */
+.proof-help { color: var(--ink-2); font-size: 25rpx; }
+.proof-note { height: 154rpx; margin-top: 16rpx; line-height: 1.6; }
+.proof-photos { display: flex; gap: 16rpx; margin-top: 22rpx; }
+.proof-photo { position: relative; width: 29%; height: 160rpx; border-radius: 12rpx; }
+.proof-photo image { width: 100%; height: 100%; border-radius: inherit; }
+.remove-photo {
+  position: absolute; top: -10rpx; right: -8rpx;
+  width: 46rpx; line-height: 46rpx; text-align: center;
+  background: var(--ink-2); color: white; border-radius: 50%; font-size: 34rpx;
+}
+.add-photo {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  border: 1rpx dashed var(--gold); color: var(--ink-2); font-size: 24rpx;
+  box-sizing: border-box;
+}
+.add-photo text { font-size: 46rpx; color: var(--cinnabar); line-height: 1.2; }
+.proof-submit { width: 100%; margin-top: 32rpx; }
+.proof-result, .proof-reason {
+  margin: 12rpx 0; padding: 14rpx 20rpx; border-radius: 12rpx; font-size: 26rpx;
+  background: var(--bamboo-soft); color: var(--bamboo);
+}
+.proof-reason { background: var(--cinnabar-soft); color: var(--cinnabar); }
