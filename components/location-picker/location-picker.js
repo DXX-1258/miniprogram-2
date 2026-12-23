@@ -1,5 +1,5 @@
 // 位置选择弹层：左边「城市 / 学校」两个大类，右边是该类的选项。
-// 点一下选项就选中并关闭（用户确认的交互）。城市和学校是两个独立字段，互不覆盖。
+// 点选项只勾选不关闭，城市和学校各选一个后点底部「完成」才回发布页。
 const { CITIES, HOT_CITIES, nearestCity } = require('../../services/cities')
 const { SCHOOL_NAMES, HOT_SCHOOLS, MY_SCHOOL, searchSchools, nearbySchools } = require('../../services/schools')
 
@@ -141,9 +141,9 @@ Component({
       this.pick('school', k)
     },
 
+    // 点选项只是勾上，弹层不关；城市和学校可以各选一个，点底部「完成」才回发布页
     pick(type, value) {
       this.triggerEvent('pick', { type, value: value || '' })
-      this.triggerEvent('close')
     }
   }
 })

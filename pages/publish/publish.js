@@ -68,7 +68,7 @@ Page({
     this.setData({ showLocPicker: true, locTab })
   },
   onLocClose() { this.setData({ showLocPicker: false }) },
-  // 点一下就选中并关闭（弹层自己会发 close）
+  // 弹层里点选项只勾选，点底部「完成」才关闭
   onLocPicked(e) {
     const { type, value } = e.detail || {}
     const patch = {}

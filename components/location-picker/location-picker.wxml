@@ -134,5 +134,11 @@
         </block>
       </scroll-view>
     </view>
+
+    <!-- 底部：点选项只是勾选，点「完成」才回到发布页 -->
+    <view class="lp-foot">
+      <text class="lp-foot-hint">城市和学校可以只选一个</text>
+      <view class="lp-done {{city || school ? '' : 'off'}}" bindtap="close">完成</view>
+    </view>
   </view>
 </view>

@@ -283,3 +283,28 @@ page {
   font-size: 22rpx;
   color: var(--ink-3);
 }
+
+/* 底部完成条：勾好城市/学校后点这里回发布页 */
+.lp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 32rpx 10rpx;
+  border-top: 1rpx solid var(--line);
+  background: var(--paper-soft);
+}
+.lp-foot-hint {
+  font-size: 22rpx;
+  color: var(--ink-3);
+}
+.lp-done {
+  padding: 16rpx 60rpx;
+  background: var(--cinnabar);
+  color: #fff;
+  font-size: 28rpx;
+  letter-spacing: 4rpx;
+  border-radius: 999rpx;
+}
+.lp-done.off {
+  background: #c9c3b6;
+}
