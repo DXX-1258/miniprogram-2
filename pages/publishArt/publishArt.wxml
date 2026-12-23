@@ -17,6 +17,12 @@
       <text>所在城市</text>
       <text class="city-value {{city ? '' : 'placeholder'}}">{{city || '点击选择城市（可定位）'}} ›</text>
     </view>
+    <!-- 学校是第二个定位维度：和城市互不覆盖，可都选也可只选一个 -->
+    <view wx:if="{{taskMode==='offline'}}" class="city-row" bindtap="showSchool" hover-class="city-row-hover">
+      <text>所在学校</text>
+      <text class="city-value {{school ? '' : 'placeholder'}}">{{school || '点击选择学校（可定位/搜索）'}} ›</text>
+    </view>
+    <view wx:if="{{taskMode==='offline'}}" class="loc-hint">城市和学校至少要选一个；都选表示「这个城市里的这所学校」。</view>
   </view>
 
   <view class="form-item">
@@ -67,6 +73,7 @@
   </view>
 
   <button class="submit-btn" bindtap="submitTask" loading="{{submitting}}" disabled="{{submitting}}">发布艺令</button>
-  <!-- 城市选择弹层 -->
+  <!-- 城市 / 学校 选择弹层 -->
   <city-picker show="{{showCityPicker}}" value="{{city}}" bind:select="onCitySelected" bind:close="onCityPickerClose" />
+  <school-picker show="{{showSchoolPicker}}" value="{{school}}" bind:select="onSchoolSelected" bind:close="onSchoolPickerClose" />
 </view>
