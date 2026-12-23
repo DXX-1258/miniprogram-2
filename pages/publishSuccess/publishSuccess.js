@@ -12,7 +12,10 @@ Page({
       info: {
         ...info,
         categoryLabel: LABELS[info.category] || '江湖令',
-        modeLabel: info.taskMode === 'online' ? '线上 · 全国' : '线下 · ' + info.city,
+        modeLabel: info.taskMode === 'online'
+          ? '线上 · 全国'
+          : '线下 · ' + ([info.city, info.school].filter(Boolean).join(' · ') || '同城'),
+        placeText: [info.city, info.school].filter(Boolean).join(' · '),
         total: info.single ? 1 : Number(info.boys) + Number(info.girls),
         // 单人任务的性别要求按男女名额还原成一句人话
         single: !!info.single,

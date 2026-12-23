@@ -27,9 +27,12 @@ Page({
     taskBoyNum: 1,
     taskGirlNum: 0,
     taskMode: 'offline',
+    // 两个定位维度：城市管「同城」，学校管「校园圈」，互相独立
     city: '',
+    school: '',
     cities: CITIES,
     showCityPicker: false,
+    showSchoolPicker: false,
     submitting: false,
     // 下面三个是纯展示文案，随人数和金额变化
     quotaText: '',
@@ -47,11 +50,16 @@ Page({
   },
 
   setOffline() { this.setData({ taskMode: 'offline' }) },
-  setOnline() { this.setData({ taskMode: 'online', city: '' }) },
+  setOnline() { this.setData({ taskMode: 'online', city: '', school: '' }) },
   showCity() { this.setData({ showCityPicker: true }) },
   onCityPickerClose() { this.setData({ showCityPicker: false }) },
   onCitySelected(e) {
     this.setData({ city: e.detail.city, showCityPicker: false })
+  },
+  showSchool() { this.setData({ showSchoolPicker: true }) },
+  onSchoolPickerClose() { this.setData({ showSchoolPicker: false }) },
+  onSchoolSelected(e) {
+    this.setData({ school: e.detail.school, showSchoolPicker: false })
   },
 
   // 单人 / 多人切换
@@ -180,6 +188,9 @@ Page({
     if (!form.taskTitle) return api.toast('请填写任务标题')
     if (!form.taskDesc.trim()) return api.toast('请填写任务描述')
     if (!form.date || !form.time) return api.toast('请选择任务时间')
+    if (form.taskMode === 'offline' && !String(form.city || '').trim() && !String(form.school || '').trim()) {
+      return api.toast('请至少选择所在城市或所在学校')
+    }
     if (form.taskMode === 'offline' && !form.taskAddr.trim()) return api.toast('请填写任务地点')
     if (!p.count) return api.toast('请至少安排 1 个名额')
     if (form.taskType === 'multi' && p.count > MAX_SEATS) return api.toast('合计最多 ' + MAX_SEATS + ' 人')

@@ -28,6 +28,10 @@ function display(task) {
   return {
     ...task, mock: api.mock, _id: task.id, _openid: task.owner, taskClass: task.category,
     taskTitle: task.title, taskDesc: task.desc, taskAddr: task.addr, taskRemark: task.remark,
+    // 城市 + 学校两个定位维度拼一行展示，都没填就显示「同城」
+    city: task.city || '',
+    school: task.school || '',
+    placeText: [task.city, task.school].filter(Boolean).join(' · ') || '同城',
     taskTime: task.date + ' ' + task.time, takeTime: me ? api.date(me.joinedAt) : '',
     taskBoyNum: boys, taskGirlNum: girls, taskMoney: api.money(unitFen),
     // 单人任务：不限性别在云端存成「男1女1」，这里还原成一句人话给页面展示
