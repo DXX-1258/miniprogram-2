@@ -20,16 +20,17 @@
 <view class="filter-tip" wx:if="{{cityFilter}}">已筛选 {{cityFilter}} 的线下任务 · 线上任务全国可见</view>
 
 <view class="task-list" wx:if="{{taskList.length > 0}}">
-  <view class="task-item" wx:for="{{taskList}}" wx:key="_id" bindtap="goTaskDetail" data-taskid="{{item._id}}">
+  <view class="task-item {{item.taken ? 'taken' : ''}}" wx:for="{{taskList}}" wx:key="_id" bindtap="goTaskDetail" data-taskid="{{item._id}}">
     <view class="task-summary">
       <view class="task-head">
         <view class="head-left">
           <text class="type-tag">{{item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令'}}</text>
           <text class="mode-tag {{item.taskMode==='online'?'online':''}}">{{item.taskMode==='online'?'线上':'线下'}}</text>
           <text class="task-count">已领 {{item.count}}/{{item.capacity}} 人</text>
+          <text class="taken-tag" wx:if="{{item.taken}}">已领取</text>
           <text class="trust-chip" wx:if="{{!item.legacy && item.ownerTrustText}}">雇主 {{item.ownerTrustText}}{{item.ownerVerified ? ' ✓' : ''}}</text>
         </view>
-        <view class="fav-star {{item.favorited ? 'on' : ''}}" catchtap="toggleFavorite" data-taskid="{{item._id}}" data-index="{{index}}">☆</view>
+        <view class="fav-star {{item.favorited ? 'on' : ''}}" catchtap="toggleFavorite" data-taskid="{{item._id}}" data-index="{{index}}">{{item.favorited ? '★' : '☆'}}</view>
       </view>
       <view class="task-info">
         <text class="title">{{item.taskTitle || (item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令') + ' · 旧任务'}}</text>
@@ -47,12 +48,14 @@
     </view>
     <!-- 领取后才有发布者信息。联系按钮独立响应，点卡片其他位置仍可看详情。 -->
     <block wx:if="{{item.joined}}">
-      <view class="joined">已领取</view>
+      <view class="joined">已领取 · 查看任务进度</view>
       <view class="card-btns" wx:if="{{!item.mine && item._openid}}">
         <button class="chat-btn" catchtap="chatWithPublisher"
           data-openid="{{item._openid}}" data-taskid="{{item._id}}">联系雇主</button>
       </view>
     </block>
+    <!-- 满员且非本人领取的任务：仅作为信任展示，不再进入详情 -->
+    <view class="taken-bar" wx:elif="{{!item.open && !item.mine}}">该任务已被领取</view>
     <!-- 不可领取的状态用普通文本承接整卡点击，避免禁用按钮吞掉提示。 -->
     <view class="unavailable" wx:elif="{{!item.canTake && !item.needsGender}}">{{item.action}}</view>
     <button wx:else

@@ -46,28 +46,33 @@ function preload() {
 
 /**
  * 发起订阅弹窗，必须由点击事件直接调用。
- * events 只能是 taken / proof / settled / rejected
+ * events 只能是 taken / proof / remind / escalated / settled / adminSettled / rejected。
+ * 微信单次最多授权 3 个模板，这里自动去重并分批请求。
  */
 function ask(events) {
   let map = memory
   const start = map ? Promise.resolve(map) : load()
   return start.then(ids => {
-    const list = (events || []).map(key => ids[key]).filter(Boolean)
+    const list = Array.from(new Set((events || []).map(key => ids[key]).filter(Boolean)))
     if (!list.length || !wx.requestSubscribeMessage) return { skipped: true }
-
-    return new Promise(resolve => {
+    const batches = []
+    for (let i = 0; i < list.length; i += 3) batches.push(list.slice(i, i + 3))
+    const accepted = []
+    return batches.reduce((chain, batch) => chain.then(() => new Promise(resolve => {
       wx.requestSubscribeMessage({
-        tmplIds: list,
+        tmplIds: batch,
         success: res => {
-          const accepted = list.filter(id => res[id] === 'accept')
-          if (accepted.length) {
-            // 用户这次允许了，把额度记到云端；失败也不打扰用户
-            wx.cloud.callFunction({ name: 'notify', data: { action: 'record', tmplIds: accepted } }).catch(() => {})
-          }
-          resolve({ accepted })
+          batch.forEach(id => { if (res[id] === 'accept') accepted.push(id) })
+          resolve()
         },
-        fail: err => resolve({ error: err })
+        fail: () => resolve()
       })
+    })), Promise.resolve()).then(() => {
+      if (accepted.length) {
+        // 用户这次允许了，把额度记到云端；失败也不打扰用户
+        wx.cloud.callFunction({ name: 'notify', data: { action: 'record', tmplIds: accepted } }).catch(() => {})
+      }
+      return { accepted }
     })
   }).catch(() => ({ skipped: true }))
 }

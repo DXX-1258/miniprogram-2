@@ -15,6 +15,18 @@
   </view>
 </view>
 
+<!-- 待验收任务卡片：侠客提交凭证后，雇主可在此直接点进验收 -->
+<view class="verify-card" wx:for="{{verifyCards}}" wx:key="taskId"
+  bindtap="goVerify" data-taskid="{{item.taskId}}" data-member="{{item.memberUid}}"
+  hover-class="verify-card-hover">
+  <view class="verify-seal">验</view>
+  <view class="verify-body">
+    <view class="verify-title">待验收 · {{item.count}} 位侠客已交凭证</view>
+    <view class="verify-desc">{{item.title}}</view>
+  </view>
+  <view class="verify-go">去验收 ›</view>
+</view>
+
 <view class="section-label">消息</view>
 
 <view class="chat-list" wx:if="{{chatList.length > 0}}">

@@ -1,5 +1,6 @@
 const app = getApp();
 const notices = require('../../services/notices');
+const api = require('../../services/api');
 
 const POLL_INTERVAL = 5000; // 会话列表轮询间隔（毫秒）
 
@@ -10,7 +11,8 @@ Page({
     loading: true,
     totalUnread: 0,
     noticeUnread: 0,
-    noticePreview: ''
+    noticePreview: '',
+    verifyCards: []
   },
 
   onShow() {
@@ -25,6 +27,8 @@ Page({
     this.setData({ myOpenid });
     this.loadChatSession();
     this.loadNotice();
+    this.loadVerifyCards();
+    this.checkReviewPrompt();
     this.startPolling();
   },
 
@@ -39,6 +43,7 @@ Page({
   onPullDownRefresh() {
     this.loadChatSession();
     this.loadNotice(() => wx.stopPullDownRefresh());
+    this.loadVerifyCards();
   },
 
   /* ------------------------- 系统通知 ------------------------- */
@@ -67,10 +72,70 @@ Page({
 
   startPolling() {
     if (this.pollTimer) return;
+    this.pollTick = 0;
     this.pollTimer = setInterval(() => {
       this.loadChatSession();
       this.loadNotice();
+      this.pollTick = (this.pollTick || 0) + 1;
+      if (this.pollTick % 4 === 0) this.loadVerifyCards();
     }, POLL_INTERVAL);
+  },
+
+  /* ------------------------- 待验收任务卡片 ------------------------- */
+  // 云端读取我发布的、已有侠客提交凭证但尚未验收的任务，不依赖微信订阅消息模板
+  async loadVerifyCards() {
+    try {
+      const rows = await api.call('list', { scope: 'mine' });
+      const cards = [];
+      (rows || []).forEach(t => {
+        const waiting = (t.members || []).filter(m => m.proof && !m.settled);
+        if (!waiting.length) return;
+        cards.push({
+          taskId: t.id,
+          title: t.title || '江湖令任务',
+          count: waiting.length,
+          memberUid: waiting[0].uid,
+          peerName: waiting[0].peerName || '侠客'
+        });
+      });
+      this.setData({ verifyCards: cards });
+    } catch (e) {
+      // 轮询失败静默，不打扰用户
+    }
+  },
+
+  goVerify(e) {
+    const { taskid, member } = e.currentTarget.dataset;
+    if (!taskid) return;
+    wx.navigateTo({
+      url: '/pages/taskPublishedList/taskPublishedList?taskId=' + encodeURIComponent(taskid) +
+        (member ? '&member=' + encodeURIComponent(member) : '')
+    });
+  },
+
+  /* ------------------------- 互评弹窗提醒 ------------------------- */
+  async checkReviewPrompt() {
+    try {
+      const rows = await api.call('list', { scope: 'joined', history: true });
+      const target = (rows || []).find(t => t.state === 'DONE' && t.me && t.me.settled &&
+        !wx.getStorageSync('jh_review_prompted_taker_' + t.id));
+      if (!target) return;
+      wx.setStorageSync('jh_review_prompted_taker_' + target.id, 1);
+      wx.showModal({
+        title: '雇主已验收，去评价一下？',
+        content: '报酬已到账，给雇主打个分，让更多侠客放心接单。',
+        confirmText: '去评价', cancelText: '稍后',
+        success: r => {
+          if (r.confirm) {
+            wx.navigateTo({
+              url: '/pages/review/review?taskId=' + encodeURIComponent(target.id) +
+                '&target=' + encodeURIComponent(target.owner || '') +
+                '&role=' + encodeURIComponent('侠客评雇主')
+            });
+          }
+        }
+      });
+    } catch (e) {}
   },
 
   stopPolling() {

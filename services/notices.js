@@ -132,11 +132,32 @@ async function loadReplies() {
   }
 }
 
-// 拉取全部通知：资金（云端流水第一页）+ 云端工单回复 + 业务（本地），按时间倒序
+// 云端业务通知：30分钟催办、1小时转人工、人工验收/退回/关停结果
+async function loadCloudNotices() {
+  try {
+    const rows = await api.call('myNotices')
+    return (rows || []).map(n => ({
+      id: 'cloud_' + (n._id || ''),
+      category: 'biz',
+      type: n.type || 'biz',
+      tone: n.type === 'verify_remind' ? 'gold' : 'cinnabar',
+      title: n.title || '江湖令通知',
+      desc: n.desc || '',
+      amountText: '',
+      now: Number(n.now) || 0,
+      ref: n.taskId || ''
+    }))
+  } catch (e) {
+    return []
+  }
+}
+
+// 拉取全部通知：资金（云端流水第一页）+ 云端工单回复 + 云端业务通知 + 本地业务，按时间倒序
 async function loadAll() {
   const ids = readIds()
   let fund = []
   let replies = []
+  let cloudBiz = []
   try {
     const rows = await api.call('ledger', { skip: 0 })
     fund = (rows || []).map(fromLedger)
@@ -146,8 +167,13 @@ async function loadAll() {
   try {
     replies = await loadReplies()
   } catch (e) {}
+  try {
+    cloudBiz = await loadCloudNotices()
+  } catch (e) {}
   const local = getLocal()
-  const all = fund.concat(replies, local)
+  const seen = {}
+  const all = fund.concat(replies, cloudBiz, local)
+    .filter(n => { if (!n.id || seen[n.id]) return false; seen[n.id] = 1; return true })
     .sort((a, b) => (b.now || 0) - (a.now || 0))
     .map(n => Object.assign({}, n, { unread: ids.indexOf(n.id) === -1 }))
   return all

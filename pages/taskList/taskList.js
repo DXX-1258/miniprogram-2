@@ -103,7 +103,13 @@ Page({
       if (cityFilter && modeFilter === 'offline') return false;
       return true;
     });
-    filterArr = filterArr.map(item => ({ ...item, favorited: favs.indexOf(item._id) !== -1 }));
+    filterArr = filterArr.map(item => ({
+      ...item,
+      favorited: favs.indexOf(item._id) !== -1,
+      taken: !item.legacy && (!item.open || !!item.joined)
+    }));
+    // 已领取 / 满员的任务灰化后置底，既保留“有人领取”的信服感，又不挡住可领任务
+    filterArr.sort((a, b) => Number(!!a.taken) - Number(!!b.taken));
     this.setData({ taskList: filterArr });
   },
 
@@ -122,7 +128,12 @@ Page({
   // 点击整张卡片查看，领取按钮单独拦截点击，避免误领。
   goTaskDetail(e) {
     const id = e.currentTarget.dataset.taskid
-    tasks.openDetail(this.data.taskList.find(t => t._id === id))
+    const task = this.data.taskList.find(t => t._id === id)
+    if (!task) return
+    if (task.taken && !task.joined && !task.mine) {
+      return wx.showToast({ title: '该任务已被领取', icon: 'none' })
+    }
+    tasks.openDetail(task)
   },
   // ========== 联系雇主：直接跳到聊天页 ==========
   chatWithPublisher(e) {
@@ -171,6 +182,11 @@ Page({
       this.setData({ allTaskData: this.data.allTaskData.map(t => t._id === taskId ? joined : t) })
       this.filterTask(this.data.currentTab)
       wx.showToast({ title: '领取成功', icon: 'success' });
+      // 领取成功后直接进入任务详情进度页，方便查看进度与提交凭证
+      wx.navigateTo({
+        url: '/pages/taskDetail/taskDetail?taskId=' + encodeURIComponent(taskId),
+        fail: () => {}
+      });
     } catch (err) {
       api.error(err)
       this.getTaskList();

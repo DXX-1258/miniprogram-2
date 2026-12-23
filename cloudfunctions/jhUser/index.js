@@ -171,8 +171,18 @@ async function findTask(id) {
 }
 
 async function reviewsWhere(where, skip = 0, limit = 100) {
-  const r = await db.collection(REVIEWS).where(where).orderBy('createTime', 'desc').skip(skip).limit(limit).get()
-  return r.data || []
+  // 云函数单次 get 最多 100 条，超过会直接报「服务异常」；按 100 分页累积
+  const out = []
+  const PAGE = 100
+  for (let offset = skip; out.length < limit; offset += PAGE) {
+    const take = Math.min(PAGE, limit - out.length)
+    const r = await db.collection(REVIEWS).where(where)
+      .orderBy('createTime', 'desc').skip(offset).limit(take).get()
+    const rows = r.data || []
+    out.push(...rows)
+    if (rows.length < take) break
+  }
+  return out
 }
 
 async function recompute(uid) {
@@ -226,10 +236,15 @@ async function submitReview(uid, p) {
 async function pendingReviews(uid) {
   const rows = []
   for (const table of TASK_TABLES) {
-    const r = await db.collection(table)
-      .where(_.or([{ owner: uid }, { participants: _.all([uid]) }]))
-      .orderBy('now', 'desc').limit(50).get()
-    rows.push(...(r.data || []))
+    // 单表失败（如旧集合未建/权限异常）不应让整个待评接口报错
+    try {
+      const r = await db.collection(table)
+        .where(_.or([{ owner: uid }, { participants: uid }]))
+        .orderBy('now', 'desc').limit(50).get()
+      rows.push(...(r.data || []))
+    } catch (e) {
+      console.warn('[jhUser] 待评任务读取失败', table, e && e.message)
+    }
   }
   const done = rows.filter(t => t.state === 'DONE')
   const ids = Array.from(new Set(done.map(t => t.id)))
