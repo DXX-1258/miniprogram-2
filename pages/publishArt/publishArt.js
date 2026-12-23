@@ -18,23 +18,32 @@ Page({
     school: '',
     cityIndex: 0,
     cities: CITIES,
-    showCityPicker: false,
-    showSchoolPicker: false,
+    // 城市和学校共用一个左右分栏弹层，locTab 决定打开时停在哪个大类
+    showLocPicker: false,
+    locTab: 'city',
+    // 城市 + 学校拼成一行展示在「选择位置」里
+    placeText: '',
     submitting: false
   },
   _lock: false,
 
   setOffline() { this.setData({ taskMode: 'offline' }) },
-  setOnline() { this.setData({ taskMode: 'online', city: '', school: '' }) },
-  showCity() { this.setData({ showCityPicker: true }) },
-  onCityPickerClose() { this.setData({ showCityPicker: false }) },
-  onCitySelected(e) {
-    this.setData({ city: e.detail.city, showCityPicker: false })
+  setOnline() { this.setData({ taskMode: 'online', city: '', school: '', placeText: '' }) },
+  showLoc() {
+    // 优先补空缺的那一类：先城市后学校，都填了就从城市开始改
+    const locTab = this.data.city && !this.data.school ? 'school' : 'city'
+    this.setData({ showLocPicker: true, locTab })
   },
-  showSchool() { this.setData({ showSchoolPicker: true }) },
-  onSchoolPickerClose() { this.setData({ showSchoolPicker: false }) },
-  onSchoolSelected(e) {
-    this.setData({ school: e.detail.school, showSchoolPicker: false })
+  onLocClose() { this.setData({ showLocPicker: false }) },
+  onLocPicked(e) {
+    const { type, value } = e.detail || {}
+    const patch = {}
+    if (type === 'city') patch.city = value || ''
+    if (type === 'school') patch.school = value || ''
+    const city = type === 'city' ? patch.city : this.data.city
+    const school = type === 'school' ? patch.school : this.data.school
+    patch.placeText = [city, school].filter(Boolean).join(' · ')
+    this.setData(patch)
   },
 
   // 标题单独保存，详情仍使用原来的任务描述。
