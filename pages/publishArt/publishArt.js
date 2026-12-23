@@ -13,20 +13,28 @@ Page({
     taskMoney: '',
     taskRemark: '',
     taskMode: 'offline',
+    // 两个定位维度：城市管同城，学校管校园圈，互不覆盖
     city: '',
+    school: '',
     cityIndex: 0,
     cities: CITIES,
     showCityPicker: false,
+    showSchoolPicker: false,
     submitting: false
   },
   _lock: false,
 
   setOffline() { this.setData({ taskMode: 'offline' }) },
-  setOnline() { this.setData({ taskMode: 'online', city: '' }) },
+  setOnline() { this.setData({ taskMode: 'online', city: '', school: '' }) },
   showCity() { this.setData({ showCityPicker: true }) },
   onCityPickerClose() { this.setData({ showCityPicker: false }) },
   onCitySelected(e) {
     this.setData({ city: e.detail.city, showCityPicker: false })
+  },
+  showSchool() { this.setData({ showSchoolPicker: true }) },
+  onSchoolPickerClose() { this.setData({ showSchoolPicker: false }) },
+  onSchoolSelected(e) {
+    this.setData({ school: e.detail.school, showSchoolPicker: false })
   },
 
   // 标题单独保存，详情仍使用原来的任务描述。
@@ -79,6 +87,13 @@ Page({
     }
     if (!taskAddr.trim()) {
       wx.showToast({ title: '请填写任务地点', icon: 'none' })
+      this._lock = false
+      this.setData({ submitting: false })
+      return
+    }
+    // 城市和学校至少填一个（线上任务不需要）
+    if (this.data.taskMode === 'offline' && !this.data.city && !this.data.school) {
+      wx.showToast({ title: '请至少选择所在城市或所在学校', icon: 'none' })
       this._lock = false
       this.setData({ submitting: false })
       return

@@ -134,3 +134,11 @@
   box-shadow: 0 8rpx 22rpx rgba(158, 43, 37, 0.24);
 }
 .submit-btn::after { border: none; }
+
+/* 城市和学校两个定位维度的小提示 */
+.loc-hint {
+  margin: 10rpx 4rpx 0;
+  font-size: 22rpx;
+  line-height: 1.5;
+  color: var(--ink-3);
+}

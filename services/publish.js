@@ -25,10 +25,13 @@ module.exports = async function publish(category, data) {
   if (!unitFen) return api.toast('请填写正确的每人报酬')
   if (unitFen * count > 99999999) return api.toast('冻结总额不能超过 999999.99 江湖币，请调低单价或人数')
 
-  // 任务形式：线上全国可见、线下按城市筛选。线下必须选城市。
+  // 任务形式：线上全国可见、线下按城市/学校筛选。
+  // 城市和学校是两个独立维度，可以都填，也可以只填一个，但不能都不填。
   const taskMode = data.taskMode === 'online' ? 'online' : 'offline'
   const city = (data.city || '').trim()
-  if (taskMode === 'offline' && !city) return api.toast('请选择任务所在城市')
+  const school = (data.school || '').trim()
+  if (school.length > 20) return api.toast('学校名请控制在 20 字内')
+  if (taskMode === 'offline' && !city && !school) return api.toast('请至少选择所在城市或所在学校')
 
   // 强制门槛：资料完整 + 证件审核通过 + 信誉分不低于 60（云端也会独立复核）
   try {
@@ -39,11 +42,12 @@ module.exports = async function publish(category, data) {
   }
 
   const draft = {
-    category, boys, girls, unitFen, title, taskMode, city, single,
+    category, boys, girls, unitFen, title, taskMode, city, school, single,
     desc: data.taskDesc, addr: data.taskAddr,
     remark: data.taskRemark, date: data.date, time: data.time
   }
-  const scopeText = taskMode === 'online' ? '线上任务 · 全国侠客可见' : '线下任务 · ' + city + ' 附近可见'
+  const placeText = [city, school].filter(Boolean).join(' · ')
+  const scopeText = taskMode === 'online' ? '线上任务 · 全国侠客可见' : '线下任务 · ' + placeText + ' 附近可见'
   const peopleText = single
     ? '单人任务（' + (limit === 'any' ? '性别不限' : limit === 'boy' ? '只限男生' : '只限女生') + '）'
     : '每人 ' + api.money(unitFen) + ' × ' + count + ' 人'
@@ -70,7 +74,7 @@ module.exports = async function publish(category, data) {
     try {
       wx.setStorageSync('jh_last_publish', {
         id: result && result.id, title, category,
-        taskMode, city, boys, girls, unitFen, single,
+        taskMode, city, school, boys, girls, unitFen, single,
         fen: unitFen * count, date: data.date, time: data.time,
         at: Date.now()
       })
