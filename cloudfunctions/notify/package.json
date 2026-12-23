@@ -1,9 +1,6 @@
 {
-  "name": "notify",
-  "version": "1.0.0",
-  "description": "订阅消息：记录订阅额度并按业务节点下发",
-  "main": "index.js",
   "dependencies": {
-    "wx-server-sdk": "~4.0.2"
+    "wx-server-sdk": "4.0.2",
+    "sax": "1.8.1"
   }
 }

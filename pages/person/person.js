@@ -139,6 +139,11 @@ Page({
       url: '/pages/suggest/suggest'
     })
   },
+  goServiceMessage() {
+    wx.navigateTo({
+      url: '/pages/suggest/suggest?kind=service'
+    })
+  },
   goGuide() {
     wx.navigateTo({ url: '/pages/guide/guide' })
   },
