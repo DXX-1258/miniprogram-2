@@ -13,17 +13,18 @@
     </view>
     <view class="sum-title">{{info.title}}</view>
     <view class="sum-row"><text>任务时间</text><text class="sum-val">{{info.date}} {{info.time}}</text></view>
-    <view class="sum-row" wx:if="{{info.taskMode==='offline'}}"><text>所在城市</text><text class="sum-val">{{info.city || '未选'}}</text></view>
+    <view class="sum-row" wx:if="{{info.taskMode==='online'}}"><text>可见范围</text><text class="sum-val">全国</text></view>
+    <view class="sum-row" wx:elif="{{info.city}}"><text>所在城市</text><text class="sum-val">{{info.city}}</text></view>
     <view class="sum-row" wx:if="{{info.taskMode==='offline' && info.school}}"><text>所在学校</text><text class="sum-val">{{info.school}}</text></view>
-    <view class="sum-row" wx:else><text>可见范围</text><text class="sum-val">全国</text></view>
     <view class="sum-row" wx:if="{{info.single}}"><text>招募人数</text><text class="sum-val">1 人（{{info.genderLimitText}}）</text></view>
     <view class="sum-row" wx:else><text>招募人数</text><text class="sum-val">{{info.total}} 人（男{{info.boys}}·女{{info.girls}}）</text></view>
     <view class="sum-row"><text>每人报酬</text><text class="sum-val gold">{{info.unitText}} 江湖币</text></view>
+    <view class="sum-row" wx:if="{{info.taskUrgent}}"><text>加急费</text><text class="sum-val gold">{{info.urgentText}}</text></view>
     <view class="freeze-line">
       <text>已冻结</text>
       <text class="freeze-num">{{info.fenText}} 江湖币</text>
     </view>
-    <view class="freeze-tip">空缺名额结算时会自动解冻退回</view>
+    <view class="freeze-tip">空缺名额结算时会自动解冻退回，加急费也一并退回</view>
   </view>
 
   <!-- 下一步引导 -->

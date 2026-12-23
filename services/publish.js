@@ -23,7 +23,11 @@ module.exports = async function publish(category, data) {
   }
   // 单笔冻结上限 99999999 分（999999.99 江湖币），人数调高后更容易撞上限，提示要说清原因
   if (!unitFen) return api.toast('请填写正确的每人报酬')
-  if (unitFen * count > 99999999) return api.toast('冻结总额不能超过 999999.99 江湖币，请调低单价或人数')
+  // 加急费：1 江湖币 = 1 元，按整数元收，1 至 1000；关掉加急就是 0
+  const urgent = data.taskUrgent === true
+  const urgentFen = urgent ? Math.round(Number(data.urgentFen) || 0) * 100 : 0
+  if (urgent && (urgentFen < 100 || urgentFen > 100000)) return api.toast('加急费请填 1 至 1000 江湖币')
+  if (unitFen * count + urgentFen > 99999999) return api.toast('冻结总额不能超过 999999.99 江湖币，请调低单价、人数或加急费')
 
   // 任务形式：线上全国可见、线下按城市/学校筛选。
   // 城市和学校是两个独立维度，可以都填，也可以只填一个，但不能都不填。
@@ -41,8 +45,13 @@ module.exports = async function publish(category, data) {
     return false
   }
 
+  // 描述配图 / 地点实景图：只接受云存储文件编号，最多 3 张，云端还会再校验一次
+  const pickImages = (list) => (Array.isArray(list) ? list.filter(f => typeof f === 'string' && f.indexOf('cloud://') === 0).slice(0, 3) : [])
+  const taskImages = pickImages(data.taskImages)
+  const addrImages = pickImages(data.addrImages)
+
   const draft = {
-    category, boys, girls, unitFen, title, taskMode, city, school, single,
+    category, boys, girls, unitFen, title, taskMode, city, school, single, urgent, urgentFen, taskImages, addrImages,
     desc: data.taskDesc, addr: data.taskAddr,
     remark: data.taskRemark, date: data.date, time: data.time
   }
@@ -51,8 +60,9 @@ module.exports = async function publish(category, data) {
   const peopleText = single
     ? '单人任务（' + (limit === 'any' ? '性别不限' : limit === 'boy' ? '只限男生' : '只限女生') + '）'
     : '每人 ' + api.money(unitFen) + ' × ' + count + ' 人'
-  const msg = peopleText + '，共冻结 ' + api.money(unitFen * count) + ' 江湖币。' +
-    (single ? '' : '空缺名额结算时解冻。') + '\n' + scopeText + '。'
+  const urgentText = urgent ? '，加急费 ' + (urgentFen / 100) : ''
+  const msg = peopleText + '，共冻结 ' + api.money(unitFen * count + urgentFen) + ' 江湖币。' +
+    (single ? '' : '空缺名额结算时解冻。') + '\n' + scopeText + urgentText + '。'
   if (!await api.confirm(api.mock ? '确认发布并冻结模拟余额' : '确认发布并冻结', msg)) return false
 
   // 发布后要收「有人领取」「凭证待验收」，先把订阅额度拿到；用户拒绝也能继续发布
@@ -74,8 +84,8 @@ module.exports = async function publish(category, data) {
     try {
       wx.setStorageSync('jh_last_publish', {
         id: result && result.id, title, category,
-        taskMode, city, school, boys, girls, unitFen, single,
-        fen: unitFen * count, date: data.date, time: data.time,
+        taskMode, city, school, boys, girls, unitFen, single, urgent, urgentFen,
+        fen: unitFen * count + urgentFen, date: data.date, time: data.time,
         at: Date.now()
       })
     } catch (e) {}

@@ -6,15 +6,17 @@
       <text class="lp-close" bindtap="close">×</text>
     </view>
 
-    <!-- 已选状态 -->
+    <!-- 已选状态：右侧 × 单独清空这一类，清空后留在弹层继续选 -->
     <view class="lp-current">
       <view class="lp-current-item">
         <text class="lp-current-label">城市</text>
         <text class="lp-current-val {{city ? '' : 'empty'}}">{{city || '未选'}}</text>
+        <text class="lp-current-clear" wx:if="{{city}}" data-type="city" catchtap="clearValue">×</text>
       </view>
       <view class="lp-current-item">
         <text class="lp-current-label">学校</text>
         <text class="lp-current-val {{school ? '' : 'empty'}}">{{school || '未选'}}</text>
+        <text class="lp-current-clear" wx:if="{{school}}" data-type="school" catchtap="clearValue">×</text>
       </view>
     </view>
 
@@ -32,8 +34,8 @@
             <view class="lp-locate-info">
               <text class="lp-locate-icon">◎</text>
               <view class="lp-locate-text">
-                <text class="lp-locate-label">定位到附近城市</text>
-                <text class="lp-locate-name">{{locatedCity}}</text>
+                <text class="lp-locate-label">定位到附近城市{{locatedCity.km ? '（约' + locatedCity.km + '公里）' : ''}}</text>
+                <text class="lp-locate-name">{{locatedCity.name}}</text>
               </view>
             </view>
             <view class="lp-locate-btn">选择</view>

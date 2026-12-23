@@ -36,6 +36,14 @@ Page({
     locTab: 'city',
     // 城市 + 学校拼成一行展示在「选择位置」里
     placeText: '',
+    // 加急：开关 + 加急费（江湖币，整数），默认 10
+    taskUrgent: false,
+    urgentFen: 10,
+    // 描述配图 / 地点实景图，只存上传成功后的云文件编号
+    taskImages: [],
+    addrImages: [],
+    descUploading: false,
+    addrUploading: false,
     submitting: false,
     // 下面三个是纯展示文案，随人数和金额变化
     quotaText: '',
@@ -70,6 +78,41 @@ Page({
     const school = type === 'school' ? patch.school : this.data.school
     patch.placeText = [city, school].filter(Boolean).join(' · ')
     this.setData(patch)
+  },
+  // 弹层里点了某一项的 ×：只清这一类，弹层不关
+  onLocClear(e) {
+    const type = (e.detail || {}).type
+    if (type !== 'city' && type !== 'school') return
+    const city = type === 'city' ? '' : this.data.city
+    const school = type === 'school' ? '' : this.data.school
+    this.setData({
+      city, school,
+      placeText: [city, school].filter(Boolean).join(' · ')
+    })
+  },
+
+  // 加急开关与加急费。打字过程只记在 _f，失焦时再纠正成 1-1000 的整数
+  onUrgentToggle(e) {
+    this.setData({ taskUrgent: !!e.detail.value }, () => this.refresh())
+  },
+  onUrgentInput(e) { this._f.urgent = e.detail.value },
+  onUrgentBlur() {
+    const raw = String(this._f.urgent === undefined ? '' : this._f.urgent).trim()
+    let n = raw === '' ? 10 : Math.floor(Number(raw))
+    if (!Number.isFinite(n) || n < 1) n = 1
+    if (n > 1000) n = 1000
+    this._f.urgent = String(n)
+    this.setData({ urgentFen: n }, () => this.refresh())
+  },
+
+  // 图片：组件只回传上传成功的云文件编号
+  onDescImages(e) {
+    const d = e.detail || {}
+    this.setData({ taskImages: d.fileIDs || [], descUploading: !!d.uploading })
+  },
+  onAddrImages(e) {
+    const d = e.detail || {}
+    this.setData({ addrImages: d.fileIDs || [], addrUploading: !!d.uploading })
   },
 
   // 单人 / 多人切换
@@ -173,16 +216,23 @@ Page({
   refresh() {
     const p = this.plan()
     const money = api.parse(this._f.money || '')
+    // 加急费和报酬一起冻结，所以总额要把加急费加进来
+    const fee = this.data.taskUrgent ? Math.max(0, Number(this.data.urgentFen) || 0) * 100 : 0
     this.setData({
       quotaText: p.text,
       countText: p.count ? p.count + ' 人' : '未设置人数',
-      totalText: money && p.count ? coin(money * p.count) : '—'
+      totalText: money && p.count ? coin(money * p.count + fee) : '—',
+      feeText: fee ? ' · 含加急费 ' + (fee / 100) : ''
     })
   },
 
   async submitTask() {
     if (this._lock) return
     const p = this.plan()
+    // 加急费以输入框里的最新内容为准，空着按默认 10 算
+    let urgentFen = Math.floor(Number(String(this._f.urgent === undefined || this._f.urgent === '' ? this.data.urgentFen : this._f.urgent).trim()))
+    if (!Number.isFinite(urgentFen)) urgentFen = 10
+    urgentFen = Math.min(1000, Math.max(1, urgentFen))
     // 表单值从 _f 取，和页面渲染无关
     const form = {
       ...this.data,
@@ -192,8 +242,11 @@ Page({
       taskMoney: this._f.money || '',
       taskRemark: this._f.remark || '',
       taskBoyNum: p.boys,
-      taskGirlNum: p.girls
+      taskGirlNum: p.girls,
+      urgentFen: this.data.taskUrgent ? urgentFen : 0
     }
+
+    if (this.data.descUploading || this.data.addrUploading) return api.toast('图片还在上传，请稍候')
 
     if (!form.taskTitle) return api.toast('请填写任务标题')
     if (!form.taskDesc.trim()) return api.toast('请填写任务描述')

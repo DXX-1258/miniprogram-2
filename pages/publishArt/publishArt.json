@@ -1,6 +1,7 @@
 {
   "navigationBarTitleText": "发布艺令",
   "usingComponents": {
-    "location-picker": "/components/location-picker/location-picker"
+    "location-picker": "/components/location-picker/location-picker",
+    "image-picker": "/components/image-picker/image-picker"
   }
 }

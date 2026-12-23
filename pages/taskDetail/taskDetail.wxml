@@ -2,6 +2,7 @@
 <view class="detail" wx:if="{{task}}">
   <view class="head">
     <text>{{task.taskClass === 'fast' ? '快令' : task.taskClass === 'art' ? '艺令' : '商令'}}</text>
+    <text class="urgent-tag" wx:if="{{task.taskUrgent}}">加急</text>
     <text>已领 {{task.count}}/{{task.capacity}} 人</text>
   </view>
   <view class="title">{{task.taskTitle || '旧任务'}}</view>
@@ -17,8 +18,22 @@
     <view>女生人数：{{task.taskGirlNum || 0}} 人</view>
   </block>
   <view>每人报酬：{{task.taskMoney}} 江湖币{{task.legacy ? '（旧任务，未冻结）' : task.mock ? '（模拟）' : ''}}</view>
+  <view wx:if="{{task.taskUrgent}}">加急费：{{task.urgentFenText}} 江湖币（已与报酬一起冻结）</view>
   <view class="section">任务描述</view>
   <text class="body">{{task.taskDesc || '暂无描述'}}</text>
+  <!-- 描述配图：点开可全屏预览 -->
+  <view class="detail-photos" wx:if="{{task.taskImages.length}}">
+    <image wx:for="{{task.taskImages}}" wx:key="*this" class="detail-photo" src="{{item}}" mode="aspectFill"
+      data-group="desc" data-index="{{index}}" bindtap="previewTaskImage"></image>
+  </view>
+  <!-- 地点实景图：有图才显示这一段 -->
+  <block wx:if="{{task.addrImages.length}}">
+    <view class="section">地点实景</view>
+    <view class="detail-photos">
+      <image wx:for="{{task.addrImages}}" wx:key="*this" class="detail-photo" src="{{item}}" mode="aspectFill"
+        data-group="addr" data-index="{{index}}" bindtap="previewTaskImage"></image>
+    </view>
+  </block>
   <view class="section">备注</view>
   <text class="body">{{task.taskRemark || '无'}}</text>
   <!-- 仅当前领取人的有效任务可交凭证，已提交时展示回执，退回后可重新编辑。 -->

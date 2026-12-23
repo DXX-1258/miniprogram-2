@@ -1,0 +1,82 @@
+/* image-picker — 任务图片上传 · 宣纸江湖 */
+
+.ip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 16rpx;
+}
+
+.ip-cell {
+  position: relative;
+  width: 152rpx;
+  height: 152rpx;
+  margin: 0 16rpx 16rpx 0;
+  border-radius: 14rpx;
+  overflow: hidden;
+  background: #fff;
+  border: 1rpx solid var(--line);
+}
+
+.ip-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 上传中 / 失败遮罩 */
+.ip-mask {
+  position: absolute;
+  left: 0; top: 0; right: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(24, 22, 18, 0.45);
+}
+.ip-mask-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 22rpx;
+  color: #fff;
+  text-align: center;
+  line-height: 1.5;
+}
+.ip-failed {
+  background: rgba(158, 43, 37, 0.62);
+}
+
+/* 删除：缩略图右上角小圆点 */
+.ip-del {
+  position: absolute;
+  top: 6rpx;
+  right: 6rpx;
+  width: 36rpx;
+  height: 36rpx;
+  line-height: 32rpx;
+  text-align: center;
+  font-size: 26rpx;
+  color: #fff;
+  background: rgba(24, 22, 18, 0.55);
+  border-radius: 50%;
+}
+
+/* 添加格 */
+.ip-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  border-color: rgba(158, 43, 37, 0.35);
+  background: rgba(255, 255, 255, 0.55);
+}
+.ip-plus {
+  font-size: 40rpx;
+  color: var(--cinnabar);
+  line-height: 1;
+}
+.ip-add-text {
+  margin-top: 8rpx;
+  font-size: 20rpx;
+  color: var(--ink-3);
+}

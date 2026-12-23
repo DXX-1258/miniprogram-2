@@ -40,6 +40,41 @@ async function reconcile(){
     catch(e){console.error('Reconcile pending',o.id)}
   }
 }
+// 任务配图同理：数据库只存云文件编号，下发前换成临时链接，接单人也能看到发布者传的图。
+// 只处理本系统上传目录（jhTask/<上传者>/xxx.jpg）下的文件，避免变成任意文件读取通道。
+const TASK_IMAGE = /^cloud:\/\/[^/]+\/jhTask\/[A-Za-z0-9_-]+\/[A-Za-z0-9]+\.jpg$/
+async function attachTaskImageUrls(tasks) {
+  if (!Array.isArray(tasks) || !tasks.length) return
+  const ids = new Set()
+  const pairs = []
+  for (const task of tasks) {
+    for (const key of ['taskImages', 'addrImages']) {
+      const list = task && task[key]
+      if (!Array.isArray(list) || !list.length) continue
+      for (const file of list) {
+        if (typeof file === 'string' && TASK_IMAGE.test(file)) ids.add(file)
+      }
+      pairs.push([task, key])
+    }
+  }
+  if (!ids.size) return
+  const files = Array.from(ids)
+  const urls = new Map()
+  try {
+    for (let start = 0; start < files.length; start += 50) {
+      const { fileList } = await cloud.getTempFileURL({ fileList: files.slice(start, start + 50) })
+      for (const file of fileList) {
+        if (file.tempFileURL) urls.set(file.fileID, file.tempFileURL)
+      }
+    }
+  } catch (e) {
+    console.warn('任务配图链接暂不可用')
+  }
+  for (const [task, key] of pairs) {
+    task[key] = task[key].map(id => urls.get(id) || id)
+  }
+}
+
 // 云文件可能只允许上传者读取。只对发布者自己待验收的任务签发临时预览链接。
 // 数据库存原始文件编号，刷新时再取链接。不会开放任意文件编号的查询接口。
 async function attachPreviews(tasks) {
@@ -125,8 +160,10 @@ exports.main = async (event = {}) => {
       data = await wallet.act(op, params)
       if (op === 'list' && params.scope === 'mine' && !params.history) await attachPreviews(data)
       if (op === 'list' && (params.scope === 'mine' || params.scope === 'joined')) await attachPeerTrust(data)
+      if (op === 'list' || op === 'detail' || op === 'task') await attachTaskImageUrls(Array.isArray(data) ? data : [data])
     } else if (op === 'linkedTasks') {
       data = await linkedTasks(db, store, params.ids)
+      await attachTaskImageUrls(data)
     } else if (op === 'fundLegacy') {
       check(mode === 'mock', '旧任务目前只支持模拟补冻，请先核对真实资金来源')
       data = await fundLegacy(db, wallet, uid, params)

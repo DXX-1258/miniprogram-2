@@ -1,0 +1,16 @@
+<!-- 图片选择：缩略图 + 添加格，点缩略图预览，右上角 × 删除 -->
+<view class="ip-wrap">
+  <view class="ip-cell" wx:for="{{list}}" wx:key="key">
+    <image class="ip-img" src="{{item.path || item.fileID}}" mode="aspectFill" data-i="{{index}}" bindtap="preview"></image>
+    <view wx:if="{{item.status==='uploading'}}" class="ip-mask"><text class="ip-mask-text">上传中</text></view>
+    <view wx:if="{{item.status==='failed'}}" class="ip-mask ip-failed" data-key="{{item.key}}" catchtap="retry">
+      <view class="ip-mask-text"><text>失败</text><text>点此重试</text></view>
+    </view>
+    <view class="ip-del" data-key="{{item.key}}" catchtap="remove">×</view>
+  </view>
+
+  <view wx:if="{{list.length < max}}" class="ip-cell ip-add" bindtap="add">
+    <text class="ip-plus">＋</text>
+    <text class="ip-add-text">添加图片</text>
+  </view>
+</view>

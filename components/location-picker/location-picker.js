@@ -18,7 +18,8 @@ Component({
     allCities: CITIES,
     cityKeyword: '',
     cityResult: CITIES,
-    locatedCity: '',
+    // 定位结果存 { name, km }，wxml 里必须取字段，直接渲染对象会显示成 [object Object]
+    locatedCity: null,
     mySchool: MY_SCHOOL,
     hotSchools: HOT_SCHOOLS,
     allSchools: SCHOOL_NAMES,
@@ -34,7 +35,7 @@ Component({
       // 每次打开都重置状态，避免上次的搜索词和定位结果残留
       this.setData({
         active: this.data.tab === 'school' ? 'school' : 'city',
-        cityKeyword: '', cityResult: CITIES, locatedCity: '',
+        cityKeyword: '', cityResult: CITIES, locatedCity: null,
         schoolKeyword: '', schoolResult: SCHOOL_NAMES, locatedSchools: [],
         locating: false
       })
@@ -73,7 +74,10 @@ Component({
         type: 'gcj02',
         success: (res) => {
           const near = nearestCity(res.latitude, res.longitude)
-          this.setData({ locating: false, locatedCity: near || '' })
+          this.setData({
+            locating: false,
+            locatedCity: near ? { name: near.city, km: Number(near.distanceKm) || 0 } : null
+          })
           if (!near) wx.showToast({ title: '定位失败，请手动选择', icon: 'none' })
         },
         fail: () => {
@@ -114,7 +118,17 @@ Component({
     /* 选中 */
     onPickCity(e) { this.pick('city', e.currentTarget.dataset.value) },
     onPickSchool(e) { this.pick('school', e.currentTarget.dataset.value) },
-    useLocatedCity() { if (this.data.locatedCity) this.pick('city', this.data.locatedCity) },
+    useLocatedCity() {
+      if (!this.data.locatedCity) return
+      this.pick('city', this.data.locatedCity.name)
+    },
+
+    // 清空已选的城市或学校：只清那一项，弹层不关，方便接着重新选
+    clearValue(e) {
+      const type = e.currentTarget.dataset.type
+      if (type !== 'city' && type !== 'school') return
+      this.triggerEvent('clear', { type })
+    },
 
     // 搜索词不在库里时直接当校名用
     useCustomSchool() {
