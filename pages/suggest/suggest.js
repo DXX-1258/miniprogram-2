@@ -5,7 +5,15 @@ const notices = require('../../services/notices')
 Page({
   data: {
     content: '',
-    contact: ''
+    contact: '',
+    kind: 'complaint',
+    title: '投诉 · 建议'
+  },
+
+  onLoad(options) {
+    if (options && options.kind === 'service') {
+      this.setData({ kind: 'service', title: '客服留言' })
+    }
   },
 
   onInputContent(e) {
@@ -54,8 +62,11 @@ Page({
       await db.collection('suggestion').add({
         data: {
           openid,
+          kind: this.data.kind,
           content: content.trim(),
           contact: (contact || '').trim(),
+          status: 'PENDING',
+          reply: '',
           createTime: db.serverDate()
         }
       })

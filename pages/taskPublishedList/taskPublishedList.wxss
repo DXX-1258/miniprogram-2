@@ -40,5 +40,34 @@
   font-family: var(--font-kai);
 }
 
-.peer-trust { display: block; margin-top: 8rpx; font-size: 24rpx; color: var(--bamboo); }
-.peer-link { color: var(--cinnabar); }
+/* 在接单人右侧同时显示文字与颜色，长昵称可换行。 */
+.member-row { margin: 18rpx 0 0; }
+.member-summary, .proof-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 14rpx;
+}
+.member-summary { padding: 24rpx 22rpx; border-radius: 14rpx; }
+.member-summary.pending { background: var(--cinnabar-soft); color: var(--cinnabar); }
+.member-summary.submitted { background: var(--bamboo-soft); color: var(--bamboo); }
+.member-pressed { opacity: .75; }
+.member-name { flex: 1; min-width: 0; word-break: break-all; font-size: 30rpx; font-weight: bold; }
+.member-status { flex-shrink: 0; font-size: 26rpx; }
+.member-arrow { font-size: 40rpx; line-height: 1; }
+.member-links {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  padding: 0 8rpx; font-size: 24rpx; color: var(--bamboo); line-height: 68rpx;
+}
+.peer-link { color: var(--cinnabar); padding: 14rpx 0 14rpx 12rpx; }
+.contact { margin-left: auto; padding: 0 0 0 12rpx; }
+.proof-heading { margin: 20rpx 0; }
+.proof-state { font-size: 26rpx; color: var(--bamboo); }
+.proof-meta { font-size: 26rpx; color: var(--ink-2); line-height: 1.8; }
+.proof-label {
+  margin: 22rpx 0 14rpx; padding-top: 22rpx; border-top: 1rpx solid var(--line);
+  font-family: var(--font-kai); font-weight: bold; font-size: 30rpx; color: var(--ink);
+}
+.proof-text { font-size: 28rpx; color: var(--ink-2); white-space: pre-wrap; word-break: break-all; line-height: 1.75; }
+.evidence { display: flex; gap: 14rpx; }
+.evidence image { width: 31.5%; height: 184rpx; border-radius: 12rpx; }
+.proof-actions { margin-top: 30rpx; }
+.proof-actions .jh-textarea { height: 158rpx; }
+.btn-row .jh-btn { flex: 1; padding: 0 12rpx; }

@@ -21,5 +21,34 @@
   <text class="body">{{task.taskDesc || '暂无描述'}}</text>
   <view class="section">备注</view>
   <text class="body">{{task.taskRemark || '无'}}</text>
+  <!-- 仅当前领取人的有效任务可交凭证，已提交时展示回执，退回后可重新编辑。 -->
+  <block wx:if="{{!task.legacy && task.joined && task.me}}">
+    <view class="section">任务凭证</view>
+    <block wx:if="{{task.myProofInfo}}">
+      <view class="proof-result">{{task.me.settled ? '已验收，报酬已到账' : '已提交凭证，等待发布人验收'}}</view>
+      <text class="body" wx:if="{{task.myProofInfo.desc}}">{{task.myProofInfo.desc}}</text>
+      <view class="proof-photos" wx:if="{{task.myProofInfo.images.length}}">
+        <image wx:for="{{task.myProofInfo.images}}" wx:key="*this" class="proof-photo"
+          mode="aspectFill" src="{{item}}" data-src="{{item}}" bindtap="previewProof"/>
+      </view>
+    </block>
+    <block wx:else>
+      <view wx:if="{{task.me.reason}}" class="proof-reason">退回原因：{{task.me.reason}}</view>
+      <view class="proof-help">填写完成说明或添加图片，最多 3 张</view>
+      <textarea class="jh-textarea proof-note" maxlength="300" value="{{proofDesc}}"
+        placeholder="说明任务完成情况" disabled="{{submitting}}" bindinput="onProofInput"/>
+      <view class="proof-photos">
+        <view wx:for="{{proofImgList}}" wx:key="*this" class="proof-photo">
+          <image mode="aspectFill" src="{{item}}" data-src="{{item}}" bindtap="previewProof"/>
+          <view class="remove-photo" data-index="{{index}}" catchtap="delProofImg" aria-label="移除图片">×</view>
+        </view>
+        <view wx:if="{{proofImgList.length < 3}}" class="proof-photo add-photo" bindtap="chooseProofImg">
+          <text>＋</text>添加图片
+        </view>
+      </view>
+      <button class="jh-btn jh-btn-primary proof-submit" bindtap="submitProof"
+        loading="{{submitting}}" disabled="{{submitting}}">{{task.me.reason ? '重新提交凭证' : '提交凭证'}}</button>
+    </block>
+  </block>
 </view>
 <view class="empty-tip" wx:else>{{message}}</view>

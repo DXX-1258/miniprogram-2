@@ -95,18 +95,59 @@ function notifyFeedback() {
   })
 }
 
-// 拉取全部通知：资金（云端流水第一页）+ 业务（本地），按时间倒序
+// 云端工单回复（后台审核网站写入 suggestion 集合）
+async function loadReplies() {
+  let openid = ''
+  try {
+    const app = getApp()
+    openid = (app && app.globalData && app.globalData.openid) || ''
+    if (!openid) {
+      const info = wx.getStorageSync('userInfo') || {}
+      openid = info.openid || ''
+    }
+  } catch (e) {}
+  if (!openid) return []
+
+  try {
+    const db = wx.cloud.database()
+    const _ = db.command
+    const res = await db.collection('suggestion')
+      .where({ openid, status: 'DONE', reply: _.neq('') })
+      .orderBy('replyAt', 'desc')
+      .limit(20)
+      .get()
+    return (res.data || []).filter(s => s.reply).map(s => ({
+      id: 'reply_' + s._id,
+      category: 'biz',
+      type: 'feedback_reply',
+      tone: 'cinnabar',
+      title: '客服回复',
+      desc: String(s.reply).slice(0, 200),
+      amountText: '',
+      now: Number(s.replyAt) || (s.replyAt && s.replyAt.getTime ? s.replyAt.getTime() : 0),
+      ref: ''
+    }))
+  } catch (e) {
+    return []
+  }
+}
+
+// 拉取全部通知：资金（云端流水第一页）+ 云端工单回复 + 业务（本地），按时间倒序
 async function loadAll() {
   const ids = readIds()
   let fund = []
+  let replies = []
   try {
     const rows = await api.call('ledger', { skip: 0 })
     fund = (rows || []).map(fromLedger)
   } catch (e) {
     // 账本读取失败时仍展示本地通知，不阻塞消息页
   }
+  try {
+    replies = await loadReplies()
+  } catch (e) {}
   const local = getLocal()
-  const all = fund.concat(local)
+  const all = fund.concat(replies, local)
     .sort((a, b) => (b.now || 0) - (a.now || 0))
     .map(n => Object.assign({}, n, { unread: ids.indexOf(n.id) === -1 }))
   return all
