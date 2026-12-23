@@ -205,23 +205,8 @@ Page({
     wx.showLoading({ title: "提交中..." })
 
     try {
-      // 上传单张图片到云存储
-      const uploadImg = async (filePath) => {
-        const res = await wx.cloud.uploadFile({
-          cloudPath: 'jhProof/' + app.globalData.openid + '/' + api.nonce() + '.jpg',
-          filePath: filePath
-        })
-        return res.fileID
-      }
-
-      let fileIds = []
-      for (let path of proofImgList) {
-        const fid = await uploadImg(path)
-        fileIds.push(fid)
-      }
-
       const task = this.data.taskList.find(item => item._id === currentTaskId)
-      await tasks.submit('proof', task, { images: fileIds, note: proofDesc })
+      await tasks.submitProof(task, proofImgList, proofDesc)
 
       wx.hideLoading()
       wx.showToast({ title: "凭证提交成功", icon: "success" })
