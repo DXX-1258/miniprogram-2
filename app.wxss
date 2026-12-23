@@ -18,6 +18,7 @@ page {
   --bamboo: #4f7a5b;         /* 竹青 · 成就/成功 */
   --bamboo-soft: #e8f0e9;    /* 竹青浅底 */
   --gold: #b08d4f;           /* 古铜 · 点缀/金额 */
+  --star-on: #e6a800;        /* 亮金 · 收藏星标高亮 */
   --line: #e5ddcc;           /* 墨线 */
   --shadow: 0 8rpx 32rpx rgba(58, 46, 30, 0.08);
   --shadow-sm: 0 2rpx 12rpx rgba(58, 46, 30, 0.06);

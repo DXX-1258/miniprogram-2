@@ -27,6 +27,9 @@
         <text wx:elif="{{item.type==='unfreeze'}}">解</text>
         <text wx:elif="{{item.type==='feedback'}}">言</text>
         <text wx:elif="{{item.type==='service'}}">客</text>
+        <text wx:elif="{{item.type==='verify_remind'}}">催</text>
+        <text wx:elif="{{item.type==='verify_escalated'}}">介</text>
+        <text wx:elif="{{item.type==='admin_settled'}}">验</text>
         <text wx:else>知</text>
       </view>
       <view class="np-body">

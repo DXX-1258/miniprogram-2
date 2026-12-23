@@ -128,7 +128,7 @@ async function submit(op, task, extra = {}) {
   if (!task) throw new Error('请刷新任务列表后重试')
 
   // 领取任务、提交凭证时顺手订阅「验收到账」「凭证退回」两条通知
-  if (op === 'take' || op === 'proof') await askSubscribe(['settled', 'rejected'])
+  if (op === 'take' || op === 'proof') await askSubscribe(['settled', 'rejected', 'escalated', 'adminSettled'])
   if (op === 'proof' && (!task.me || task.me.uid !== getApp().globalData.openid)) {
     throw new Error('登录账号已变化，请刷新')
   }

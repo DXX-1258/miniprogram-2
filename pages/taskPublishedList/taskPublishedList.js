@@ -247,6 +247,30 @@ Page({
       }
       wx.showToast({ title: api.mock ? "模拟结算成功" : "确认成功，报酬已发放", icon: "success" })
       this.close()
+      // 验收成功后当场弹窗邀请雇主评价已结算的侠客
+      const settled = (task.members || []).filter(m => !m.settled && (!one || m.uid === member))
+      if (settled.length) {
+        const m = settled[0]
+        const key = 'jh_review_prompted_' + taskid + '_' + m.uid
+        if (!wx.getStorageSync(key)) {
+          wx.setStorageSync(key, 1)
+          setTimeout(() => {
+            wx.showModal({
+              title: '评价一下这位侠客？',
+              content: '任务已验收，给「' + (m.peerName || '侠客') + '」打个分，帮助其他雇主判断。',
+              confirmText: '去评价', cancelText: '稍后',
+              success: r => {
+                if (r.confirm) {
+                  wx.navigateTo({ url: '/pages/review/review?taskId=' + encodeURIComponent(taskid) +
+                    '&target=' + encodeURIComponent(m.uid) +
+                    '&targetName=' + encodeURIComponent(m.peerName || '侠客') +
+                    '&role=' + encodeURIComponent('雇主评侠客') })
+                }
+              }
+            })
+          }, 700)
+        }
+      }
       // 最后一人结清后，跳过已归档任务的管理页，回到任务列表。
       if (updated.state === 'DONE') {
         const stack = getCurrentPages()

@@ -1,5 +1,20 @@
 <image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
 <view class="detail" wx:if="{{task}}">
+  <!-- 侠客任务进度：发布 → 领取 → 凭证 → 验收 → 互评 -->
+  <view class="progress" wx:if="{{!task.legacy && task.joined}}">
+    <view class="progress-bar">
+      <view class="pstep done"><view class="pdot">✓</view><text>发布</text></view>
+      <view class="pline"></view>
+      <view class="pstep done"><view class="pdot">✓</view><text>已领取</text></view>
+      <view class="pline"></view>
+      <view class="pstep {{task.myProofInfo ? 'done' : 'current'}}"><view class="pdot">{{task.myProofInfo ? '✓' : '3'}}</view><text>交凭证</text></view>
+      <view class="pline"></view>
+      <view class="pstep {{task.myProofInfo && task.myProofInfo.isConfirm ? 'done' : (task.myProofInfo ? 'current' : '')}}"><view class="pdot">{{task.myProofInfo && task.myProofInfo.isConfirm ? '✓' : '4'}}</view><text>验收</text></view>
+      <view class="pline"></view>
+      <view class="pstep {{task.state === 'DONE' ? 'current' : ''}}"><view class="pdot">5</view><text>互评</text></view>
+    </view>
+    <view class="progress-tip">{{task.myProofInfo ? (task.myProofInfo.isConfirm ? '任务已完成，可前往「我的任务」评价雇主' : '凭证已提交，等待雇主验收') : '请按实际情况提交完成凭证，雇主验收后到账'}}</view>
+  </view>
   <view class="head">
     <text>{{task.taskClass === 'fast' ? '快令' : task.taskClass === 'art' ? '艺令' : '商令'}}</text>
     <text class="urgent-tag" wx:if="{{task.taskUrgent}}">加急</text>

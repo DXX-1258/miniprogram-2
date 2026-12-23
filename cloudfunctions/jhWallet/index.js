@@ -12,9 +12,40 @@ function verified(status) { return status === 'APPROVED' || status === 'PASS' ||
 const mode = process.env.JH_PAYMENT_MODE || 'mock'
 const expectedApp = process.env.JH_APPID || (mode === 'mock' ? 'wx2f5b4e375fd95c17' : '')
 const store = cloudStore(db, mode)
+const ADMIN_TOKEN = process.env.JH_ADMIN_TOKEN || 'AgwguRxpxzh8hH'
+const TASK = store.tableName('TASK'), NOTICES = 'jh_notices', ADMIN_LOG = 'jh_admin_log'
+const REMIND_MS = 30 * 60 * 1000, ESCALATE_MS = 60 * 60 * 1000
+
 // 小程序通过 wx.cloud.callFunction 调用 jhWallet，data.op 决定业务分支。仅允许下面列出的操作。
-const business=['getProfile','saveProfile','wallet','list','orders','ledger','publish','publishWithTitle','take','proof','reject','giveUp','cancel','settle','settleOne']
+const business=['getProfile','saveProfile','wallet','list','orders','ledger','myNotices','publish','publishWithTitle','take','proof','reject','giveUp','cancel','settle','settleOne']
 const payment=['recharge','withdraw','query','resume','close']
+function ts(v) {
+  if (!v) return 0
+  if (v instanceof Date) return v.getTime()
+  if (typeof v === 'number') return v
+  if (typeof v === 'object' && v.$date) return new Date(v.$date).getTime() || 0
+  const n = new Date(v).getTime()
+  return isNaN(n) ? 0 : n
+}
+async function writeNotice(openid, item) {
+  if (!openid) return
+  try {
+    await db.collection(NOTICES).add({ data: Object.assign({ openid, now: Date.now() }, item) })
+  } catch (e) { console.warn('[jhWallet] 通知写入失败', e.message) }
+}
+async function writeLog(action, detail) {
+  try {
+    await db.collection(ADMIN_LOG).add({ data: Object.assign({ action, now: Date.now(), source: 'jhWallet' }, detail) })
+  } catch (e) {}
+}
+async function systemPush(event, taskId, member, extra) {
+  try {
+    await wx.cloud.callFunction({
+      name: 'notify',
+      data: Object.assign({ action: 'systemPush', adminToken: ADMIN_TOKEN, event, taskId, member: member || '' }, extra || {})
+    })
+  } catch (e) { console.warn('[jhWallet] 订阅消息下发失败', event, e.message) }
+}
 // 微信支付 HTTPS 通知入口。验签后取商户订单号，再主动向微信查单确认结果。
 async function callback(event) {
   try {
@@ -29,8 +60,53 @@ async function callback(event) {
     return {statusCode:500,body:JSON.stringify({code:'FAIL',message:'Not confirmed'})}
   }
 }
+// 超时扫描：每 5 分钟由定时器调用，30 分钟催办雇主验收，60 分钟进入人工介入队列。
+// 所有标记写在任务成员上，重复扫描幂等；同时写云端通知并下发微信订阅消息。
+async function scanOverdue() {
+  const now = Date.now()
+  let rows = []
+  try {
+    const r = await db.collection(TASK).where({ state: 'ACTIVE' })
+      .orderBy('now', 'desc').limit(100).get()
+    rows = r.data || []
+  } catch (e) { console.warn('[scanOverdue] 读取任务失败', e.message); return }
+  for (const t of rows) {
+    const members = t.members || []
+    let changed = false
+    for (const m of members) {
+      if (!m.proof || m.settled) continue
+      const proofAt = ts(m.proof.now)
+      if (!proofAt) continue
+      const elapsed = now - proofAt
+      if (elapsed >= ESCALATE_MS && !m.escalate60At) {
+        m.escalate60At = now
+        changed = true
+        await writeNotice(t.owner, { type: 'verify_escalated', title: '平台已介入验收',
+          desc: '侠客提交凭证已满1小时仍未验收，平台人工客服将核验凭证并处理', taskId: t.id })
+        await writeNotice(m.uid, { type: 'verify_escalated', title: '已转人工客服处理',
+          desc: '雇主超过1小时未验收，平台人工客服将查看凭证并尽快给出结果', taskId: t.id })
+        await systemPush('escalated', t.id, m.uid)
+        await writeLog('escalate', { taskId: t.id, member: m.uid, elapsed })
+      } else if (elapsed >= REMIND_MS && !m.remind30At) {
+        m.remind30At = now
+        changed = true
+        await writeNotice(t.owner, { type: 'verify_remind', title: '请尽快验收任务',
+          desc: '侠客提交凭证已满30分钟，请及时验收；满1小时平台将人工介入', taskId: t.id })
+        await writeNotice(m.uid, { type: 'verify_remind', title: '已提醒雇主验收',
+          desc: '已通知雇主尽快验收，若1小时内仍未处理，平台将人工客服介入', taskId: t.id })
+        await systemPush('remind', t.id, m.uid)
+      }
+    }
+    if (changed) {
+      await db.collection(TASK).doc(t.id).update({
+        data: { members, escalated: members.some(m => !!m.escalate60At), updated: now }
+      }).catch(e => console.warn('[scanOverdue] 写入任务失败', t.id, e.message))
+    }
+  }
+}
 // 定时检查长时间未确认的订单，优先查询最久没有检查过的订单。这里只查原单，不创建新交易。
 async function reconcile(){
+  await scanOverdue()
   if(!process.env.JH_MCHID)return
   const channel=provider(credentials())
   const {data}=await db.collection(ORDER).where({status:'PENDING'}).orderBy('lastChecked','asc').limit(8).get()
@@ -128,6 +204,60 @@ async function attachPeerTrust(tasks) {
   }
 }
 
+// 管理后台专用入口：用固定管理口令鉴权，复用同一套资金事务，不新写结算逻辑。
+async function adminAction(op, p = {}) {
+  const id = validId(p.id)
+  const r = await db.collection(TASK).doc(id).get()
+  const t = r.data
+  check(t, '任务不存在')
+  const uid = t.owner
+  const params = Object.assign({}, p, { id, version: t.version })
+  const walletEngine = engineFor(uid)
+  let result
+  if (op === 'accept') {
+    const member = String(p.member || '')
+    const m = (t.members || []).find(x => x.uid === member)
+    check(m && m.proof && !m.settled, '该侠客暂无待验收凭证')
+    params.count = t.members.length
+    params.fen = t.fen
+    params.unitFen = t.unitFen
+    result = await walletEngine.act('settleOne', params)
+    await writeNotice(member, { type: 'admin_settled', title: '平台人工验收通过',
+      desc: '平台已核验凭证并通过验收，报酬 ' + (t.unitFen / 100).toFixed(2) + ' 江湖币已发放到余额', taskId: id })
+    await writeNotice(t.owner, { type: 'admin_settled', title: '平台已代验收任务',
+      desc: '雇主超时未验收，平台人工客服已核验凭证并从冻结款支付报酬', taskId: id })
+    await systemPush('adminSettled', id, member)
+  } else if (op === 'reject') {
+    const member = String(p.member || '')
+    const reason = String(p.reason || '').trim().slice(0, 120)
+    check(reason, '请填写退回原因')
+    const m = (t.members || []).find(x => x.uid === member)
+    check(m && m.proof && !m.settled, '该侠客暂无待验收凭证')
+    params.reason = reason
+    result = await walletEngine.act('reject', params)
+    await writeNotice(member, { type: 'admin_rejected', title: '凭证被平台退回',
+      desc: '原因：' + reason + '，请重新提交凭证', taskId: id })
+    await writeNotice(t.owner, { type: 'admin_rejected', title: '平台已退回凭证',
+      desc: '平台人工客服已退回该侠客凭证，原因：' + reason, taskId: id })
+    await systemPush('rejected', id, member, { adminBypass: true })
+  } else if (op === 'close') {
+    const reason = String(p.reason || '平台强制关闭').trim().slice(0, 200)
+    params.admin = true
+    params.reason = reason
+    result = await walletEngine.act('adminClose', params)
+    await writeNotice(t.owner, { type: 'admin_closed', title: '任务已被平台关闭',
+      desc: '原因：' + reason + '；剩余冻结款已退回你的余额', taskId: id })
+    for (const m of (t.members || [])) {
+      if (m.settled) continue
+      await writeNotice(m.uid, { type: 'admin_closed', title: '任务已被平台关闭',
+        desc: '原因：' + reason, taskId: id })
+    }
+  } else check(false, '不支持的管理操作')
+  await writeLog('task_' + op, { taskId: id, member: p.member || '', reason: p.reason || '', adminToken: '***' })
+  return result
+}
+function engineFor(uid) { return engine(store, uid, orderKey) }
+
 // 模拟支付也使用微信登录身份和云数据库。只处理本人在模拟账本创建的订单。
 async function mockPayment(wallet, op, params) {
   if (op === 'recharge' || op === 'withdraw') {
@@ -144,8 +274,15 @@ exports.main = async (event = {}) => {
     return mode === 'live' ? callback(event) : { statusCode: 403, body: '' }
   }
   if (!uid && event.Type === 'Timer' && event.TriggerName === 'jhReconcile') {
-    if (mode === 'live') return reconcile()
-    return
+    return reconcile()
+  }
+  // 管理后台云函数间调用：固定口令鉴权，不走小程序登录态
+  if (event.adminToken === ADMIN_TOKEN && event.op === 'adminTask') {
+    try { return { success: true, data: await adminAction(String(event.action || ''), event.params || {}) } }
+    catch (e) {
+      if (!e.business) console.error('[jhWallet] adminTask error', e)
+      return { success: false, message: e.business ? e.message : '操作失败，请稍后重试' }
+    }
   }
   try {
     check(mode === 'live' || mode === 'mock', '云端支付模式配置错误')
@@ -154,13 +291,18 @@ exports.main = async (event = {}) => {
     check(event.sessionUid === uid, '登录账号已变化，请重新登录')
     check(event.paymentMode === mode, '小程序和云函数支付模式不一致，操作已停止')
     const { op, params = {} } = event
-    const wallet = engine(store, uid, orderKey)
+    const wallet = engineFor(uid)
     let data
     if (business.includes(op)) {
       data = await wallet.act(op, params)
       if (op === 'list' && params.scope === 'mine' && !params.history) await attachPreviews(data)
       if (op === 'list' && (params.scope === 'mine' || params.scope === 'joined')) await attachPeerTrust(data)
       if (op === 'list' || op === 'detail' || op === 'task') await attachTaskImageUrls(Array.isArray(data) ? data : [data])
+      if (op === 'myNotices') {
+        const r = await db.collection(NOTICES).where({ openid: uid })
+          .orderBy('now', 'desc').limit(50).get()
+        data = r.data || []
+      }
     } else if (op === 'linkedTasks') {
       data = await linkedTasks(db, store, params.ids)
       await attachTaskImageUrls(data)

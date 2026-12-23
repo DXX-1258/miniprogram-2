@@ -45,6 +45,14 @@
   margin-bottom: 22rpx;
   box-shadow: var(--shadow-sm);
 }
+.task-item.taken {
+  background: #eae7e0;
+  border-color: #dcd7cc;
+  box-shadow: none;
+}
+.task-item.taken .task-info .title,
+.task-item.taken .task-info .content { color: var(--ink-3); }
+.task-item.taken .type-tag { background: #e2ddd2; color: var(--ink-3); border-color: #d4cec0; }
 .task-summary { width: 100%; }
 
 /* 头部：类型印章 + 人数 */
@@ -117,7 +125,16 @@
   padding: 0 8rpx;
   opacity: 0.6;
 }
-.fav-star.on { color: var(--gold); opacity: 1; }
+.fav-star.on { color: var(--star-on); opacity: 1; font-weight: bold; }
+.taken-tag {
+  padding: 2rpx 12rpx;
+  margin-left: 10rpx;
+  background: #e6e2d9;
+  color: var(--ink-3);
+  border-radius: 8rpx;
+  font-size: 20rpx;
+  line-height: 32rpx;
+}
 .type-tag {
   display: inline-block;
   padding: 6rpx 18rpx;
@@ -166,6 +183,15 @@
   line-height: 76rpx;
   background: var(--bamboo-soft);
   border-radius: 12rpx;
+}
+.taken-bar {
+  margin-top: 20rpx;
+  text-align: center;
+  line-height: 80rpx;
+  color: var(--ink-3);
+  background: #dedad0;
+  border-radius: 12rpx;
+  font-size: 28rpx;
 }
 .unavailable {
   margin-top: 20rpx;

@@ -23,20 +23,23 @@ Page({
   },
 
   async onLoad(options) {
+    const single = !!(options && options.taskId && options.target)
+    if (single) {
+      const isEmployer = options.role === '雇主评侠客'
+      this.setData({
+        taskId: options.taskId, target: options.target,
+        targetName: options.targetName || '对方', role: options.role || '',
+        tagOptions: (isEmployer ? TAGS.employer : TAGS.taker).map(label => ({ label, selected: false })),
+        loading: false
+      })
+    }
     try {
       const res = await user.call('pendingReviews')
       this.setData({ pending: res || [], loading: false })
-      if (options.taskId && options.target) {
-        this.setData({
-          taskId: options.taskId, target: options.target,
-          targetName: options.targetName || '对方', role: options.role || '',
-          tagOptions: TAGS.taker.map(label => ({ label, selected: false }))
-        })
-      } else if (res && res.length) {
-        this.applyPending(0)
-      }
+      if (!single && res && res.length) this.applyPending(0)
     } catch (e) {
-      user.notifyError(e)
+      // 单任务评价不依赖待评列表；列表失败不打断评价，也不误导用户弹「服务异常」
+      if (!single) user.notifyError(e)
       this.setData({ loading: false })
     }
   },

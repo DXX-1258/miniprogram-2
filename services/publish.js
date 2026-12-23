@@ -67,7 +67,7 @@ module.exports = async function publish(category, data) {
 
   // 发布后要收「有人领取」「凭证待验收」，先把订阅额度拿到；用户拒绝也能继续发布
   if (subscribe && subscribe.ask) {
-    try { await subscribe.ask(['taken', 'proof']) } catch (e) {}
+    try { await subscribe.ask(['taken', 'proof', 'remind']) } catch (e) {}
   }
 
   // 同一张表单超时重试时复用原编号，避免重复发布和冻结。

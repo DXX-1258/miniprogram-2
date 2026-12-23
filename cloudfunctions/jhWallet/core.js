@@ -345,6 +345,7 @@ function engine(store, uid, orderKey, time = Date.now) {
       const t = await tx.get(TASK, id)
       check(t, '任务不存在或属于旧系统')
       const mine = t.owner === uid
+      const admin = op === 'adminClose' && p.admin === true
       const me = t.members.find(m => m.uid === uid)
       // 加急任务的总冻结额里多了一笔加急费，校验时要一起算上
       check(Number.isSafeInteger(t.unitFen) && t.unitFen>0 &&
@@ -356,7 +357,7 @@ function engine(store, uid, orderKey, time = Date.now) {
       // 两个不同名额可以从同一列表版本领取。其他操作仍需精确匹配版本。
       const freshTake = op === 'take' && Number.isInteger(p.version) &&
         p.version >= (t.lastExitVersion || 1) && p.version <= t.version
-      check(t.version === p.version || freshTake, '任务已更新，请刷新后确认')
+      check(admin || t.version === p.version || freshTake, '任务已更新，请刷新后确认')
       const label = t.desc.slice(0,26)
       if (op === 'take') {
         check(!mine && !me, '不可领取本人任务或重复领取')
@@ -391,6 +392,21 @@ function engine(store, uid, orderKey, time = Date.now) {
         const a = await load(tx, uid)
         await post(tx, a, { ...t.source, taskHold: -t.fen }, '取消解冻 · ' + label, id, now)
         t.state = 'CANCELLED'
+      } else if (op === 'adminClose') {
+        // 后台强制关闭：已结算款不动，剩余冻结款按原资金来源退回发布者，不向未结算侠客付款。
+        check(admin, '仅管理后台可强制关闭任务')
+        const settledFen = t.members.reduce((s, m) => s + (Number(m.settled) || 0), 0)
+        const remainHold = Math.max(0, t.fen - settledFen)
+        const a = await load(tx, t.owner)
+        const paid = Math.min(t.source.paid, remainHold)
+        const earned = remainHold - paid
+        if (remainHold) {
+          await post(tx, a, { taskHold: -remainHold, paid, earned },
+            '平台强制关闭 · 解冻 ' + money(remainHold), id, now)
+        }
+        t.state = 'CANCELLED'
+        t.adminClosedAt = now
+        t.adminCloseReason = text(p.reason || '平台强制关闭', 200, true)
       } else if (op === 'settle' || op === 'settleOne') {
         const n = t.members.length
         check(mine && n, '仅发布者可以验收')
@@ -468,8 +484,9 @@ function engine(store, uid, orderKey, time = Date.now) {
       for (const t of page) {
         offset++
         const item = marketTask(t, uid, gender)
+        // 已领取/满员的任务同样留在公共大厅（仅脱敏信息），前端灰化置底作为信任展示。
         // owner 在脱敏视图里被移除，这里临时保留编号用于取公开信誉信息。
-        if (item.open) visible.push({ ...item, ownerRef: t.owner, nextOffset:offset })
+        visible.push({ ...item, ownerRef: t.owner, nextOffset:offset })
         if (visible.length === 20) break
       }
       if (page.length < 20) break

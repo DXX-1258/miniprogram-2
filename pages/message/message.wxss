@@ -51,6 +51,31 @@
 }
 .notice-arrow { font-size: 44rpx; color: var(--ink-3); }
 
+/* 待验收任务卡片 */
+.verify-card {
+  display: flex;
+  align-items: center;
+  margin: 20rpx 24rpx 0;
+  padding: 22rpx 24rpx;
+  background: var(--bamboo-soft);
+  border: 1rpx solid #cfe0d0;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.verify-card-hover { background: #dce9dd; }
+.verify-seal {
+  width: 76rpx; height: 76rpx;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bamboo); color: #fff;
+  font-family: var(--font-kai); font-size: 40rpx; font-weight: bold;
+  border-radius: 12rpx; margin-right: 20rpx; flex-shrink: 0;
+  transform: rotate(-4deg);
+}
+.verify-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.verify-title { font-family: var(--font-kai); font-size: 30rpx; font-weight: bold; color: var(--bamboo); }
+.verify-desc { font-size: 23rpx; color: var(--ink-2); margin-top: 8rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.verify-go { font-size: 25rpx; color: var(--bamboo); margin-left: 16rpx; white-space: nowrap; }
+
 .section-label {
   font-family: var(--font-kai);
   font-size: 26rpx;
