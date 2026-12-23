@@ -34,7 +34,7 @@
             <view class="lp-locate-info">
               <text class="lp-locate-icon">◎</text>
               <view class="lp-locate-text">
-                <text class="lp-locate-label">定位到附近城市{{locatedCity.km ? '（约' + locatedCity.km + '公里）' : ''}}</text>
+                <text class="lp-locate-label">定位到附近城市</text>
                 <text class="lp-locate-name">{{locatedCity.name}}</text>
               </view>
             </view>
@@ -87,6 +87,15 @@
             <text class="lp-locate-icon">◎</text>
             <text class="lp-locate-idle-text">{{locating ? '定位中…' : '定位附近学校'}}</text>
             <text class="lp-locate-arrow">›</text>
+          </view>
+
+          <!-- 定位偏了（最近学校都超过 3 公里）：说明原因并给一键兜底 -->
+          <view class="lp-warn" wx:if="{{locWarn}}">
+            <text class="lp-warn-text">{{locWarn}}</text>
+            <view class="lp-warn-acts">
+              <text class="lp-warn-retry" catchtap="locateSchool">重新定位</text>
+              <view class="lp-warn-btn" catchtap="useMySchool">用我的学校</view>
+            </view>
           </view>
 
           <!-- 定位给出的其他候选，带距离，方便判断 -->
