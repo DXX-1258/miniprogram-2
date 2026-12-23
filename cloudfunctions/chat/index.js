@@ -202,6 +202,17 @@ async function listSessions(openid) {
     uRes.data.forEach(u => {
       userMap[u._openid] = u
     })
+    // 兜底：早期文档可能没写 _openid，再按 _id 查一遍
+    const missing = uniq.filter(id => !userMap[id])
+    if (missing.length) {
+      const r2 = await db.collection('users')
+        .where({ _id: _.in(missing) })
+        .limit(100)
+        .get()
+      ;(r2.data || []).forEach(u => {
+        userMap[u._openid || u._id] = u
+      })
+    }
   }
 
   // 头像存的是云存储 fileID，<image> 不能直接显示，云函数管理员身份换成临时链接。
@@ -242,13 +253,15 @@ async function listSessions(openid) {
     const u = userMap[target] || {}
     const t = s.taskId ? taskMap[s.taskId] : null
     const avatar = u.avatar || ''
+    // 头像：cloud:// 换成临时链接；已经是 http 的直接用
+    const avatarUrl = /^https?:\/\//.test(avatar) ? avatar : (avatarUrlMap[avatar] || '')
     list.push({
       _id: s._id,
       taskId: s.taskId || '',
       targetOpenid: target,
       nickName: u.name || '微信用户',
       avatar,
-      avatarUrl: avatarUrlMap[avatar] || '',
+      avatarUrl,
       trustScore: Number.isFinite(u.trustScore) ? u.trustScore : null,
       verified: verified(u.verifyStatus),
       taskTitle: (t && t.taskDesc) || '',

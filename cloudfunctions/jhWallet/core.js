@@ -98,6 +98,7 @@ function marketTask(t, uid, gender) {
   // taskMode 老数据缺省按线下处理；online 任务不下发城市，线下任务只下发城市。
   safe.taskMode = t.taskMode === 'online' ? 'online' : 'offline'
   safe.city = safe.taskMode === 'offline' ? (t.city || '') : ''
+  safe.school = safe.taskMode === 'offline' ? (t.school || '') : ''
   safe.detailLocked = true
   return safe
 }
@@ -117,6 +118,7 @@ function publicTask(t, uid, gender = '') {
     time: t.time, addr: t.addr, remark: t.remark, category: t.category, capacity: t.capacity,
     boys: t.boys, girls: t.girls, single: t.single === true, fen: t.fen, count, mine, joined: !!me, members, me: me || null,
     taskMode: t.taskMode === 'online' ? 'online' : 'offline', city: t.city || '',
+    school: t.taskMode === 'online' ? '' : (t.school || ''),
     share: me ? t.unitFen : 0, unitFen: t.unitFen, settled,
     held: t.state === 'ACTIVE' ? t.fen - t.unitFen * settled : 0,
     ready: count > 0 && t.members.every(m => !!m.proof),
@@ -263,8 +265,11 @@ function engine(store, uid, orderKey, time = Date.now) {
     // 任务形式：线上全国可见、线下按城市筛选。缺省按线下，兼容旧版客户端。
     const taskMode = p.taskMode === 'online' ? 'online' : 'offline'
     const city = taskMode === 'offline' ? text(p.city, 40) : ''
+    // 学校是第二个定位维度，可为空；为空时不写字段，兼容老任务的重试比对
+    const school = taskMode === 'offline' ? text(p.school, 20) : ''
     const fields = { desc: text(p.desc, 300), addr: text(p.addr, 120), remark: text(p.remark || '', 300, true),
       date: text(p.date, 10), time: text(p.time, 5), category, boys, girls, unitFen, fen, taskMode, city }
+    if (school) fields.school = school
     if (title) fields.title = title
     if (single) fields.single = true
     const stamp = fields.date + 'T' + fields.time + ':00'

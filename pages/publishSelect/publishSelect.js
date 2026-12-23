@@ -24,7 +24,7 @@ const DECREES = [
     no: '叁',
     name: '商令',
     first: '商',
-    desc: '商务往来 · 互利共赢',
+    desc: '商家招人 · 到店兼职',
     img: '/images/btn_shang.png',
     url: '/pages/publishBusiness/publishBusiness',
     theme: 'gold'

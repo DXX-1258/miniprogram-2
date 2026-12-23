@@ -13,7 +13,8 @@
     </view>
     <view class="sum-title">{{info.title}}</view>
     <view class="sum-row"><text>任务时间</text><text class="sum-val">{{info.date}} {{info.time}}</text></view>
-    <view class="sum-row" wx:if="{{info.taskMode==='offline'}}"><text>所在城市</text><text class="sum-val">{{info.city}}</text></view>
+    <view class="sum-row" wx:if="{{info.taskMode==='offline'}}"><text>所在城市</text><text class="sum-val">{{info.city || '未选'}}</text></view>
+    <view class="sum-row" wx:if="{{info.taskMode==='offline' && info.school}}"><text>所在学校</text><text class="sum-val">{{info.school}}</text></view>
     <view class="sum-row" wx:else><text>可见范围</text><text class="sum-val">全国</text></view>
     <view class="sum-row" wx:if="{{info.single}}"><text>招募人数</text><text class="sum-val">1 人（{{info.genderLimitText}}）</text></view>
     <view class="sum-row" wx:else><text>招募人数</text><text class="sum-val">{{info.total}} 人（男{{info.boys}}·女{{info.girls}}）</text></view>

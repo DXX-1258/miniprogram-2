@@ -36,7 +36,7 @@
         <text class="content">时间：{{item.taskTime}}</text>
         <text class="content" wx:if="{{item.taskMode==='online'}}">形式：线上完成 · 全国可领</text>
         <text class="content" wx:elif="{{item.joined}}">地点：{{item.taskAddr}}</text>
-        <text class="content" wx:else>地点：{{item.city || '同城'}} · 详细地址领取后可见</text>
+        <text class="content" wx:else>地点：{{item.placeText}} · 详细地址领取后可见</text>
         <text class="content" wx:if="{{item.single}}">单人任务：{{item.genderLimitText}}{{item.quota.open ? ' · 还缺 1 人' : ' · 已招满'}}</text>
         <block wx:else>
           <text class="content">男生人数：{{item.taskBoyNum}}人{{!item.legacy && item.taskBoyNum ? (item.quota.boysLeft ? "（还缺 " + item.quota.boysLeft + " 人）" : "（已满）") : ""}}</text>
