@@ -4,6 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>江湖令 · 运营管理台</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script>
+/* 版本号：每次发布后台请改这里，页面会自动检测并强制刷新，避免浏览器缓存旧版 */
+window.__JH_BUILD = '2026-12-24 15:45';
+(function () {
+  try {
+    var u = new URL(location.href);
+    var force = u.searchParams.get('_v');
+    // 自动刷新过一次后，把地址栏的 _v 参数去掉，保持固定链接干净
+    if (force) { history.replaceState(null, '', u.pathname + (u.searchParams.get('sharecode') ? '?sharecode=' + u.searchParams.get('sharecode') : '')); return; }
+    fetch(location.pathname + location.search, { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+      var m = t.match(/__JH_BUILD\s*=\s*'([^']*)'/);
+      if (m && m[1] && m[1] !== window.__JH_BUILD && sessionStorage.getItem('jh_force_build') !== m[1]) {
+        sessionStorage.setItem('jh_force_build', m[1]);
+        u.searchParams.set('_v', String(Date.now()));
+        location.replace(u.toString());
+      }
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/3.11.4/cloudbase.full.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 <style>
@@ -165,7 +188,7 @@
       <div class="nav-group">系统</div>
       <button class="nav-item" data-page="logs"><i>志</i>操作日志</button>
     </nav>
-    <div class="side-foot">交凭证 30 分钟催办验收<br>满 1 小时可由人工客服介入裁决</div>
+    <div class="side-foot">交凭证 30 分钟催办验收<br>满 1 小时可由人工客服介入裁决<br><span style="opacity:.55">版本 2026-12-24 15:45</span></div>
   </aside>
   <main class="main">
     <header class="topbar">
