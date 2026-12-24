@@ -15,8 +15,6 @@ function verified(status) { return status === 'APPROVED' || status === 'PASS' ||
 const MSG_PAGE = 100      // 云函数单次 get 上限 100 条
 const MSG_MAX_PAGE = 5    // 最多翻 5 页，即 500 条历史消息
 const MAX_CONTENT = 1000  // 单条消息最大长度
-const SERVICE = 'jh_service'        // 平台客服的固定虚拟账号，不对应真实用户
-const SERVICE_NAME = '江湖令客服'
 
 // 会话文档 _id：任务 + 双方 压成一个短字符串，双方算出来一致
 function buildConvId(taskId, a, b) {
@@ -38,39 +36,6 @@ function pickTarget(session, myOpenid) {
   return ''
 }
 
-// 打开客服会话：没有就建一条，保证点进去就能发消息
-async function ensureService(openid) {
-  const sid = buildConvId('', openid, SERVICE)
-  const exist = await db.collection('chat_session').doc(sid).get().catch(() => null)
-  if (exist && exist.data) return { success: true, data: { sessionId: sid, targetOpenid: SERVICE } }
-  const now = new Date()
-  const welcome = '这里是江湖令客服，有问题直接说，客服看到会回复你。'
-  await db.collection('chat_session').doc(sid).set({
-    data: {
-      taskId: '',
-      userList: [openid, SERVICE],
-      service: true,
-      lastContent: welcome,
-      lastTime: now,
-      updateTime: now,
-      lastSender: SERVICE,
-      unreadMap: {},
-      createTime: now
-    }
-  })
-  await db.collection('chat_msg').add({
-    data: {
-      sendOpenid: SERVICE,
-      receiveOpenid: openid,
-      content: welcome,
-      type: 'notice',
-      taskId: '',
-      createTime: db.serverDate()
-    }
-  })
-  return { success: true, data: { sessionId: sid, targetOpenid: SERVICE } }
-}
-
 exports.main = async (event, context) => {
   const { OPENID } = cloud.getWXContext()
   if (!OPENID) return { success: false, msg: '未登录' }
@@ -83,7 +48,10 @@ exports.main = async (event, context) => {
     if (action === 'sessions') return await listSessions(OPENID)
     if (action === 'read') return await markRead(event, OPENID)
     if (action === 'tempUrls') return await tempUrls(event)
-    if (action === 'serviceOpen') return await ensureService(OPENID)
+    if (action === 'serviceList') return await serviceList(OPENID)
+    if (action === 'serviceSummary') return await serviceSummary(OPENID)
+    if (action === 'serviceSend') return await serviceSend(event, OPENID)
+    if (action === 'serviceRead') return await serviceRead(OPENID)
     return { success: false, msg: '未知操作：' + action }
   } catch (err) {
     console.error('[chat] 执行出错', action, err)
@@ -286,25 +254,6 @@ async function listSessions(openid) {
   rows.forEach(s => {
     const target = pickTarget(s, openid)
     if (!target) return
-    // 客服是虚拟账号，用户表里没有它，直接给固定名称和标识
-    if (target === SERVICE) {
-      list.push({
-        _id: s._id,
-        taskId: s.taskId || '',
-        targetOpenid: SERVICE,
-        nickName: SERVICE_NAME,
-        avatar: '',
-        avatarUrl: '',
-        trustScore: null,
-        verified: true,
-        service: true,
-        taskTitle: '',
-        lastContent: s.lastContent || '',
-        lastTime: s.lastTime || s.updateTime || null,
-        unread: (s.unreadMap && s.unreadMap[openid]) || 0
-      })
-      return
-    }
     const u = userMap[target] || {}
     const t = s.taskId ? taskMap[s.taskId] : null
     const avatar = u.avatar || ''
@@ -327,6 +276,70 @@ async function listSessions(openid) {
   })
 
   return { success: true, data: list }
+}
+
+/* ---------------------------- 官方客服会话（jh_chat） ---------------------------- */
+// 一个用户一条会话，消息按数组追加；客服后台用 jhAdmin 的 chatSend 追加 from:'admin'。
+const SERVICE_CHAT = 'jh_chat'
+async function serviceDoc(openid, create) {
+  const r = await db.collection(SERVICE_CHAT).doc(openid).get().catch(() => null)
+  if (r && r.data) return r.data
+  if (!create) return null
+  const u = await db.collection('users').where({ _openid: openid }).limit(1).get().catch(() => ({ data: [] }))
+  const me = (u.data || [])[0] || {}
+  return { _id: openid, openid, name: me.name || '微信用户', avatar: me.avatar || '',
+    messages: [], lastText: '', lastAt: 0, lastFrom: '', unreadAdmin: 0, unreadUser: 0 }
+}
+async function serviceList(openid) {
+  const doc = await serviceDoc(openid, false)
+  if (!doc) return { success: true, data: { messages: [], unreadUser: 0, lastAt: 0, lastFrom: '' } }
+  await db.collection(SERVICE_CHAT).doc(openid).update({ data: { unreadUser: 0 } }).catch(() => {})
+  return {
+    success: true,
+    data: {
+      messages: doc.messages || [],
+      unreadUser: Number(doc.unreadUser) || 0,
+      lastText: doc.lastText || '',
+      lastAt: doc.lastAt || 0,
+      lastFrom: doc.lastFrom || ''
+    }
+  }
+}
+// 只取摘要，不动未读数。消息列表要靠它显示「客服有新回复」，取一次就清零会把红点吃掉。
+async function serviceSummary(openid) {
+  const doc = await serviceDoc(openid, false)
+  if (!doc) return { success: true, data: { lastText: '', lastAt: 0, unreadUser: 0 } }
+  return {
+    success: true,
+    data: {
+      lastText: doc.lastText || '',
+      lastAt: doc.lastAt || 0,
+      lastFrom: doc.lastFrom || '',
+      unreadUser: Number(doc.unreadUser) || 0
+    }
+  }
+}
+async function serviceSend(event, openid) {
+  const text = String(event.content || '').trim().slice(0, 1000)
+  if (!text) return { success: false, msg: '消息不能为空' }
+  const doc = await serviceDoc(openid, true)
+  const now = Date.now()
+  const messages = (doc.messages || []).concat([{ from: 'user', text, now }]).slice(-200)
+  const data = Object.assign({}, doc, {
+    messages, lastText: text, lastAt: now, lastFrom: 'user',
+    unreadAdmin: (Number(doc.unreadAdmin) || 0) + 1, unreadUser: 0, updateTime: now
+  })
+  try {
+    await db.collection(SERVICE_CHAT).doc(openid).set({ data })
+  } catch (e) {
+    // 集合首次写入时部分环境不支持 doc().set 隐式建集合，改用 add 创建
+    await db.collection(SERVICE_CHAT).add({ data: Object.assign({ _id: openid }, data) })
+  }
+  return { success: true, data: { now } }
+}
+async function serviceRead(openid) {
+  await db.collection(SERVICE_CHAT).doc(openid).update({ data: { unreadUser: 0 } }).catch(() => {})
+  return { success: true }
 }
 
 /* ---------------------------- 图片临时链接 ---------------------------- */

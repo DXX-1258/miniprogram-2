@@ -141,7 +141,7 @@ Page({
   },
   goServiceMessage() {
     wx.navigateTo({
-      url: '/pages/chatDetail/chatDetail?targetOpenid=jh_service'
+      url: '/pages/serviceChat/serviceChat'
     })
   },
   goGuide() {

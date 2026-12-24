@@ -15,6 +15,8 @@
   </view>
 </view>
 
+<!-- 官方客服不在顶部单独占一格，直接放进下面的消息列表第一行 -->
+
 <!-- 待验收任务卡片：侠客提交凭证后，雇主可在此直接点进验收 -->
 <view class="verify-card" wx:for="{{verifyCards}}" wx:key="taskId"
   bindtap="goVerify" data-taskid="{{item.taskId}}" data-member="{{item.memberUid}}"
@@ -31,18 +33,18 @@
 
 <!-- 客服入口固定在列表最上面，可以长期对话 -->
 <view class="chat-list" wx:if="{{myOpenid}}">
-  <view class="chat-item" bindtap="goChat" data-target="jh_service" data-taskid="">
+  <view class="chat-item" bindtap="goServiceChat" hover-class="item-hover">
     <image class="avatar avatar-img" src="/images/客服.png" mode="aspectFill"></image>
     <view class="chat-info">
       <view class="name-row">
-        <view class="name">{{serviceItem.nickName}}</view>
+        <view class="name">官方客服</view>
         <view class="trust-mini">官方</view>
       </view>
-      <view class="last-msg">{{serviceItem.lastContent}}</view>
+      <view class="last-msg">{{serviceLastText || '有任务、认证或资金问题，随时找人工客服'}}</view>
     </view>
     <view class="chat-right">
-      <view class="time">{{serviceItem.timeText}}</view>
-      <view class="badge" wx:if="{{serviceItem.unread > 0}}">{{serviceItem.unread > 99 ? '99+' : serviceItem.unread}}</view>
+      <view class="time">{{serviceTimeText}}</view>
+      <view class="badge" wx:if="{{serviceUnread > 0}}">{{serviceUnread > 99 ? '99+' : serviceUnread}}</view>
     </view>
   </view>
 

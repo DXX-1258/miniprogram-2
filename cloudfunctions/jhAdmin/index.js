@@ -10,7 +10,7 @@ const MODE = process.env.JH_PAYMENT_MODE || 'mock'
 const P = prefix => MODE === 'mock' ? 'jh_mock_' + prefix : 'jh_' + prefix
 const USERS = 'users', SUGGESTIONS = 'suggestion', REVIEWS = 'jh_reviews'
 const TASKS = P('tasks'), ACC = P('accounts'), LOG = P('ledger'), ORDER = P('orders')
-const NOTICES = 'jh_notices', ADMIN_LOG = 'jh_admin_log'
+const NOTICES = 'jh_notices', ADMIN_LOG = 'jh_admin_log', CHAT = 'jh_chat'
 const REMIND_MS = 30 * 60 * 1000, ESCALATE_MS = 60 * 60 * 1000
 
 function fail(msg) { const e = new Error(msg); e.business = true; throw e }
@@ -137,8 +137,8 @@ async function overview() {
     countWhere(TASKS, { state: 'DONE' }),
     countWhere(TASKS, { state: 'CANCELLED' }),
     countWhere(TASKS, { escalated: true }),
-    countWhere(SUGGESTIONS, { status: 'PENDING' }),
-    countWhere(SUGGESTIONS, { status: 'DONE' }),
+    countWhere(SUGGESTIONS, { status: 'PENDING', kind: _.neq('service') }),
+    countWhere(SUGGESTIONS, { status: 'DONE', kind: _.neq('service') }),
     getPage(REVIEWS, 0, 100, 'createTime'),
     (async () => { const out = []; for (let s = 0; s < 500; s += 100) out.push(...await getPage(ACC, s, 100)); return out })(),
     getPage(LOG, 0, 200, 'now'),
@@ -187,6 +187,7 @@ async function overview() {
       waitingProof, remindCount, escalateCount, escalated: Math.max(escalatedCount, escalateCount) },
     fund: Object.assign(balance, { total: balance.paid + balance.earned + balance.taskHold + balance.outHold }),
     suggest: { pending: suggestPending, done: suggestDone },
+    chat: { pending: (await db.collection(CHAT).where({ unreadAdmin: _.gt(0) }).count().catch(() => ({ total: 0 }))).total || 0 },
     reviews: { total: reviewRows.length, avgStars },
     category, cityTop, trend
   }
@@ -400,36 +401,153 @@ async function reviewList(params) {
   }
 }
 
-// ---------------- 客服 / 投诉工单 ----------------
+// ---------------- 投诉建议工单（与在线客服完全分开） ----------------
 async function suggestList(params) {
   const status = params.status || 'PENDING'
-  const where = status === 'ALL' ? {} : { status }
+  const where = { kind: _.neq('service') }
+  if (status !== 'ALL') where.status = status
   const res = await db.collection(SUGGESTIONS).where(where).orderBy('createTime', 'desc').limit(50).get()
-  return (res.data || []).map(s => ({
-    _id: s._id, openid: s.openid || s._openid || '',
-    kind: s.kind === 'service' ? 'service' : 'complaint',
-    content: s.content || '', contact: s.contact || '',
-    status: s.status === 'DONE' ? 'DONE' : 'PENDING',
-    reply: s.reply || '', replyAt: ts(s.replyAt), createTime: ts(s.createTime)
+  const rows = res.data || []
+  const users = await userMap(rows.map(s => s.openid || s._openid))
+  const urls = await tempUrls(rows.map(s => {
+    const u = users[s.openid || s._openid]
+    return u && u.avatar
   }))
+  return rows.map(s => {
+    const oid = s.openid || s._openid || ''
+    const u = users[oid] || {}
+    const av = u.avatar || ''
+    return {
+      _id: s._id, openid: oid,
+      name: u.name || '微信用户',
+      avatarUrl: /^https?:\/\//.test(av) ? av : (urls[av] || ''),
+      kind: 'complaint',
+      content: s.content || '', contact: s.contact || '',
+      status: s.status === 'DONE' ? 'DONE' : 'PENDING',
+      reply: s.reply || '', replyAt: ts(s.replyAt), createTime: ts(s.createTime)
+    }
+  })
 }
 async function suggestReply(params) {
   const id = String(params.id || '').trim()
   const reply = String(params.reply || '').trim().slice(0, 500)
   check(id, '缺少工单编号')
   check(reply, '请填写回复内容')
+  const doc = await db.collection(SUGGESTIONS).doc(id).get().catch(() => null)
+  const oid = doc && doc.data && (doc.data.openid || doc.data._openid) || ''
   await db.collection(SUGGESTIONS).doc(id).update({
     data: { status: 'DONE', reply, replyAt: Date.now() }
   })
+  if (oid) {
+    try {
+      await db.collection(NOTICES).add({
+        data: { openid: oid, now: Date.now(), type: 'feedback_reply',
+          title: '投诉建议已回复', desc: reply, taskId: '' }
+      })
+    } catch (e) {}
+  }
   await writeLog('suggest_reply', { id, reply })
   return { success: true }
 }
 async function suggestStats() {
+  const where = { kind: _.neq('service') }
   const [pending, done] = await Promise.all([
-    countWhere(SUGGESTIONS, { status: 'PENDING' }),
-    countWhere(SUGGESTIONS, { status: 'DONE' })
+    countWhere(SUGGESTIONS, Object.assign({}, where, { status: 'PENDING' })),
+    countWhere(SUGGESTIONS, Object.assign({}, where, { status: 'DONE' }))
   ])
   return { pending, done }
+}
+
+// ---------------- 在线客服（jh_chat 会话，按顾客分会话） ----------------
+async function chatLoadDoc(openid, create) {
+  const r = await db.collection(CHAT).doc(openid).get().catch(() => null)
+  if (r && r.data) return r.data
+  if (!create) return null
+  const users = await userMap([openid])
+  const u = users[openid] || {}
+  return {
+    _id: openid, openid, name: u.name || '微信用户', avatar: u.avatar || '',
+    messages: [], lastText: '', lastAt: 0, lastFrom: '', unreadAdmin: 0, unreadUser: 0
+  }
+}
+async function chatList() {
+  const r = await db.collection(CHAT).orderBy('lastAt', 'desc').limit(50).get().catch(() => null)
+  let rows = (r && r.data) || []
+  // 把历史客服留言自动迁移成会话，避免旧消息丢失
+  const legacy = await db.collection(SUGGESTIONS).where({ kind: 'service' })
+    .orderBy('createTime', 'asc').limit(100).get().catch(() => null)
+  if (legacy && legacy.data && legacy.data.length) {
+    const known = new Set(rows.map(x => x.openid))
+    const users = await userMap(legacy.data.map(s => s.openid || s._openid))
+    for (const s of legacy.data) {
+      const oid = s.openid || s._openid || ''
+      if (!oid || known.has(oid)) continue
+      known.add(oid)
+      const u = users[oid] || {}
+      const msgs = []
+      if (s.content) msgs.push({ from: 'user', text: s.content, now: ts(s.createTime) })
+      if (s.reply) msgs.push({ from: 'admin', text: s.reply, now: ts(s.replyAt) || ts(s.createTime) })
+      const doc = {
+        _id: oid, openid: oid, name: u.name || '微信用户', avatar: u.avatar || '',
+        messages: msgs.slice(-200), lastText: msgs.length ? msgs[msgs.length - 1].text : '',
+        lastAt: msgs.length ? msgs[msgs.length - 1].now : ts(s.createTime),
+        lastFrom: msgs.length ? msgs[msgs.length - 1].from : '', unreadAdmin: 0, unreadUser: 0
+      }
+      await db.collection(CHAT).doc(oid).set({ data: doc })
+        .catch(() => db.collection(CHAT).add({ data: Object.assign({ _id: oid }, doc) }).catch(() => {}))
+      rows.push(doc)
+    }
+    rows.sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0))
+  }
+  const users = await userMap(rows.map(x => x.openid))
+  const urls = await tempUrls(rows.map(x => {
+    const u = users[x.openid] || {}
+    return u.avatar || x.avatar
+  }))
+  return {
+    rows: rows.map(x => {
+      const u = users[x.openid] || {}
+      const av = u.avatar || x.avatar || ''
+      return {
+        openid: x.openid, name: u.name || x.name || '微信用户',
+        avatarUrl: /^https?:\/\//.test(av) ? av : (urls[av] || ''),
+        messages: x.messages || [], lastText: x.lastText || '', lastAt: ts(x.lastAt),
+        lastFrom: x.lastFrom || '', unreadAdmin: Number(x.unreadAdmin) || 0
+      }
+    })
+  }
+}
+async function chatSend(params) {
+  const openid = String(params.openid || '').trim()
+  const text = String(params.text || '').trim().slice(0, 1000)
+  check(openid, '缺少顾客编号')
+  check(text, '请填写回复内容')
+  const doc = await chatLoadDoc(openid, true)
+  const now = Date.now()
+  const messages = (doc.messages || []).concat([{ from: 'admin', text, now }]).slice(-200)
+  const data = Object.assign({}, doc, {
+    messages, lastText: text, lastAt: now, lastFrom: 'admin',
+    unreadAdmin: 0, unreadUser: (Number(doc.unreadUser) || 0) + 1,
+    updateTime: now
+  })
+  try {
+    await db.collection(CHAT).doc(openid).set({ data })
+  } catch (e) {
+    await db.collection(CHAT).add({ data: Object.assign({ _id: openid }, data) })
+  }
+  try {
+    await db.collection(NOTICES).add({
+      data: { openid, now, type: 'chat_reply', title: '客服回复', desc: text, taskId: '' }
+    })
+  } catch (e) {}
+  await writeLog('chat_reply', { userId: openid, reason: text.slice(0, 120) })
+  return { success: true }
+}
+async function chatMarkRead(params) {
+  const openid = String(params.openid || '').trim()
+  check(openid, '缺少顾客编号')
+  await db.collection(CHAT).doc(openid).update({ data: { unreadAdmin: 0 } }).catch(() => {})
+  return { success: true }
 }
 
 // ---------------- 操作日志与云端通知 ----------------
@@ -466,6 +584,9 @@ exports.main = async (event = {}) => {
     else if (action === 'suggestList') data = await suggestList(p)
     else if (action === 'suggestReply') data = await suggestReply(p)
     else if (action === 'suggestStats') data = await suggestStats()
+    else if (action === 'chatList') data = await chatList()
+    else if (action === 'chatSend') data = await chatSend(p)
+    else if (action === 'chatMarkRead') data = await chatMarkRead(p)
     else fail('未知操作')
     return { success: true, data }
   } catch (e) {

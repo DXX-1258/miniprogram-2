@@ -1,18 +1,21 @@
 const app = getApp();
 const notices = require('../../services/notices');
 const api = require('../../services/api');
+const sound = require('../../services/sound');
 
 const POLL_INTERVAL = 5000; // 会话列表轮询间隔（毫秒）
 
 Page({
   data: {
     chatList: [],
-    serviceItem: { nickName: "江湖令客服", letter: "客", lastContent: "有问题直接说，客服看到会回你", timeText: "", unread: 0 },
     myOpenid: "",
     loading: true,
     totalUnread: 0,
     noticeUnread: 0,
     noticePreview: '',
+    serviceLastText: '',
+    serviceUnread: 0,
+    serviceTimeText: '',
     verifyCards: []
   },
 
@@ -27,6 +30,7 @@ Page({
 
     this.setData({ myOpenid });
     this.loadChatSession();
+    this.loadService();
     this.loadNotice();
     this.loadVerifyCards();
     this.checkReviewPrompt();
@@ -76,6 +80,7 @@ Page({
     this.pollTick = 0;
     this.pollTimer = setInterval(() => {
       this.loadChatSession();
+      this.loadService();
       this.loadNotice();
       this.pollTick = (this.pollTick || 0) + 1;
       if (this.pollTick % 4 === 0) this.loadVerifyCards();
@@ -115,12 +120,34 @@ Page({
   },
 
   /* ------------------------- 互评弹窗提醒 ------------------------- */
+  // 雇主：只在整单完成（所有侠客都结清）后提醒一次，可一键批量评价；不再逐人打扰。
+  // 侠客：自己的报酬结清后评价雇主，一对一，每个任务只提醒一次。
   async checkReviewPrompt() {
+    if (this.reviewPromptShown) return;
     try {
+      const mine = await api.call('list', { scope: 'mine', history: true });
+      const done = (mine || []).find(t => t.state === 'DONE' &&
+        !wx.getStorageSync('jh_review_done_prompt_' + t.id));
+      if (done) {
+        this.reviewPromptShown = true;
+        wx.setStorageSync('jh_review_done_prompt_' + done.id, 1);
+        wx.showModal({
+          title: '任务已完成，评价本次合作？',
+          content: '一次给整单打分，一键评价所有已结算侠客；需要的话也可单独调整某一位。',
+          confirmText: '去评价', cancelText: '稍后',
+          success: r => {
+            if (r.confirm) {
+              wx.navigateTo({ url: '/pages/review/review?taskId=' + encodeURIComponent(done.id) });
+            }
+          }
+        });
+        return;
+      }
       const rows = await api.call('list', { scope: 'joined', history: true });
       const target = (rows || []).find(t => t.state === 'DONE' && t.me && t.me.settled &&
         !wx.getStorageSync('jh_review_prompted_taker_' + t.id));
       if (!target) return;
+      this.reviewPromptShown = true;
       wx.setStorageSync('jh_review_prompted_taker_' + target.id, 1);
       wx.showModal({
         title: '雇主已验收，去评价一下？',
@@ -159,33 +186,17 @@ Page({
       const r = res.result || {};
       if (!r.success) throw new Error(r.msg || "加载会话失败");
 
-      // 客服会话固定常显在列表最上面，用户没发过消息时也有一条入口
-      const rows = r.data || [];
-      let serviceRow = null;
-      const others = [];
-      rows.forEach(it => {
-        if (it.targetOpenid === "jh_service") serviceRow = it;
-        else others.push(it);
-      });
-
-      const list = others.map(item => {
+      const list = (r.data || []).map(item => {
         return Object.assign({}, item, {
           letter: (item.nickName || "微").charAt(0),
           timeText: this.formatListTime(item.lastTime)
         });
       });
 
-      const totalUnread = rows.reduce((sum, i) => sum + (i.unread || 0), 0);
+      const totalUnread = list.reduce((sum, i) => sum + (i.unread || 0), 0);
 
       this.setData({
         chatList: list,
-        serviceItem: {
-          nickName: "江湖令客服",
-          letter: "客",
-          lastContent: (serviceRow && serviceRow.lastContent) || "有问题直接说，客服看到会回你",
-          timeText: serviceRow ? this.formatListTime(serviceRow.lastTime) : "",
-          unread: (serviceRow && serviceRow.unread) || 0
-        },
         loading: false,
         totalUnread
       });
@@ -193,8 +204,8 @@ Page({
       // 云端没拼出昵称/头像的，前端自己补
       this.hydrateProfiles(list);
 
-      // tabBar 角标 = 聊天未读 + 系统通知未读
-      this.updateTabBadge(totalUnread + this.data.noticeUnread);
+      // tabBar 角标 = 聊天未读 + 系统通知未读 + 客服未读
+      this.updateTabBadge(totalUnread + this.data.noticeUnread + this.data.serviceUnread);
     } catch (err) {
       console.error("加载会话列表失败", err);
       this.setData({ loading: false });
@@ -304,6 +315,36 @@ Page({
   },
 
   /* ------------------------- 跳转 ------------------------- */
+
+  /* ------------------------- 官方客服会话 ------------------------- */
+  // 仅客服新消息触发提示音；系统通知、资金流水、待验收卡片全部静音
+  // 用 serviceSummary 取摘要，不会把客服未读清零（serviceList 会清）
+  async loadService() {
+    try {
+      const res = await wx.cloud.callFunction({
+        name: "chat",
+        data: { action: "serviceSummary" }
+      });
+      const r = res && res.result || {};
+      if (!r.success) return;
+      const d = r.data || {};
+      if (d.lastFrom === "admin" && this.serviceReady && d.lastAt > (this.lastServiceNow || 0)) {
+        sound.play("svc_" + d.lastAt);
+      }
+      this.serviceReady = true;
+      if (d.lastAt) this.lastServiceNow = d.lastAt;
+      this.setData({
+        serviceLastText: d.lastText || "",
+        serviceUnread: Number(d.unreadUser) || 0,
+        serviceTimeText: d.lastAt ? this.formatListTime(new Date(d.lastAt)) : ""
+      });
+      this.updateTabBadge(this.data.totalUnread + this.data.noticeUnread + (Number(d.unreadUser) || 0));
+    } catch (e) {}
+  },
+
+  goServiceChat() {
+    wx.navigateTo({ url: "/pages/serviceChat/serviceChat" });
+  },
 
   goChat(e) {
     const { target, taskid } = e.currentTarget.dataset;

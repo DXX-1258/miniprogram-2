@@ -36,13 +36,14 @@
     </view>
 
     <view class="form-item">
-      <text class="label">任务标题 <text class="star">*</text></text>
-      <input class="input" maxlength="40" placeholder="请输入任务标题（如：帮忙搬书）" bindinput="onTitleInput" cursor-spacing="120"/>
+      <text class="label">任务标题 <text class="star">*</text><text class="scope-tag">大厅可见</text></text>
+      <input class="input" maxlength="40" placeholder="一句话说清要办什么事（如：代取快递）" bindinput="onTitleInput" cursor-spacing="120"/>
+      <view class="scope-note">标题在大厅公开展示，请勿写具体地址、门牌号或联系方式；任务描述、配图与详细地址侠客领取后才可见。</view>
     </view>
 
     <view class="form-item">
-      <text class="label">任务描述 <text class="star">*</text></text>
-      <textarea class="textarea" placeholder="请详细描述任务内容（如：需要一个男娃来搬东西）" bindinput="onDescInput" cursor-spacing="120"></textarea>
+      <text class="label">任务描述 <text class="star">*</text><text class="scope-tag locked">领取后可见</text></text>
+      <textarea class="textarea" placeholder="请写清要做什么、何时何地交付（如：到东门驿站取 1 个中等快递，18:00 前送到 3 栋楼下）" bindinput="onDescInput" cursor-spacing="120"></textarea>
       <!-- 描述配图：拍照或相册，最多 3 张，选填 -->
       <image-picker max="3" bind:change="onDescImages" />
     </view>

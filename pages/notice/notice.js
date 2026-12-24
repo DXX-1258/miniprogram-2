@@ -88,9 +88,9 @@ Page({
       wx.navigateTo({ url: '/pages/verify/verify' })
     } else if (item.type === 'feedback') {
       // 反馈通知不重复跳转到提交页，仅标记已读
-    } else if (item.type === 'feedback_reply' || item.type === 'service') {
-      // 客服回复直接进客服会话，能看到完整上下文并继续聊
-      wx.navigateTo({ url: '/pages/chatDetail/chatDetail?targetOpenid=jh_service' })
+    } else if (item.type === 'service' || item.type === 'feedback_reply') {
+      // 客服回复直接进客服会话，能看上下文并接着聊
+      wx.navigateTo({ url: '/pages/serviceChat/serviceChat' })
     }
   },
 
@@ -108,6 +108,6 @@ Page({
   },
 
   goService() {
-    wx.navigateTo({ url: '/pages/chatDetail/chatDetail?targetOpenid=jh_service' })
+    wx.navigateTo({ url: '/pages/serviceChat/serviceChat' })
   }
 })

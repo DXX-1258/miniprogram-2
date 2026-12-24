@@ -43,6 +43,20 @@
 }
 .star { color: var(--cinnabar); }
 .opt { font-size: 24rpx; color: var(--ink-3); font-weight: normal; }
+/* 字段可见范围提示：标题大厅公开，描述领取后解锁 */
+.scope-tag {
+  font-size: 20rpx;
+  font-weight: normal;
+  color: var(--cinnabar);
+  background: var(--cinnabar-soft);
+  border-radius: 20rpx;
+  padding: 2rpx 12rpx;
+  margin-left: 14rpx;
+  vertical-align: middle;
+  letter-spacing: 0;
+}
+.scope-tag.locked { color: var(--bamboo); background: var(--bamboo-soft); }
+.scope-note { margin: 10rpx 2rpx 0; font-size: 22rpx; line-height: 1.55; color: var(--ink-3); }
 
 /* 任务形式选择 */
 .mode-row { display: flex; gap: 16rpx; }

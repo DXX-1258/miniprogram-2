@@ -171,23 +171,10 @@ Page({
     try {
       const task = await tasks.detail(id, false)
       if (!task) return wx.showToast({ title: '任务记录暂不可用', icon: 'none' })
-      let target = '', targetName = '对方', role = ''
-      if (task.mine) {
-        const m = (task.members || []).find(x => x.settled)
-        target = m ? m.uid : ''
-        targetName = (m && m.peerName) || '侠客'
-        role = '雇主评侠客'
-      } else {
-        target = task.owner || ''
-        role = '侠客评雇主'
+      if (task.state !== 'DONE') {
+        return wx.showToast({ title: '全部侠客完成任务后才能评价', icon: 'none' })
       }
-      if (!target) return wx.showToast({ title: '暂无可评价对象', icon: 'none' })
-      wx.navigateTo({
-        url: '/pages/review/review?taskId=' + encodeURIComponent(id) +
-          '&target=' + encodeURIComponent(target) +
-          '&targetName=' + encodeURIComponent(targetName) +
-          '&role=' + encodeURIComponent(role)
-      })
+      wx.navigateTo({ url: '/pages/review/review?taskId=' + encodeURIComponent(id) })
     } catch (err) {
       api.error(err)
     }

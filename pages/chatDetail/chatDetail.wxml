@@ -5,10 +5,9 @@
     <image class="peer-avatar" src="{{targetUser.avatar || '/images/个人中心.png'}}" mode="aspectFill"></image>
     <view class="peer-info">
       <view class="peer-name">{{targetUser.name || '微信用户'}}</view>
-      <view class="peer-trust" wx:if="{{isService}}">✓ 官方客服 · 有问题直接说，看到会回你</view>
-      <view class="peer-trust" wx:else>{{targetVerified ? '✓ 已认证' : '未认证'}}{{targetTrust !== null ? ' · 信誉 ' + targetTrust + ' 分' : ' · 暂无评价'}}</view>
+      <view class="peer-trust">{{targetVerified ? '✓ 已认证' : '未认证'}}{{targetTrust !== null ? ' · 信誉 ' + targetTrust + ' 分' : ' · 暂无评价'}}</view>
     </view>
-    <text class="peer-arrow" wx:if="{{!isService}}">查看名片 ›</text>
+    <text class="peer-arrow">查看名片 ›</text>
   </view>
   <scroll-view
     class="msg-scroll"

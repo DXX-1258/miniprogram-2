@@ -4,28 +4,27 @@
     <view class="seal">评</view>
     <view class="head-text">
       <view class="head-title">任务互评</view>
-      <view class="head-sub">好评差评，双方都提交后同时公开</view>
+      <view class="head-sub">整单完成后评价 · 双方都提交后同时公开</view>
     </view>
   </view>
 
-  <view class="card" wx:if="{{pending.length > 0}}">
+  <view class="card" wx:if="{{groups.length > 0}}">
     <view class="row">
       <text class="label">待评任务</text>
-      <picker mode="selector" range="{{pending}}" range-key="taskTitle" value="{{pendingIndex}}" bindchange="onPendingChange">
-        <view class="picker">{{pending[pendingIndex].taskTitle || '未命名任务'}}</view>
+      <picker mode="selector" range="{{groups}}" range-key="pickerLabel" value="{{groupIndex}}" bindchange="onGroupChange">
+        <view class="picker">{{group.pickerLabel || '未命名任务'}}</view>
       </picker>
     </view>
     <view class="row">
-      <text class="label">评价对象</text>
-      <view class="picker">{{targetName}} · {{role}}</view>
-      <text class="link" bindtap="goProfile">看他名片</text>
+      <text class="label">评价身份</text>
+      <view class="picker">{{role}}</view>
     </view>
   </view>
 
-  <view class="empty" wx:elif="{{!loading}}">当前没有待评价的任务。任务结算完成后再来评价。</view>
+  <view class="empty" wx:elif="{{!loading}}">当前没有待评价的任务。全部侠客完成任务后，再来评价。</view>
 
   <block wx:if="{{taskId}}">
-    <view class="section-title">总体评分</view>
+    <view class="section-title">{{group.multi ? '整体评分（一键给所有侠客）' : '总体评分'}}</view>
     <view class="stars-row">
       <view class="star {{stars >= s ? 'on' : ''}}" wx:for="{{starsArr}}" wx:for-item="s" wx:key="*this" bindtap="setStars" data-star="{{s}}">★</view>
       <text class="star-text">{{stars}} 星</text>
@@ -39,6 +38,33 @@
     <view class="section-title">补充说明</view>
     <textarea class="textarea" placeholder="说说这次合作的情况，帮助其他人判断" maxlength="200" value="{{comment}}" bindinput="onComment"></textarea>
 
-    <button class="primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submit">提交评价</button>
+    <block wx:if="{{group.multi}}">
+      <view class="section-title">评价对象（{{group.displayTargets.length}} 位侠客，点星可单独调整）</view>
+      <view class="target-card" wx:for="{{group.displayTargets}}" wx:for-item="p" wx:for-index="idx" wx:key="target">
+        <view class="target-head">
+          <image wx:if="{{p.avatarUrl}}" class="target-avatar" src="{{p.avatarUrl}}" mode="aspectFill"></image>
+          <view wx:else class="target-avatar placeholder">{{p.targetName}}</view>
+          <view class="target-name">{{p.targetName}}</view>
+          <text class="target-flag" wx:if="{{p.edited}}">已单独调整</text>
+        </view>
+        <view class="target-stars">
+          <text class="star sm {{p.myStars >= s ? 'on' : ''}}" wx:for="{{starsArr}}" wx:for-item="s" wx:key="*this"
+            bindtap="setTargetStar" data-index="{{idx}}" data-star="{{s}}">★</text>
+          <text class="star-text">{{p.myStars}} 星</text>
+        </view>
+        <input class="target-note" placeholder="单独说明（选填，不填沿用上方补充说明）" value="{{p.myComment}}"
+          bindinput="onOverrideComment" data-index="{{idx}}" maxlength="200" />
+      </view>
+    </block>
+
+    <view wx:else class="single-target">
+      <text class="label">评价对象</text>
+      <text class="picker">{{targetName}} · {{role}}</text>
+      <text class="link" bindtap="goProfile">看他名片</text>
+    </view>
+
+    <button class="primary" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submit">
+      {{group.multi ? '一键批量提交（' + group.displayTargets.length + ' 人）' : '提交评价'}}
+    </button>
   </block>
 </view>

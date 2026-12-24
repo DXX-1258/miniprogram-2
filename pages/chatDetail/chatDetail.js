@@ -1,8 +1,6 @@
 const app = getApp();
 
 const DEFAULT_AVATAR = "/images/个人中心.png";
-const SERVICE_OPENID = "jh_service";            // 平台客服的固定虚拟账号
-const SERVICE_AVATAR = "/images/客服.png";
 const TIME_GAP = 5 * 60 * 1000;      // 两条消息间隔超过 5 分钟才显示一次时间
 const POLL_INTERVAL = 4000;          // 轮询间隔（毫秒）
 
@@ -11,7 +9,6 @@ Page({
     taskId: "",
     targetOpenid: "",
     myOpenid: "",
-    isService: false,
     targetUser: { name: "微信用户", avatar: DEFAULT_AVATAR },
     targetTrust: null,
     targetVerified: false,
@@ -61,18 +58,8 @@ Page({
     this.setData({
       taskId: options.taskId || "",
       targetOpenid,
-      myOpenid,
-      isService: targetOpenid === SERVICE_OPENID,
-      ...(targetOpenid === SERVICE_OPENID
-        ? { targetUser: { name: "江湖令客服", avatar: SERVICE_AVATAR }, targetVerified: true }
-        : {})
+      myOpenid
     });
-
-    if (targetOpenid === SERVICE_OPENID) {
-      wx.setNavigationBarTitle({ title: "江湖令客服" });
-      // 没有会话就先建一条，保证点进来就能发消息
-      this.callChat("serviceOpen", {}).catch(() => {});
-    }
 
     this.loadUserInfo();
     this.loadMsg(true);
@@ -136,14 +123,6 @@ Page({
     const my = this.data.myOpenid;
     const target = this.data.targetOpenid;
     if (!my || !target) return;
-
-    // 客服是虚拟账号，查不到用户资料，直接用固定名称头像
-    if (this.data.isService) {
-      if (this.rawList.length) {
-        this.setData({ msgList: this.decorate(this.rawList) });
-      }
-      return;
-    }
 
     try {
       const [myRes, targetRes] = await Promise.all([
@@ -461,7 +440,6 @@ Page({
 
   // 点图片全屏预览（直接预览已经换好的临时链接）
   goPeerProfile() {
-    if (this.data.isService) return
     if (!this.data.targetOpenid) return
     wx.navigateTo({ url: '/pages/userProfile/userProfile?openid=' + encodeURIComponent(this.data.targetOpenid) })
   },

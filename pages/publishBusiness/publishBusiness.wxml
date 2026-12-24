@@ -35,13 +35,14 @@
   </view>
 
   <view class="form-item">
-    <text class="label">任务标题 <text class="star">*</text></text>
-    <input class="input" maxlength="40" placeholder="请输入兼职标题（如：奶茶店周末店员）" bindinput="onTitleInput" value="{{taskTitle}}"/>
+    <text class="label">任务标题 <text class="star">*</text><text class="scope-tag">大厅可见</text></text>
+    <input class="input" maxlength="40" placeholder="一句话说清招什么岗位（如：奶茶店周末店员）" bindinput="onTitleInput" value="{{taskTitle}}"/>
+    <view class="scope-note">标题在大厅公开展示，请勿写具体地址、门牌号或联系方式；任务描述、配图与详细地址侠客领取后才可见。</view>
   </view>
 
   <view class="form-item">
-    <text class="label">任务描述 <text class="star">*</text></text>
-    <textarea class="textarea" placeholder="请说明到店要做什么（如：周末两天到店点单、收拾桌面，每天 10:00-18:00）" bindinput="onDescInput" value="{{taskDesc}}"></textarea>
+    <text class="label">任务描述 <text class="star">*</text><text class="scope-tag locked">领取后可见</text></text>
+    <textarea class="textarea" placeholder="请写清到店工作内容、时段与结算方式（如：周六日到店点单、收拾桌面，10:00-18:00，按天结算）" bindinput="onDescInput" value="{{taskDesc}}"></textarea>
     <!-- 描述配图：拍照或相册，最多 3 张，选填 -->
     <image-picker max="3" bind:change="onDescImages" />
   </view>
