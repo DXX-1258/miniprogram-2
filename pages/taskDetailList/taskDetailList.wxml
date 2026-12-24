@@ -12,7 +12,7 @@
 
     <view class="task-info">
       <text>{{item.taskTitle || '旧任务'}}</text>
-      <text>任务时间：{{item.taskTime}}</text>
+      <text>截止时间：{{item.taskTime}}</text>
       <text>任务地点：{{item.taskAddr}}</text>
       <text>男生人数：{{item.taskBoyNum}}人 / 女生人数：{{item.taskGirlNum}}人</text>
       <text>报酬：{{item.legacy ? item.taskMoney + '（旧任务，未冻结）' : '每人 ' + item.taskMoney + ' 江湖币' + (item.mock ? '（模拟）' : '')}}</text>

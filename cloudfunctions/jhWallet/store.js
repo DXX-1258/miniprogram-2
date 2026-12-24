@@ -39,6 +39,15 @@ function cloudStore(db, mode = 'live') {
       return url.startsWith('cloud://') && url.split('/').slice(3).join('/').startsWith('jhTask/'+uid+'/') &&
         /^cloud:\/\/[^/]+\/jhTask\/[A-Za-z0-9_-]+\/[A-Za-z0-9]+\.jpg$/.test(url)
     },
+    // 视频与文档：任务附件和凭证共用目录，按上传者 openid 分目录，扩展名走白名单
+    allowVideo(url, uid) {
+      return url.startsWith('cloud://') && url.split('/').slice(3).join('/').startsWith('jhVideo/'+uid+'/') &&
+        /^cloud:\/\/[^/]+\/jhVideo\/[A-Za-z0-9_-]+\/[A-Za-z0-9]+\.(mp4|mov)$/.test(url)
+    },
+    allowDoc(url, uid) {
+      return url.startsWith('cloud://') && url.split('/').slice(3).join('/').startsWith('jhDoc/'+uid+'/') &&
+        /^cloud:\/\/[^/]+\/jhDoc\/[A-Za-z0-9_-]+\/[A-Za-z0-9]+\.(pdf|doc|docx|ppt|pptx|xls|xlsx|zip|rar|7z)$/.test(url)
+    },
     run(work) {
       return db.runTransaction(async raw => {
         // 暂存写集，先完成所有读取与检查，避免事务内读写穿插。
