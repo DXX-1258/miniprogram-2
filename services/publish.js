@@ -49,9 +49,17 @@ module.exports = async function publish(category, data) {
   const pickImages = (list) => (Array.isArray(list) ? list.filter(f => typeof f === 'string' && f.indexOf('cloud://') === 0).slice(0, 3) : [])
   const taskImages = pickImages(data.taskImages)
   const addrImages = pickImages(data.addrImages)
+  // 附件：视频 1 个、文档 2 个。云端还会按上传目录和扩展名再校验一次
+  const taskVideos = (Array.isArray(data.taskVideos) ? data.taskVideos : [])
+    .filter(f => typeof f === 'string' && f.indexOf('cloud://') === 0).slice(0, 1)
+  const taskDocs = (Array.isArray(data.taskDocs) ? data.taskDocs : [])
+    .filter(d => d && typeof d.id === 'string' && d.id.indexOf('cloud://') === 0)
+    .slice(0, 2)
+    .map(d => ({ id: d.id, name: String(d.name || '文档').slice(0, 60), size: Number(d.size) || 0 }))
 
   const draft = {
-    category, boys, girls, unitFen, title, taskMode, city, school, single, urgent, urgentFen, taskImages, addrImages,
+    category, boys, girls, unitFen, title, taskMode, city, school, single, urgent, urgentFen,
+    taskImages, addrImages, taskVideos, taskDocs,
     desc: data.taskDesc, addr: data.taskAddr,
     remark: data.taskRemark, date: data.date, time: data.time
   }

@@ -272,3 +272,14 @@
   font-size: 20rpx;
   line-height: 32rpx;
 }
+
+/* 已截止：任务过了截止时间但仍在大厅里，标出来避免误解 */
+.expired-tag {
+  display: inline-block;
+  margin-left: 10rpx;
+  padding: 2rpx 12rpx;
+  font-size: 20rpx;
+  color: var(--ink-3);
+  background: rgba(24, 22, 18, 0.08);
+  border-radius: 6rpx;
+}

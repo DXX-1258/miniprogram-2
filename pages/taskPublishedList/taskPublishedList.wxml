@@ -11,7 +11,8 @@
         </view>
         <view class="task-info">
           <text class="title">{{item.taskTitle || (item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令') + ' · 旧任务'}}</text>
-          <text class="content">时间：{{item.taskTime}}</text>
+          <text class="content">发布时间：{{item.publishText || '—'}}</text>
+          <text class="content">截止时间：{{item.taskTime}}<text class="expired-tag" wx:if="{{item.expired}}">已截止</text></text>
           <text class="content">地点：{{item.taskAddr}}</text>
           <text class="content" wx:if="{{item.single}}">单人任务：{{item.genderLimitText}}{{item.quota.open ? ' · 还缺 1 人' : ' · 已招满'}}</text>
           <block wx:else>
@@ -45,6 +46,22 @@
               src="{{src}}" mode="aspectFill" catchtap="preview" data-src="{{src}}"/>
           </view>
         </block>
+        <!-- 凭证附件：视频、文档 -->
+        <block wx:if="{{(m.proof.videos && m.proof.videos.length) || (m.proof.docs && m.proof.docs.length)}}">
+          <view class="proof-label">凭证附件</view>
+          <view class="detail-files">
+            <view class="detail-file" wx:for="{{m.proof.videos}}" wx:for-item="v" wx:key="*this"
+              catchtap="playProofVideo" data-src="{{v}}">
+              <text class="file-icon">▶</text>
+              <text class="file-name">凭证视频 · 点击播放</text>
+            </view>
+            <view class="detail-file" wx:for="{{m.proof.docs}}" wx:for-item="d" wx:key="id"
+              catchtap="openProofDoc" data-src="{{d.link || d.id}}" data-name="{{d.name}}">
+              <text class="file-icon">文</text>
+              <text class="file-name">{{d.name}}</text>
+            </view>
+          </view>
+        </block>
         <view class="proof-actions" wx:if="{{!item.legacy && !m.settled}}">
           <block wx:if="{{reject}}">
             <textarea class="jh-textarea" maxlength="120" placeholder="请输入退回原因" value="{{reason}}" bindinput="onReasonInput" disabled="{{busy}}"/>
@@ -74,7 +91,8 @@
       </view>
       <view class="task-info">
         <text>任务描述：{{item.taskDesc}}</text>
-        <text>任务时间：{{item.taskTime}}</text>
+        <text>发布时间：{{item.publishText || '—'}}</text>
+        <text>任务截止时间：{{item.taskTime}}</text>
         <text>任务地点：{{item.taskAddr}}</text>
         <text>男生：{{item.taskBoyNum}}人 / 女生：{{item.taskGirlNum}}人</text>
         <text>报酬：{{item.legacy ? item.taskMoney + '（旧任务，未冻结）' : '每人 ' + item.taskMoney + ' 江湖币' + (item.mock ? '（模拟）' : '')}}</text>

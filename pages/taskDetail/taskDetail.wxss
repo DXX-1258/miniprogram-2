@@ -138,3 +138,51 @@
   margin-top: 16rpx; text-align: center; font-size: 23rpx;
   color: var(--ink-3); line-height: 1.5;
 }
+
+/* 已截止：任务过了截止时间但仍在大厅里，标出来避免误解 */
+.expired-tag {
+  display: inline-block;
+  margin-left: 10rpx;
+  padding: 2rpx 12rpx;
+  font-size: 20rpx;
+  color: var(--ink-3);
+  background: rgba(24, 22, 18, 0.08);
+  border-radius: 6rpx;
+}
+
+/* 附件（视频/文档）列表 */
+.detail-files {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16rpx;
+}
+.detail-file {
+  display: flex;
+  align-items: center;
+  padding: 16rpx 18rpx;
+  margin-bottom: 12rpx;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
+}
+.file-icon {
+  flex-shrink: 0;
+  width: 48rpx;
+  height: 48rpx;
+  line-height: 48rpx;
+  text-align: center;
+  margin-right: 14rpx;
+  font-size: 22rpx;
+  color: #fff;
+  background: var(--cinnabar);
+  border-radius: 8rpx;
+}
+.file-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 25rpx;
+  color: var(--ink);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

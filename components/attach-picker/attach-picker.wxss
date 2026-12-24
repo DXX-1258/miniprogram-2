@@ -1,0 +1,67 @@
+/* attach-picker — 视频/文档附件条 · 宣纸江湖 */
+.ap-wrap { margin-top: 16rpx; }
+
+.ap-item {
+  display: flex;
+  align-items: center;
+  padding: 16rpx 18rpx;
+  margin-bottom: 12rpx;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
+}
+.ap-icon {
+  flex-shrink: 0;
+  width: 52rpx;
+  height: 52rpx;
+  line-height: 52rpx;
+  text-align: center;
+  margin-right: 14rpx;
+  font-size: 24rpx;
+  color: #fff;
+  background: var(--cinnabar);
+  border-radius: 10rpx;
+}
+.ap-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ap-name {
+  font-size: 25rpx;
+  color: var(--ink);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ap-status {
+  margin-top: 4rpx;
+  font-size: 20rpx;
+  color: var(--ink-3);
+}
+.ap-retry {
+  flex-shrink: 0;
+  margin-left: 12rpx;
+  padding: 6rpx 16rpx;
+  font-size: 22rpx;
+  color: #fff;
+  background: var(--cinnabar);
+  border-radius: 999rpx;
+}
+.ap-del {
+  flex-shrink: 0;
+  margin-left: 14rpx;
+  width: 40rpx;
+  text-align: center;
+  font-size: 30rpx;
+  color: var(--ink-3);
+}
+
+.ap-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18rpx;
+  border: 1rpx dashed var(--gold);
+  border-radius: 12rpx;
+  font-size: 24rpx;
+  color: var(--ink-2);
+  background: rgba(255, 255, 255, 0.5);
+}
+.ap-plus { margin-right: 8rpx; font-size: 28rpx; }

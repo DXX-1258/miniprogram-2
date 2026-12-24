@@ -123,7 +123,7 @@ Page({
       return
     }
     if (!date || !time) {
-      wx.showToast({ title: '请选择任务时间', icon: 'none' })
+      wx.showToast({ title: '请选择任务截止时间', icon: 'none' })
       this._lock = false
       this.setData({ submitting: false })
       return

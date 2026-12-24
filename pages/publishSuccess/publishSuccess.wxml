@@ -12,7 +12,7 @@
       <text class="mode-tag">{{info.modeLabel}}</text>
     </view>
     <view class="sum-title">{{info.title}}</view>
-    <view class="sum-row"><text>任务时间</text><text class="sum-val">{{info.date}} {{info.time}}</text></view>
+    <view class="sum-row"><text>任务截止时间</text><text class="sum-val">{{info.date}} {{info.time}}</text></view>
     <view class="sum-row" wx:if="{{info.taskMode==='online'}}"><text>可见范围</text><text class="sum-val">全国</text></view>
     <view class="sum-row" wx:elif="{{info.city}}"><text>所在城市</text><text class="sum-val">{{info.city}}</text></view>
     <view class="sum-row" wx:if="{{info.taskMode==='offline' && info.school}}"><text>所在学校</text><text class="sum-val">{{info.school}}</text></view>

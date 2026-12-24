@@ -119,10 +119,24 @@ async function reconcile(){
 // 任务配图同理：数据库只存云文件编号，下发前换成临时链接，接单人也能看到发布者传的图。
 // 只处理本系统上传目录（jhTask/<上传者>/xxx.jpg）下的文件，避免变成任意文件读取通道。
 const TASK_IMAGE = /^cloud:\/\/[^/]+\/jhTask\/[A-Za-z0-9_-]+\/[A-Za-z0-9]+\.jpg$/
+const TASK_VIDEO = /^cloud:\/\/[^/]+\/jhVideo\/[A-Za-z0-9_-]+\/[A-Za-z0-9]+\.(mp4|mov)$/
+const TASK_DOC = /^cloud:\/\/[^/]+\/jhDoc\/[A-Za-z0-9_-]+\/[A-Za-z0-9]+\.(pdf|doc|docx|ppt|pptx|xls|xlsx|zip|rar|7z)$/
+// 云文件编号换临时链接，统一 50 个一批
+async function tempUrls(files) {
+  const urls = new Map()
+  try {
+    for (let start = 0; start < files.length; start += 50) {
+      const { fileList } = await cloud.getTempFileURL({ fileList: files.slice(start, start + 50) })
+      for (const file of fileList) if (file.tempFileURL) urls.set(file.fileID, file.tempFileURL)
+    }
+  } catch (e) { console.warn('临时链接暂不可用') }
+  return urls
+}
 async function attachTaskImageUrls(tasks) {
   if (!Array.isArray(tasks) || !tasks.length) return
   const ids = new Set()
   const pairs = []
+  const docs = []
   for (const task of tasks) {
     for (const key of ['taskImages', 'addrImages']) {
       const list = task && task[key]
@@ -132,23 +146,25 @@ async function attachTaskImageUrls(tasks) {
       }
       pairs.push([task, key])
     }
-  }
-  if (!ids.size) return
-  const files = Array.from(ids)
-  const urls = new Map()
-  try {
-    for (let start = 0; start < files.length; start += 50) {
-      const { fileList } = await cloud.getTempFileURL({ fileList: files.slice(start, start + 50) })
-      for (const file of fileList) {
-        if (file.tempFileURL) urls.set(file.fileID, file.tempFileURL)
+    // 视频：字符串数组，直接换链接
+    const videos = task && task.taskVideos
+    if (Array.isArray(videos) && videos.length) {
+      for (const file of videos) if (typeof file === 'string' && TASK_VIDEO.test(file)) ids.add(file)
+      pairs.push([task, 'taskVideos'])
+    }
+    // 文档：{ id, name, size }，换链接时把地址写到 link，文件名保留
+    if (Array.isArray(task && task.taskDocs)) {
+      for (const doc of task.taskDocs) {
+        if (doc && typeof doc.id === 'string' && TASK_DOC.test(doc.id)) { ids.add(doc.id); docs.push(doc) }
       }
     }
-  } catch (e) {
-    console.warn('任务配图链接暂不可用')
   }
+  if (!ids.size) return
+  const urls = await tempUrls(Array.from(ids))
   for (const [task, key] of pairs) {
     task[key] = task[key].map(id => urls.get(id) || id)
   }
+  for (const doc of docs) doc.link = urls.get(doc.id) || ''
 }
 
 // 云文件可能只允许上传者读取。只对发布者自己待验收的任务签发临时预览链接。
@@ -156,31 +172,32 @@ async function attachTaskImageUrls(tasks) {
 async function attachPreviews(tasks) {
   const proofs = []
   const ids = new Set()
+  const docs = []
   for (const task of tasks) {
     if (!task.mine) continue
-    for (const member of task.members) {
-      if (!member.proof || !Array.isArray(member.proof.images)) continue
-      proofs.push(member.proof)
-      for (const file of member.proof.images) {
+    for (const member of (task.members || [])) {
+      const proof = member.proof
+      if (!proof) continue
+      proofs.push(proof)
+      for (const file of (proof.images || [])) {
         if (store.allowImage(file, member.uid)) ids.add(file)
+      }
+      // 凭证也支持视频和文档，同样只放行本人在自己目录下传的文件
+      for (const file of (proof.videos || [])) {
+        if (store.allowVideo && store.allowVideo(file, member.uid)) ids.add(file)
+      }
+      for (const doc of (proof.docs || [])) {
+        if (doc && store.allowDoc && store.allowDoc(doc.id, member.uid)) { ids.add(doc.id); docs.push(doc) }
       }
     }
   }
   if (!ids.size) return
-  const files = Array.from(ids)
-  const urls = new Map()
-  try {
-    for (let start = 0; start < files.length; start += 50) {
-      const { fileList } = await cloud.getTempFileURL({ fileList: files.slice(start, start + 50) })
-      for (const file of fileList) {
-        if (file.tempFileURL) urls.set(file.fileID, file.tempFileURL)
-      }
-    }
-  } catch (e) {
-    // 获取临时链接失败时仍保留凭证中的原始云文件编号和文字。
-    console.warn('凭证预览链接暂不可用')
+  const urls = await tempUrls(Array.from(ids))
+  for (const proof of proofs) {
+    if (Array.isArray(proof.images)) proof.images = proof.images.map(id => urls.get(id) || id)
+    if (Array.isArray(proof.videos)) proof.videos = proof.videos.map(id => urls.get(id) || id)
   }
-  for (const proof of proofs) proof.images = proof.images.map(id => urls.get(id) || id)
+  for (const doc of docs) doc.link = urls.get(doc.id) || ''
 }
 
 // 我的任务列表：给接单人和发布者补上公开信誉信息，便于双方互相判断。
