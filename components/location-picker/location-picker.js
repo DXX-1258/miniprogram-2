@@ -192,7 +192,9 @@ Component({
         if (autoCity) {
           if (city && city !== autoCity) tip = '已自动匹配学校所在城市：' + autoCity
           city = autoCity
-        } else if (!city) {
+        } else {
+          // 自定义校名识别不到城市时清空原城市，杜绝「西安 · 清华大学」这类错配
+          city = ''
           tip = '未识别学校所在城市，请再选城市'
         }
       }
