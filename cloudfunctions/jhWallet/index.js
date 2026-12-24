@@ -1,6 +1,6 @@
 const cloud=require('wx-server-sdk')
 cloud.init({env:cloud.DYNAMIC_CURRENT_ENV})
-const {engine,ORDER,validId,check,summary}=require('./core')
+const {engine,ORDER,TASK:BASE_TASK,validId,check,summary}=require('./core')
 const {orderKey,cloudStore}=require('./store')
 const {payments}=require('./service')
 const {credentials,provider,notification}=require('./wechat')
@@ -13,7 +13,7 @@ const mode = process.env.JH_PAYMENT_MODE || 'mock'
 const expectedApp = process.env.JH_APPID || (mode === 'mock' ? 'wx2f5b4e375fd95c17' : '')
 const store = cloudStore(db, mode)
 const ADMIN_TOKEN = process.env.JH_ADMIN_TOKEN || 'AgwguRxpxzh8hH'
-const TASK = store.tableName('TASK'), NOTICES = 'jh_notices', ADMIN_LOG = 'jh_admin_log'
+const TASK = store.tableName(BASE_TASK), NOTICES = 'jh_notices', ADMIN_LOG = 'jh_admin_log'
 const REMIND_MS = 30 * 60 * 1000, ESCALATE_MS = 60 * 60 * 1000
 
 // 小程序通过 wx.cloud.callFunction 调用 jhWallet，data.op 决定业务分支。仅允许下面列出的操作。
