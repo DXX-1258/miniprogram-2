@@ -277,11 +277,14 @@ exports.main = async (event = {}) => {
     return reconcile()
   }
   // 管理后台云函数间调用：固定口令鉴权，不走小程序登录态
-  if (event.adminToken === ADMIN_TOKEN && event.op === 'adminTask') {
+  if (event.op === 'adminTask') {
+    if (event.adminToken !== ADMIN_TOKEN) {
+      return { success: false, message: '管理口令不一致，请同步 jhAdmin 与 jhWallet 的 JH_ADMIN_TOKEN 后重新部署' }
+    }
     try { return { success: true, data: await adminAction(String(event.action || ''), event.params || {}) } }
     catch (e) {
       if (!e.business) console.error('[jhWallet] adminTask error', e)
-      return { success: false, message: e.business ? e.message : '操作失败，请稍后重试' }
+      return { success: false, message: e.message || '操作失败，请稍后重试' }
     }
   }
   try {

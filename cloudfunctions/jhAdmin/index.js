@@ -225,12 +225,21 @@ async function taskDetail(params) {
 async function taskDecision(params) {
   const action = String(params.action || '')
   check(['accept', 'reject', 'close'].includes(action), '不支持的处理方式')
-  const res = await wx.cloud.callFunction({
-    name: 'jhWallet',
-    data: { adminToken: TOKEN, op: 'adminTask', action, params }
-  })
+  let res
+  try {
+    res = await wx.cloud.callFunction({
+      name: 'jhWallet',
+      data: { adminToken: TOKEN, op: 'adminTask', action, params }
+    })
+  } catch (e) {
+    console.error('[jhAdmin] 调用 jhWallet 失败', action, e)
+    fail('调用资金服务失败：' + (e.message || '网络超时，请稍后重试'))
+  }
   const out = res && (res.result || res)
-  if (!out || !out.success) throw new Error((out && out.message) || '处理失败')
+  if (!out || !out.success) {
+    console.error('[jhAdmin] 资金服务返回失败', action, out && out.message)
+    fail((out && out.message) || '处理失败')
+  }
   return out.data
 }
 

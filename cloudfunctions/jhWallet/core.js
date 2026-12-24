@@ -392,7 +392,8 @@ function engine(store, uid, orderKey, time = Date.now) {
       } else if (op === 'cancel') {
         check(mine && !t.members.length, '仅发布者可取消无人领取的任务')
         const a = await load(tx, uid)
-        await post(tx, a, { ...t.source, taskHold: -t.fen }, '取消解冻 · ' + label, id, now)
+        const src = t.source || { paid: t.fen, earned: 0 }
+        await post(tx, a, { ...src, taskHold: -t.fen }, '取消解冻 · ' + label, id, now)
         t.state = 'CANCELLED'
       } else if (op === 'adminClose') {
         // 后台强制关闭：已结算款不动，剩余冻结款按原资金来源退回发布者，不向未结算侠客付款。
@@ -400,7 +401,9 @@ function engine(store, uid, orderKey, time = Date.now) {
         const settledFen = t.members.reduce((s, m) => s + (Number(m.settled) || 0), 0)
         const remainHold = Math.max(0, t.fen - settledFen)
         const a = await load(tx, t.owner)
-        const paid = Math.min(t.source.paid, remainHold)
+        // 早期任务可能没有 source 字段，默认按充值余额冻结处理，避免后台强制关闭时报服务异常
+        const src = t.source || { paid: remainHold, earned: 0 }
+        const paid = Math.min(Number(src.paid) || 0, remainHold)
         const earned = remainHold - paid
         if (remainHold) {
           await post(tx, a, { taskHold: -remainHold, paid, earned },
@@ -431,7 +434,7 @@ function engine(store, uid, orderKey, time = Date.now) {
           '任务支出 ' + money(charge) + ' · ' + label, id, now)
         if (release) {
           // 冻结和支出均优先用充值余额，未用部分按原资金来源释放。paid 不能超过本次释放额
-          const paid = Math.min(release, Math.max(0, t.source.paid - n*t.unitFen))
+          const paid = Math.min(release, Math.max(0, (t.source ? Number(t.source.paid) || 0 : release) - n*t.unitFen))
           await post(tx, publisher, { taskHold:-release, paid, earned:release-paid },
             '空缺名额解冻 · ' + label, id, now)
         }
