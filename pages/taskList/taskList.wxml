@@ -35,7 +35,8 @@
       </view>
       <view class="task-info">
         <text class="title">{{item.taskTitle || (item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令') + ' · 旧任务'}}</text>
-        <text class="content">时间：{{item.taskTime}}</text>
+        <text class="content">发布时间：{{item.publishText || '—'}}</text>
+        <text class="content">截止时间：{{item.taskTime}}<text class="expired-tag" wx:if="{{item.expired}}">已截止</text></text>
         <text class="content" wx:if="{{item.taskMode==='online'}}">形式：线上完成 · 全国可领</text>
         <text class="content" wx:elif="{{item.joined}}">地点：{{item.taskAddr}}</text>
         <text class="content" wx:else>地点：{{item.placeText}} · 详细地址领取后可见</text>

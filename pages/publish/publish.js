@@ -250,7 +250,7 @@ Page({
 
     if (!form.taskTitle) return api.toast('请填写任务标题')
     if (!form.taskDesc.trim()) return api.toast('请填写任务描述')
-    if (!form.date || !form.time) return api.toast('请选择任务时间')
+    if (!form.date || !form.time) return api.toast('请选择任务截止时间')
     if (form.taskMode === 'offline' && !String(form.city || '').trim() && !String(form.school || '').trim()) {
       return api.toast('请至少选择所在城市或所在学校')
     }

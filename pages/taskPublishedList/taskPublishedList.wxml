@@ -11,7 +11,8 @@
         </view>
         <view class="task-info">
           <text class="title">{{item.taskTitle || (item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令') + ' · 旧任务'}}</text>
-          <text class="content">时间：{{item.taskTime}}</text>
+          <text class="content">发布时间：{{item.publishText || '—'}}</text>
+          <text class="content">截止时间：{{item.taskTime}}<text class="expired-tag" wx:if="{{item.expired}}">已截止</text></text>
           <text class="content">地点：{{item.taskAddr}}</text>
           <text class="content" wx:if="{{item.single}}">单人任务：{{item.genderLimitText}}{{item.quota.open ? ' · 还缺 1 人' : ' · 已招满'}}</text>
           <block wx:else>
@@ -74,7 +75,8 @@
       </view>
       <view class="task-info">
         <text>任务描述：{{item.taskDesc}}</text>
-        <text>任务时间：{{item.taskTime}}</text>
+        <text>发布时间：{{item.publishText || '—'}}</text>
+        <text>任务截止时间：{{item.taskTime}}</text>
         <text>任务地点：{{item.taskAddr}}</text>
         <text>男生：{{item.taskBoyNum}}人 / 女生：{{item.taskGirlNum}}人</text>
         <text>报酬：{{item.legacy ? item.taskMoney + '（旧任务，未冻结）' : '每人 ' + item.taskMoney + ' 江湖币' + (item.mock ? '（模拟）' : '')}}</text>

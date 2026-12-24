@@ -16,6 +16,12 @@ function pushNotice(event, taskId, member) {
 // 接口返回金额和每人的凭证。转换成原任务页使用的字段，原来的模板和按钮可继续使用。
 function display(task) {
   const { me, boys, girls, unitFen, capacity, count, settled, viewerGender } = task
+  const timeText = [task.date, task.time].filter(Boolean).join(' ')
+  // 截止时间按北京时间解析，和云端 at 的算法保持一致
+  const deadlineTs = task.date && task.time ? Date.parse(task.date + 'T' + task.time + ':00+08:00') : NaN
+  // 发布时间：新版任务都由云端写 now；老记录退回数据库里的创建时间字段
+  const publishTs = Number(task.now) || Number(task.createdAt) || Number(task.createdTime) ||
+    Number(task._createTime) || 0
   const needsGender = !task.joined && !task.mine && !viewerGender
   let action = '领取任务'
   if (task.mine) action = '本人发布'
@@ -32,7 +38,11 @@ function display(task) {
     city: task.city || '',
     school: task.school || '',
     placeText: [task.city, task.school].filter(Boolean).join(' · ') || '同城',
-    taskTime: task.date + ' ' + task.time, takeTime: me ? api.date(me.joinedAt) : '',
+    taskTime: timeText, takeTime: me ? api.date(me.joinedAt) : '',
+    // 发布时云端自动记下当前时间，页面同时展示「发布」和「截止」两个时间
+    publishText: publishTs ? api.date(publishTs) : '',
+    // 已截止只针对还在招募中的任务；已完成/已取消的走各自的状态文案
+    expired: task.state === 'ACTIVE' && Number.isFinite(deadlineTs) ? deadlineTs < Date.now() : false,
     taskBoyNum: boys, taskGirlNum: girls, taskMoney: api.money(unitFen),
     // 单人任务：不限性别在云端存成「男1女1」，这里还原成一句人话给页面展示
     single: !!task.single,
