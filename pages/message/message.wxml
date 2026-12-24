@@ -15,21 +15,7 @@
   </view>
 </view>
 
-<!-- 官方客服聊天入口：与系统通知分开，来新客服消息才响提示音 -->
-<view class="notice-entry" bindtap="goServiceChat" hover-class="notice-entry-hover">
-  <view class="notice-left">
-    <view class="notice-seal" style="background:var(--bamboo)">客</view>
-    <view class="notice-text">
-      <view class="notice-title">官方客服</view>
-      <view class="notice-desc">{{serviceLastText || '有任务、认证或资金问题，随时找人工客服'}}</view>
-    </view>
-  </view>
-  <view class="notice-right">
-    <view class="notice-badge" wx:if="{{serviceUnread > 0}}">{{serviceUnread > 99 ? '99+' : serviceUnread}}</view>
-    <text class="notice-time" wx:if="{{serviceTimeText}}">{{serviceTimeText}}</text>
-    <text class="notice-arrow">›</text>
-  </view>
-</view>
+<!-- 官方客服不在顶部单独占一格，直接放进下面的消息列表第一行 -->
 
 <!-- 待验收任务卡片：侠客提交凭证后，雇主可在此直接点进验收 -->
 <view class="verify-card" wx:for="{{verifyCards}}" wx:key="taskId"
@@ -45,7 +31,23 @@
 
 <view class="section-label">消息</view>
 
-<view class="chat-list" wx:if="{{chatList.length > 0}}">
+<!-- 客服入口固定在列表最上面，可以长期对话 -->
+<view class="chat-list" wx:if="{{myOpenid}}">
+  <view class="chat-item" bindtap="goServiceChat" hover-class="item-hover">
+    <image class="avatar avatar-img" src="/images/客服.png" mode="aspectFill"></image>
+    <view class="chat-info">
+      <view class="name-row">
+        <view class="name">官方客服</view>
+        <view class="trust-mini">官方</view>
+      </view>
+      <view class="last-msg">{{serviceLastText || '有任务、认证或资金问题，随时找人工客服'}}</view>
+    </view>
+    <view class="chat-right">
+      <view class="time">{{serviceTimeText}}</view>
+      <view class="badge" wx:if="{{serviceUnread > 0}}">{{serviceUnread > 99 ? '99+' : serviceUnread}}</view>
+    </view>
+  </view>
+
   <view
     class="chat-item"
     wx:for="{{chatList}}"
@@ -71,5 +73,4 @@
     </view>
   </view>
 </view>
-<view class="empty-tip" wx:elif="{{!loading}}">暂无聊天会话</view>
-<view class="empty-tip" wx:else>加载中…</view>
+<view class="empty-tip" wx:elif="{{!loading}}">加载中…</view>

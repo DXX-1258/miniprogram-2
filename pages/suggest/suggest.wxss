@@ -39,6 +39,15 @@
   box-shadow: var(--shadow-sm);
 }
 .textarea { min-height: 320rpx; line-height: 1.7; }
+/* 单行输入框不能沿用文本域的大内边距，否则文字上下会被裁掉 */
+.input {
+  height: 92rpx;
+  min-height: 92rpx;
+  padding: 0 24rpx;
+  font-size: 30rpx;
+  display: flex;
+  align-items: center;
+}
 
 .submit-btn {
   width: 100%;

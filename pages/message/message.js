@@ -204,8 +204,8 @@ Page({
       // 云端没拼出昵称/头像的，前端自己补
       this.hydrateProfiles(list);
 
-      // tabBar 角标 = 聊天未读 + 系统通知未读
-      this.updateTabBadge(totalUnread + this.data.noticeUnread);
+      // tabBar 角标 = 聊天未读 + 系统通知未读 + 客服未读
+      this.updateTabBadge(totalUnread + this.data.noticeUnread + this.data.serviceUnread);
     } catch (err) {
       console.error("加载会话列表失败", err);
       this.setData({ loading: false });
@@ -318,27 +318,27 @@ Page({
 
   /* ------------------------- 官方客服会话 ------------------------- */
   // 仅客服新消息触发提示音；系统通知、资金流水、待验收卡片全部静音
+  // 用 serviceSummary 取摘要，不会把客服未读清零（serviceList 会清）
   async loadService() {
     try {
       const res = await wx.cloud.callFunction({
         name: "chat",
-        data: { action: "serviceList" }
+        data: { action: "serviceSummary" }
       });
       const r = res && res.result || {};
       if (!r.success) return;
       const d = r.data || {};
-      const list = d.messages || [];
-      const newest = list[list.length - 1];
-      if (newest && newest.from === "admin" && this.serviceReady && newest.now > (this.lastServiceNow || 0)) {
-        sound.play("svc_" + newest.now);
+      if (d.lastFrom === "admin" && this.serviceReady && d.lastAt > (this.lastServiceNow || 0)) {
+        sound.play("svc_" + d.lastAt);
       }
       this.serviceReady = true;
-      if (newest) this.lastServiceNow = newest.now;
+      if (d.lastAt) this.lastServiceNow = d.lastAt;
       this.setData({
-        serviceLastText: d.lastText || (newest ? newest.text : ""),
+        serviceLastText: d.lastText || "",
         serviceUnread: Number(d.unreadUser) || 0,
-        serviceTimeText: this.formatListTime(new Date(d.lastAt || newest.now || 0))
+        serviceTimeText: d.lastAt ? this.formatListTime(new Date(d.lastAt)) : ""
       });
+      this.updateTabBadge(this.data.totalUnread + this.data.noticeUnread + (Number(d.unreadUser) || 0));
     } catch (e) {}
   },
 
