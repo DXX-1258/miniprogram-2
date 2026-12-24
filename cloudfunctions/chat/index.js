@@ -48,6 +48,9 @@ exports.main = async (event, context) => {
     if (action === 'sessions') return await listSessions(OPENID)
     if (action === 'read') return await markRead(event, OPENID)
     if (action === 'tempUrls') return await tempUrls(event)
+    if (action === 'serviceList') return await serviceList(OPENID)
+    if (action === 'serviceSend') return await serviceSend(event, OPENID)
+    if (action === 'serviceRead') return await serviceRead(OPENID)
     return { success: false, msg: '未知操作：' + action }
   } catch (err) {
     console.error('[chat] 执行出错', action, err)
@@ -272,6 +275,56 @@ async function listSessions(openid) {
   })
 
   return { success: true, data: list }
+}
+
+/* ---------------------------- 官方客服会话（jh_chat） ---------------------------- */
+// 一个用户一条会话，消息按数组追加；客服后台用 jhAdmin 的 chatSend 追加 from:'admin'。
+const SERVICE_CHAT = 'jh_chat'
+async function serviceDoc(openid, create) {
+  const r = await db.collection(SERVICE_CHAT).doc(openid).get().catch(() => null)
+  if (r && r.data) return r.data
+  if (!create) return null
+  const u = await db.collection('users').where({ _openid: openid }).limit(1).get().catch(() => ({ data: [] }))
+  const me = (u.data || [])[0] || {}
+  return { _id: openid, openid, name: me.name || '微信用户', avatar: me.avatar || '',
+    messages: [], lastText: '', lastAt: 0, lastFrom: '', unreadAdmin: 0, unreadUser: 0 }
+}
+async function serviceList(openid) {
+  const doc = await serviceDoc(openid, false)
+  if (!doc) return { success: true, data: { messages: [], unreadUser: 0, lastAt: 0, lastFrom: '' } }
+  await db.collection(SERVICE_CHAT).doc(openid).update({ data: { unreadUser: 0 } }).catch(() => {})
+  return {
+    success: true,
+    data: {
+      messages: doc.messages || [],
+      unreadUser: Number(doc.unreadUser) || 0,
+      lastText: doc.lastText || '',
+      lastAt: doc.lastAt || 0,
+      lastFrom: doc.lastFrom || ''
+    }
+  }
+}
+async function serviceSend(event, openid) {
+  const text = String(event.content || '').trim().slice(0, 1000)
+  if (!text) return { success: false, msg: '消息不能为空' }
+  const doc = await serviceDoc(openid, true)
+  const now = Date.now()
+  const messages = (doc.messages || []).concat([{ from: 'user', text, now }]).slice(-200)
+  const data = Object.assign({}, doc, {
+    messages, lastText: text, lastAt: now, lastFrom: 'user',
+    unreadAdmin: (Number(doc.unreadAdmin) || 0) + 1, unreadUser: 0, updateTime: now
+  })
+  try {
+    await db.collection(SERVICE_CHAT).doc(openid).set({ data })
+  } catch (e) {
+    // 集合首次写入时部分环境不支持 doc().set 隐式建集合，改用 add 创建
+    await db.collection(SERVICE_CHAT).add({ data: Object.assign({ _id: openid }, data) })
+  }
+  return { success: true, data: { now } }
+}
+async function serviceRead(openid) {
+  await db.collection(SERVICE_CHAT).doc(openid).update({ data: { unreadUser: 0 } }).catch(() => {})
+  return { success: true }
 }
 
 /* ---------------------------- 图片临时链接 ---------------------------- */

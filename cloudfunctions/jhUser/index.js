@@ -194,6 +194,23 @@ async function recompute(uid) {
   return { score, count: n }
 }
 
+// 写一条评价并处理「双方都提交后同时公开」；返回是否触发公开
+async function writeReview(uid, taskId, target, stars, tags, comment) {
+  const old = await reviewsWhere({ taskId, reviewer: uid, target }, 0, 1)
+  if (old.length) return { duplicated: true, bothSubmitted: false }
+  const add = await db.collection(REVIEWS).add({
+    data: { taskId, reviewer: uid, target, stars, tags, comment, visible: false, createTime: Date.now() }
+  })
+  const opposite = await reviewsWhere({ taskId, reviewer: target, target: uid }, 0, 1)
+  if (opposite.length) {
+    await db.collection(REVIEWS).doc(add._id).update({ data: { visible: true } })
+    if (!opposite[0].visible) {
+      await db.collection(REVIEWS).doc(opposite[0]._id).update({ data: { visible: true } })
+    }
+  }
+  return { duplicated: false, bothSubmitted: !!opposite.length }
+}
+
 async function submitReview(uid, p) {
   const taskId = clean(p.taskId, 64)
   const target = clean(p.target, 64)
@@ -215,22 +232,48 @@ async function submitReview(uid, p) {
     check(target === t.owner && me.settled, '只能评价已结算的发布者')
   }
 
-  const old = await reviewsWhere({ taskId, reviewer: uid, target }, 0, 1)
-  if (old.length) return { duplicated: true, score: (await userDoc(target) || {}).trustScore || null }
+  const res = await writeReview(uid, taskId, target, stars, tags, comment)
+  if (res.duplicated) return { duplicated: true, score: (await userDoc(target) || {}).trustScore || null }
+  const myScore = await recompute(uid)
+  const targetScore = await recompute(target)
+  return { score: myScore.score, targetScore: targetScore.score, bothSubmitted: res.bothSubmitted }
+}
 
-  const add = await db.collection(REVIEWS).add({
-    data: { taskId, reviewer: uid, target, stars, tags, comment, visible: false, createTime: Date.now() }
-  })
-  const opposite = await reviewsWhere({ taskId, reviewer: target, target: uid }, 0, 1)
-  if (opposite.length) {
-    await db.collection(REVIEWS).doc(add._id).update({ data: { visible: true } })
-    if (!opposite[0].visible) {
-      await db.collection(REVIEWS).doc(opposite[0]._id).update({ data: { visible: true } })
+// 整单完成后，雇主一次给所有已结算侠客批量评价；可逐人覆盖星级/标签/说明
+async function submitBatchReviews(uid, p) {
+  const taskId = clean(p.taskId, 64)
+  const items = Array.isArray(p.items) ? p.items.slice(0, 50) : []
+  check(taskId && items.length, '缺少任务或评价对象')
+  const t = await findTask(taskId)
+  check(t, '旧任务暂不支持评价')
+  check(t.owner === uid, '只有雇主可以批量评价侠客')
+  check(t.state === 'DONE', '全部侠客完成任务后才能评价')
+  const settled = new Set((t.members || []).filter(m => m.settled).map(m => m.uid))
+  const seen = new Set()
+  const valid = []
+  for (const it of items) {
+    const target = clean(it && it.target, 64)
+    const stars = Number(it && it.stars)
+    const tags = Array.isArray(it && it.tags) ? it.tags.filter(x => TAGS.includes(x)).slice(0, 3) : []
+    const comment = clean(it && it.comment, 200)
+    check(target && settled.has(target), '只能评价已结算的接单人')
+    check(Number.isInteger(stars) && stars >= 1 && stars <= 5, '请选择 1 至 5 星')
+    if (seen.has(target)) continue
+    seen.add(target)
+    valid.push({ target, stars, tags, comment })
+  }
+  let created = 0
+  let both = 0
+  for (const it of valid) {
+    const r = await writeReview(uid, taskId, it.target, it.stars, it.tags, it.comment)
+    if (!r.duplicated) {
+      created++
+      if (r.bothSubmitted) both++
+      await recompute(it.target)
     }
   }
   const myScore = await recompute(uid)
-  const targetScore = await recompute(target)
-  return { score: myScore.score, targetScore: targetScore.score, bothSubmitted: !!opposite.length }
+  return { created, bothSubmitted: both > 0, score: myScore.score }
 }
 
 async function pendingReviews(uid) {
@@ -250,26 +293,46 @@ async function pendingReviews(uid) {
   const ids = Array.from(new Set(done.map(t => t.id)))
   const mineReviews = ids.length ? await reviewsWhere({ reviewer: uid, taskId: _.in(ids) }, 0, 500) : []
   const reviewed = new Set(mineReviews.map(r => r.taskId + '_' + r.target))
-  const targets = []
+  // 按任务分组：整单完成后才出现；雇主多人任务一次展示所有待评侠客，避免逐人弹窗
+  const groupsMap = new Map()
+  const addTarget = (t, role, target) => {
+    const key = t.id + '_' + role
+    if (!groupsMap.has(key)) {
+      groupsMap.set(key, {
+        taskId: t.id, taskTitle: t.title || t.desc || '',
+        role, multi: false, targets: []
+      })
+    }
+    const g = groupsMap.get(key)
+    g.targets.push({ target, targetName: '', avatarUrl: '' })
+    g.multi = g.targets.length > 1
+  }
   for (const t of done) {
     if (t.owner === uid) {
       for (const m of (t.members || [])) {
-        if (m.settled && !reviewed.has(t.id + '_' + m.uid)) {
-          targets.push({ taskId: t.id, target: m.uid, taskTitle: t.title || t.desc || '', role: '雇主评侠客' })
-        }
+        if (m.settled && !reviewed.has(t.id + '_' + m.uid)) addTarget(t, '雇主评侠客', m.uid)
       }
     } else if (t.owner && !reviewed.has(t.id + '_' + t.owner)) {
       const me = (t.members || []).find(m => m.uid === uid)
-      if (me && me.settled) targets.push({ taskId: t.id, target: t.owner, taskTitle: t.title || t.desc || '', role: '侠客评雇主' })
+      if (me && me.settled) addTarget(t, '侠客评雇主', t.owner)
     }
   }
-  const uids = Array.from(new Set(targets.map(x => x.target)))
-  const names = {}
+  const groups = Array.from(groupsMap.values())
+  const uids = Array.from(new Set(groups.reduce((arr, g) => arr.concat(g.targets.map(x => x.target)), [])))
+  const users = {}
   if (uids.length) {
     const uRes = await db.collection(USERS).where({ _openid: _.in(uids) }).limit(100).get()
-    uRes.data.forEach(u => { names[u._openid] = u.name || '微信用户' })
+    ;(uRes.data || []).forEach(u => { users[u._openid] = u })
   }
-  return targets.map(x => ({ ...x, targetName: names[x.target] || '微信用户' }))
+  const avatarMap = await tempAvatars(uids.map(id => users[id]).filter(Boolean))
+  groups.forEach(g => {
+    g.targets.forEach(x => {
+      const v = avatarView(users[x.target], avatarMap)
+      x.targetName = (v && v.name) || '微信用户'
+      x.avatarUrl = (v && v.avatarUrl) || ''
+    })
+  })
+  return groups
 }
 
 async function trustOf(uid, target, skip) {
@@ -305,6 +368,7 @@ exports.main = async (event = {}) => {
     else if (op === 'getVerify') data = await getVerify(uid)
     else if (op === 'getTrust') data = await trustOf(uid, p.openid || uid, Number(p.skip) || 0)
     else if (op === 'submitReview') data = await submitReview(uid, p)
+    else if (op === 'submitBatchReviews') data = await submitBatchReviews(uid, p)
     else if (op === 'pendingReviews') data = await pendingReviews(uid)
     else fail('未知操作')
     return { success: true, data }

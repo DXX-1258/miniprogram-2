@@ -10,12 +10,6 @@ Page({
     title: '投诉 · 建议'
   },
 
-  onLoad(options) {
-    if (options && options.kind === 'service') {
-      this.setData({ kind: 'service', title: '客服留言' })
-    }
-  },
-
   onInputContent(e) {
     this.setData({ content: e.detail.value })
   },

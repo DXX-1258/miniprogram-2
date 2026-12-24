@@ -49,6 +49,7 @@
   border-radius: 18rpx;
   margin-right: 10rpx;
 }
+.notice-time { font-size: 22rpx; color: var(--ink-3); margin-right: 10rpx; }
 .notice-arrow { font-size: 44rpx; color: var(--ink-3); }
 
 /* 待验收任务卡片 */

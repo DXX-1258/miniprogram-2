@@ -9,7 +9,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
 /* 版本号：每次发布后台请改这里，页面会自动检测并强制刷新，避免浏览器缓存旧版 */
-window.__JH_BUILD = '2026-12-24 15:45';
+window.__JH_BUILD = '2026-12-24 21:20';
 (function () {
   try {
     var u = new URL(location.href);
@@ -146,7 +146,30 @@ window.__JH_BUILD = '2026-12-24 15:45';
   .decision-area{background:var(--paper-3);border-radius:10px;padding:13px 15px;margin-top:12px}
   .decision-area .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   .photo-full{max-width:100%;border-radius:10px;display:block;margin:0 auto}
+  /* 在线客服聊天框 */
+  .chat-shell{display:grid;grid-template-columns:260px 1fr;gap:14px;min-height:560px}
+  .chat-list{background:var(--paper-2);border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:620px}
+  .chat-peer{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;position:relative}
+  .chat-peer:hover{background:var(--paper-3)}
+  .chat-peer.on{background:var(--cinnabar-soft);box-shadow:inset 3px 0 0 var(--cinnabar)}
+  .chat-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--bamboo-soft);color:var(--bamboo);display:flex;align-items:center;justify-content:center;font-family:var(--font-kai);font-size:18px;flex:none}
+  .chat-peer-meta{min-width:0;flex:1}
+  .chat-peer-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chat-peer-last{font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .chat-unread{background:var(--cinnabar);color:#fff;border-radius:99px;padding:1px 6px;font-size:10px}
+  .chat-room{background:var(--paper-2);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:560px;overflow:hidden}
+  .chat-room-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:#fcfaf5}
+  .chat-room-body{flex:1;overflow:auto;padding:18px;max-height:460px;background:var(--paper)}
+  .chat-bubble-row{display:flex;margin-bottom:12px;gap:8px;align-items:flex-end}
+  .chat-bubble-row.me{justify-content:flex-end}
+  .chat-bubble{max-width:72%;padding:9px 13px;border-radius:10px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+  .chat-bubble.user{background:var(--paper-2);border:1px solid var(--line);border-bottom-left-radius:3px}
+  .chat-bubble.admin{background:var(--bamboo);color:#fff;border-bottom-right-radius:3px}
+  .chat-time{font-size:10px;color:var(--ink-3);margin-top:4px}
+  .chat-foot{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:#fcfaf5}
+  .chat-foot textarea{flex:1;height:62px;resize:none;padding:8px 10px}
   @media(max-width:820px){
+    .chat-shell{grid-template-columns:1fr}.chat-list{max-height:220px}.chat-room{min-height:400px}
     .app{flex-direction:column}.side{width:100%;height:auto;position:static}
     .nav{display:flex;gap:4px;overflow-x:auto;padding:6px 10px}.nav-group,.side-foot{display:none}
     .nav-item{width:auto;white-space:nowrap;margin:0}.main{padding:0 14px 40px}.grid2{grid-template-columns:1fr}
@@ -184,11 +207,12 @@ window.__JH_BUILD = '2026-12-24 15:45';
       <button class="nav-item" data-page="reviews"><i>评</i>评价管理</button>
       <div class="nav-group">资金与服务</div>
       <button class="nav-item" data-page="fund"><i>账</i>资金账本</button>
-      <button class="nav-item" data-page="suggest"><i>信</i>客服投诉<em id="bdSuggest">0</em></button>
+      <button class="nav-item" data-page="chat"><i>客</i>在线客服<em id="bdChat">0</em></button>
+      <button class="nav-item" data-page="suggest"><i>信</i>投诉建议<em id="bdSuggest">0</em></button>
       <div class="nav-group">系统</div>
       <button class="nav-item" data-page="logs"><i>志</i>操作日志</button>
     </nav>
-    <div class="side-foot">交凭证 30 分钟催办验收<br>满 1 小时可由人工客服介入裁决<br><span style="opacity:.55">版本 2026-12-24 15:45</span></div>
+    <div class="side-foot">交凭证 30 分钟催办验收<br>满 1 小时可由人工客服介入裁决<br><span style="opacity:.55">版本 2026-12-24 21:20</span></div>
   </aside>
   <main class="main">
     <header class="topbar">
@@ -209,7 +233,7 @@ var state = {
   taskStatus: 'ALL', taskCategory: '', taskQ: '', taskSkip: 0,
   verifyStatus: 'PENDING', userQ: '', userStatus: 'ALL', userSkip: 0,
   fundKind: 'ledger', fundQ: '', fundSkip: 0, suggestStatus: 'PENDING',
-  reviewSkip: 0, overview: null
+  chatOpenid: '', chatRows: [], reviewSkip: 0, overview: null
 };
 var PAGE_INFO = {
   overview: ['数据总览', '江湖令全链路运营数据与风险预警'],
@@ -219,7 +243,8 @@ var PAGE_INFO = {
   users: ['用户管理', '资料、认证状态、信誉分与账户余额'],
   reviews: ['评价管理', '双向互评记录，关注低分与异常评价'],
   fund: ['资金账本', '账户余额、冻结款、逐笔流水与充值提现订单'],
-  suggest: ['客服与投诉', '处理用户留言，回复直达小程序系统通知'],
+  chat: ['在线客服', '按顾客分会话，实时对话，显示顾客头像与昵称'],
+  suggest: ['投诉建议', '投诉与建议工单，回复直达小程序系统通知'],
   logs: ['操作日志', '管理端关键操作留痕，便于争议追溯']
 };
 
@@ -304,6 +329,7 @@ async function refreshBadges() {
   try {
     var [s, v, g] = await Promise.all([call('suggestStats'), call('stats'), call('overview')]);
     $('bdSuggest').textContent = s.pending || 0;
+    $('bdChat').textContent = (g.chat && g.chat.pending) || 0;
     $('bdVerify').textContent = v.pending || 0;
     $('bdEscalate').textContent = (g.tasks && (g.tasks.escalateCount || g.tasks.escalated)) || 0;
     state.overview = g;
@@ -326,6 +352,7 @@ async function go(target) {
     else if (target === 'users') await renderUsers();
     else if (target === 'reviews') await renderReviews();
     else if (target === 'fund') await renderFund();
+    else if (target === 'chat') await renderChat();
     else if (target === 'suggest') await renderSuggest();
     else if (target === 'logs') await renderLogs();
     await refreshBadges();
@@ -683,23 +710,83 @@ async function renderReviews() {
   if ($('rvMore')) $('rvMore').onclick = function () { state.reviewSkip = d.nextSkip; renderReviews(); };
 }
 
-/* ---------------- 客服与投诉 ---------------- */
+/* ---------------- 在线客服（聊天框，按顾客分会话） ---------------- */
+function avatarHtml(name, url) {
+  if (url) return '<img class="chat-avatar" src="' + esc(url) + '" alt="">';
+  return '<div class="chat-avatar">' + esc(String(name || '客').slice(0, 1)) + '</div>';
+}
+async function renderChat() {
+  var d = await call('chatList');
+  var rows = d.rows || [];
+  state.chatRows = rows;
+  if (!state.chatOpenid || !rows.some(function (r) { return r.openid === state.chatOpenid; })) {
+    state.chatOpenid = rows.length ? rows[0].openid : '';
+  }
+  var cur = rows.find(function (r) { return r.openid === state.chatOpenid; }) || null;
+  var peers = rows.map(function (r) {
+    return '<div class="chat-peer' + (r.openid === state.chatOpenid ? ' on' : '') + '" data-oid="' + esc(r.openid) + '">' +
+      avatarHtml(r.name, r.avatarUrl) +
+      '<div class="chat-peer-meta"><div class="chat-peer-name">' + esc(displayName(r.name, r.openid)) + '</div>' +
+      '<div class="chat-peer-last">' + esc(r.lastText || '暂无消息') + '</div></div>' +
+      (r.unreadAdmin ? '<span class="chat-unread">' + r.unreadAdmin + '</span>' : '') + '</div>';
+  }).join('');
+  var msgs = cur ? (cur.messages || []).map(function (m) {
+    var me = m.from === 'admin';
+    return '<div class="chat-bubble-row' + (me ? ' me' : '') + '">' +
+      (me ? '' : avatarHtml(cur.name, cur.avatarUrl)) +
+      '<div><div class="chat-bubble ' + esc(m.from) + '">' + esc(m.text) + '</div>' +
+      '<div class="chat-time" style="text-align:' + (me ? 'right' : 'left') + '">' + (me ? '客服' : esc(displayName(cur.name, cur.openid))) + ' · ' + esc(timeText(m.now)) + '</div></div></div>';
+  }).join('') : '';
+  $('content').innerHTML =
+    '<div class="chat-shell"><div class="chat-list">' + (peers || '<div class="empty" style="padding:24px">暂无顾客会话</div>') + '</div>' +
+    '<div class="chat-room">' +
+      (cur ? '<div class="chat-room-head">' + avatarHtml(cur.name, cur.avatarUrl) +
+        '<div><div class="strong">' + esc(displayName(cur.name, cur.openid)) + '</div><div class="mono">' + esc(cur.openid) + '</div></div></div>' :
+        '<div class="chat-room-head">选择一个顾客开始对话</div>') +
+      '<div class="chat-room-body" id="chatBody">' + (msgs || '<div class="empty">还没有对话记录，回复后会同步到小程序「消息 → 官方客服」</div>') + '</div>' +
+      (cur ? '<div class="chat-foot"><textarea id="chatText" placeholder="回复顾客，内容会直接进入客服聊天框…"></textarea>' +
+        '<button class="btn" id="chatSendBtn">发送</button></div>' : '') +
+    '</div></div>';
+  var body = $('chatBody');
+  if (body) body.scrollTop = body.scrollHeight;
+  document.querySelectorAll('.chat-peer').forEach(function (el) {
+    el.onclick = function () {
+      state.chatOpenid = el.getAttribute('data-oid');
+      if (state.chatOpenid) call('chatMarkRead', { openid: state.chatOpenid }).catch(function () {});
+      renderChat();
+    };
+  });
+  if ($('chatSendBtn')) $('chatSendBtn').onclick = sendChat;
+}
+async function sendChat() {
+  var text = $('chatText') && $('chatText').value.trim();
+  if (!text || !state.chatOpenid) return toast('请输入回复内容');
+  try {
+    await call('chatSend', { openid: state.chatOpenid, text: text });
+    await renderChat();
+    await refreshBadges();
+  } catch (e) { toast('发送失败：' + e.message); }
+}
+
+/* ---------------- 投诉建议工单 ---------------- */
 async function renderSuggest() {
   var d = await call('suggestList', { status: state.suggestStatus });
   var rows = d.map(function (s) {
     return '<tr>' +
-      '<td><span class="badge ' + (s.status === 'DONE' ? 'PASS' : 'PENDING') + '">' + (s.status === 'DONE' ? '已回复' : '待处理') + '</span><div class="muted">' + (s.kind === 'service' ? '客服留言' : '投诉建议') + '</div></td>' +
+      '<td><span class="badge ' + (s.status === 'DONE' ? 'PASS' : 'PENDING') + '">' + (s.status === 'DONE' ? '已回复' : '待处理') + '</span></td>' +
+      '<td><div style="display:flex;align-items:center;gap:8px">' + avatarHtml(s.name, s.avatarUrl) +
+        '<div><div class="strong">' + esc(displayName(s.name, s.openid)) + '</div><div class="mono">' + esc(s.openid) + '</div></div></div></td>' +
       '<td style="max-width:340px">' + esc(s.content) + (s.reply ? '<div class="replybox" style="margin-top:6px;background:var(--bamboo-soft);color:var(--bamboo);padding:6px 9px;border-radius:6px">回复：' + esc(s.reply) + '</div>' : '') + '</td>' +
-      '<td>' + esc(s.contact || '未填') + '<div class="mono">' + esc(s.openid) + '</div></td>' +
+      '<td>' + esc(s.contact || '未填') + '</td>' +
       '<td>' + esc(timeText(s.createTime)) + '</td>' +
       '<td><button class="btn sm" onclick="replySuggest(\'' + esc(s._id) + '\')">' + (s.reply ? '修改回复' : '回复用户') + '</button></td>' +
       '</tr>';
   }).join('');
   $('content').innerHTML =
     tabRow([['PENDING', '待处理'], ['DONE', '已回复'], ['ALL', '全部记录']], state.suggestStatus, 'data-sstatus') +
-    '<div class="table-wrap"><table><thead><tr><th>状态</th><th>内容 / 回复</th><th>联系方式</th><th>提交时间</th><th>操作</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="5" class="empty">暂无工单</td></tr>') + '</tbody></table></div>' +
-    '<div class="hint" style="margin-top:12px">回复后用户在小程序「消息 → 系统通知」能看到「客服回复」。微信在线客服的消息需在微信公众平台客服工作台查看。</div>';
+    '<div class="table-wrap"><table><thead><tr><th>状态</th><th>提交用户</th><th>内容 / 回复</th><th>联系方式</th><th>提交时间</th><th>操作</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="6" class="empty">暂无工单</td></tr>') + '</tbody></table></div>' +
+    '<div class="hint" style="margin-top:12px">回复后用户在小程序「消息 → 系统通知」能看到「投诉建议已回复」。在线客服请到左侧「在线客服」聊天框处理。</div>';
   document.querySelectorAll('[data-sstatus]').forEach(function (b) {
     b.onclick = function () { state.suggestStatus = b.getAttribute('data-sstatus'); renderSuggest(); };
   });

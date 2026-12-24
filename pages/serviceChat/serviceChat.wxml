@@ -1,0 +1,30 @@
+<image class="pub-bg" src="/images/bg_publish.png" mode="aspectFill"></image>
+<view class="svc-page">
+  <view class="svc-head">
+    <view class="svc-seal">客</view>
+    <view class="svc-head-text">
+      <view class="svc-title">江湖令官方客服</view>
+      <view class="svc-sub">人工客服在线回复，消息直达此聊天框</view>
+    </view>
+  </view>
+
+  <scroll-view class="svc-body" scroll-y scroll-top="{{scrollTop || 0}}">
+    <view wx:if="{{messages.length === 0 && !loading}}" class="svc-empty">
+      <view class="svc-empty-seal">问</view>
+      <view class="svc-empty-title">有什么可以帮你？</view>
+      <view class="svc-empty-sub">任务、账号、认证或资金问题，直接发消息给客服</view>
+    </view>
+    <view wx:for="{{messages}}" wx:key="now" class="svc-row {{item.from === 'user' ? 'me' : ''}}">
+      <view wx:if="{{item.from !== 'user'}}" class="svc-avatar">客</view>
+      <view class="svc-bubble-wrap">
+        <view class="svc-bubble {{item.from}}">{{item.text}}</view>
+        <view class="svc-time">{{item.from === 'user' ? '我' : '官方客服'}} · {{item.timeText}}</view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="svc-foot">
+    <textarea class="svc-input" placeholder="描述你的问题…" value="{{input}}" bindinput="onInput" maxlength="1000" auto-height></textarea>
+    <button class="svc-send" loading="{{sending}}" disabled="{{sending}}" bindtap="send">发送</button>
+  </view>
+</view>

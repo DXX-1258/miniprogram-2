@@ -107,6 +107,6 @@ Page({
   },
 
   goService() {
-    wx.navigateTo({ url: '/pages/suggest/suggest?kind=service' })
+    wx.navigateTo({ url: '/pages/serviceChat/serviceChat' })
   }
 })

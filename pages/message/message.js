@@ -1,6 +1,7 @@
 const app = getApp();
 const notices = require('../../services/notices');
 const api = require('../../services/api');
+const sound = require('../../services/sound');
 
 const POLL_INTERVAL = 5000; // 会话列表轮询间隔（毫秒）
 
@@ -12,6 +13,9 @@ Page({
     totalUnread: 0,
     noticeUnread: 0,
     noticePreview: '',
+    serviceLastText: '',
+    serviceUnread: 0,
+    serviceTimeText: '',
     verifyCards: []
   },
 
@@ -26,6 +30,7 @@ Page({
 
     this.setData({ myOpenid });
     this.loadChatSession();
+    this.loadService();
     this.loadNotice();
     this.loadVerifyCards();
     this.checkReviewPrompt();
@@ -75,6 +80,7 @@ Page({
     this.pollTick = 0;
     this.pollTimer = setInterval(() => {
       this.loadChatSession();
+      this.loadService();
       this.loadNotice();
       this.pollTick = (this.pollTick || 0) + 1;
       if (this.pollTick % 4 === 0) this.loadVerifyCards();
@@ -114,12 +120,34 @@ Page({
   },
 
   /* ------------------------- 互评弹窗提醒 ------------------------- */
+  // 雇主：只在整单完成（所有侠客都结清）后提醒一次，可一键批量评价；不再逐人打扰。
+  // 侠客：自己的报酬结清后评价雇主，一对一，每个任务只提醒一次。
   async checkReviewPrompt() {
+    if (this.reviewPromptShown) return;
     try {
+      const mine = await api.call('list', { scope: 'mine', history: true });
+      const done = (mine || []).find(t => t.state === 'DONE' &&
+        !wx.getStorageSync('jh_review_done_prompt_' + t.id));
+      if (done) {
+        this.reviewPromptShown = true;
+        wx.setStorageSync('jh_review_done_prompt_' + done.id, 1);
+        wx.showModal({
+          title: '任务已完成，评价本次合作？',
+          content: '一次给整单打分，一键评价所有已结算侠客；需要的话也可单独调整某一位。',
+          confirmText: '去评价', cancelText: '稍后',
+          success: r => {
+            if (r.confirm) {
+              wx.navigateTo({ url: '/pages/review/review?taskId=' + encodeURIComponent(done.id) });
+            }
+          }
+        });
+        return;
+      }
       const rows = await api.call('list', { scope: 'joined', history: true });
       const target = (rows || []).find(t => t.state === 'DONE' && t.me && t.me.settled &&
         !wx.getStorageSync('jh_review_prompted_taker_' + t.id));
       if (!target) return;
+      this.reviewPromptShown = true;
       wx.setStorageSync('jh_review_prompted_taker_' + target.id, 1);
       wx.showModal({
         title: '雇主已验收，去评价一下？',
@@ -287,6 +315,36 @@ Page({
   },
 
   /* ------------------------- 跳转 ------------------------- */
+
+  /* ------------------------- 官方客服会话 ------------------------- */
+  // 仅客服新消息触发提示音；系统通知、资金流水、待验收卡片全部静音
+  async loadService() {
+    try {
+      const res = await wx.cloud.callFunction({
+        name: "chat",
+        data: { action: "serviceList" }
+      });
+      const r = res && res.result || {};
+      if (!r.success) return;
+      const d = r.data || {};
+      const list = d.messages || [];
+      const newest = list[list.length - 1];
+      if (newest && newest.from === "admin" && this.serviceReady && newest.now > (this.lastServiceNow || 0)) {
+        sound.play("svc_" + newest.now);
+      }
+      this.serviceReady = true;
+      if (newest) this.lastServiceNow = newest.now;
+      this.setData({
+        serviceLastText: d.lastText || (newest ? newest.text : ""),
+        serviceUnread: Number(d.unreadUser) || 0,
+        serviceTimeText: this.formatListTime(new Date(d.lastAt || newest.now || 0))
+      });
+    } catch (e) {}
+  },
+
+  goServiceChat() {
+    wx.navigateTo({ url: "/pages/serviceChat/serviceChat" });
+  },
 
   goChat(e) {
     const { target, taskid } = e.currentTarget.dataset;

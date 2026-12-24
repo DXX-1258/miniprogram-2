@@ -15,6 +15,22 @@
   </view>
 </view>
 
+<!-- 官方客服聊天入口：与系统通知分开，来新客服消息才响提示音 -->
+<view class="notice-entry" bindtap="goServiceChat" hover-class="notice-entry-hover">
+  <view class="notice-left">
+    <view class="notice-seal" style="background:var(--bamboo)">客</view>
+    <view class="notice-text">
+      <view class="notice-title">官方客服</view>
+      <view class="notice-desc">{{serviceLastText || '有任务、认证或资金问题，随时找人工客服'}}</view>
+    </view>
+  </view>
+  <view class="notice-right">
+    <view class="notice-badge" wx:if="{{serviceUnread > 0}}">{{serviceUnread > 99 ? '99+' : serviceUnread}}</view>
+    <text class="notice-time" wx:if="{{serviceTimeText}}">{{serviceTimeText}}</text>
+    <text class="notice-arrow">›</text>
+  </view>
+</view>
+
 <!-- 待验收任务卡片：侠客提交凭证后，雇主可在此直接点进验收 -->
 <view class="verify-card" wx:for="{{verifyCards}}" wx:key="taskId"
   bindtap="goVerify" data-taskid="{{item.taskId}}" data-member="{{item.memberUid}}"

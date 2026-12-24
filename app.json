@@ -27,7 +27,8 @@
     "pages/profileEdit/profileEdit",
     "pages/verify/verify",
     "pages/userProfile/userProfile",
-    "pages/review/review"
+    "pages/review/review",
+    "pages/serviceChat/serviceChat"
   ],
   "lazyCodeLoading": "requiredComponents",
   "requiredPrivateInfos": ["getLocation"],

@@ -1,0 +1,23 @@
+.pub-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -999; }
+.svc-page { display: flex; flex-direction: column; height: 100vh; box-sizing: border-box; }
+.svc-head { display: flex; align-items: center; gap: 16rpx; padding: 20rpx 24rpx; background: var(--paper-soft); border-bottom: 1rpx solid var(--line); }
+.svc-seal { width: 68rpx; height: 68rpx; border-radius: 10rpx; background: var(--bamboo); color: #fff; font-family: var(--font-kai); font-size: 36rpx; display: flex; align-items: center; justify-content: center; flex: none; }
+.svc-title { font-family: var(--font-kai); font-size: 30rpx; font-weight: bold; color: var(--ink); }
+.svc-sub { font-size: 22rpx; color: var(--ink-3); margin-top: 4rpx; }
+.svc-body { flex: 1; padding: 24rpx; box-sizing: border-box; }
+.svc-empty { text-align: center; padding: 140rpx 40rpx; }
+.svc-empty-seal { width: 90rpx; height: 90rpx; margin: 0 auto 24rpx; border-radius: 14rpx; background: var(--bamboo-soft); color: var(--bamboo); font-family: var(--font-kai); font-size: 44rpx; display: flex; align-items: center; justify-content: center; }
+.svc-empty-title { font-size: 30rpx; color: var(--ink); font-family: var(--font-kai); }
+.svc-empty-sub { font-size: 24rpx; color: var(--ink-3); margin-top: 12rpx; line-height: 1.7; }
+.svc-row { display: flex; align-items: flex-end; gap: 14rpx; margin-bottom: 24rpx; }
+.svc-row.me { justify-content: flex-end; }
+.svc-avatar { width: 64rpx; height: 64rpx; border-radius: 50%; background: var(--bamboo); color: #fff; font-family: var(--font-kai); font-size: 30rpx; display: flex; align-items: center; justify-content: center; flex: none; }
+.svc-bubble-wrap { max-width: 74%; }
+.svc-bubble { padding: 18rpx 22rpx; border-radius: 14rpx; font-size: 27rpx; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+.svc-bubble.admin { background: var(--paper-soft); border: 1rpx solid var(--line); border-bottom-left-radius: 4rpx; color: var(--ink); }
+.svc-bubble.user { background: var(--cinnabar); color: #fff; border-bottom-right-radius: 4rpx; }
+.svc-time { font-size: 20rpx; color: var(--ink-3); margin-top: 8rpx; }
+.svc-row.me .svc-time { text-align: right; }
+.svc-foot { display: flex; align-items: flex-end; gap: 14rpx; padding: 18rpx 24rpx calc(18rpx + env(safe-area-inset-bottom)); background: var(--paper-soft); border-top: 1rpx solid var(--line); }
+.svc-input { flex: 1; min-height: 76rpx; max-height: 220rpx; padding: 16rpx 20rpx; box-sizing: border-box; background: #fff; border: 1rpx solid var(--line); border-radius: 12rpx; font-size: 27rpx; color: var(--ink); }
+.svc-send { margin: 0; padding: 0 28rpx; height: 76rpx; line-height: 76rpx; background: var(--cinnabar); color: #fff; border-radius: 12rpx; font-size: 27rpx; }
