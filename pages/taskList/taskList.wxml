@@ -20,11 +20,16 @@
 <view class="filter-tip" wx:if="{{cityFilter}}">已筛选 {{cityFilter}} 的线下任务 · 线上任务全国可见</view>
 
 <view class="task-list" wx:if="{{taskList.length > 0}}">
-  <view class="task-item {{item.taken ? 'taken' : ''}}" wx:for="{{taskList}}" wx:key="_id" bindtap="goTaskDetail" data-taskid="{{item._id}}">
+  <view class="task-item {{item.taken ? 'taken' : ''}} {{item.taskUrgent && !item.taken ? 'urgent' : ''}}" wx:for="{{taskList}}" wx:key="_id" bindtap="goTaskDetail" data-taskid="{{item._id}}">
+    <!-- 急令：朱砂令旗横幅通栏展示，让人一眼从列表里认出来 -->
+    <view class="urgent-banner" wx:if="{{item.taskUrgent && !item.taken}}">
+      <text class="urgent-seal">急</text>
+      <text class="urgent-text">急令加急 · 加急费 {{item.urgentFenText}} 江湖币</text>
+      <text class="urgent-arrow">优先查看 ›</text>
+    </view>
     <view class="task-summary">
       <view class="task-head">
         <view class="head-left">
-          <text class="urgent-tag" wx:if="{{item.taskUrgent}}">急</text>
           <text class="type-tag">{{item.taskClass === 'fast' ? '快令' : item.taskClass === 'art' ? '艺令' : '商令'}}</text>
           <text class="mode-tag {{item.taskMode==='online'?'online':''}}">{{item.taskMode==='online'?'线上':'线下'}}</text>
           <text class="task-count">已领 {{item.count}}/{{item.capacity}} 人</text>

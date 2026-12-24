@@ -94,7 +94,8 @@
   .muted{color:var(--ink-3);font-size:11px}
   .mono{font-family:Consolas,Monaco,monospace;font-size:11px;color:var(--ink-3)}
   .badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:10px;background:#eee8dc;color:var(--ink-2);white-space:nowrap}
-  .badge.ACTIVE,.badge.PASS,.badge.DONE,.badge.SUCCESS{background:var(--bamboo-soft);color:var(--bamboo)}
+  .badge.ACTIVE,.badge.PASS,.badge.SUCCESS{background:var(--bamboo-soft);color:var(--bamboo)}
+  .badge.DONE{background:#e4ecf4;color:#3b5f85}
   .badge.PENDING,.badge.REMIND,.badge.ESCALATED{background:var(--bronze-soft);color:var(--bronze)}
   .badge.CANCELLED,.badge.REJECTED,.badge.FAILED{background:var(--cinnabar-soft);color:var(--cinnabar)}
   .thumb{width:38px;height:38px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:zoom-in;background:#eee8dc}
@@ -205,6 +206,13 @@ function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
+}
+// 未授权昵称的用户在库里统一叫「微信用户」，后台附加 openid 尾号便于区分与统计
+function displayName(name, id) {
+  var n = String(name || '').trim();
+  if (n && n !== '微信用户') return n;
+  var tail = id ? String(id).slice(-4) : '';
+  return tail ? '微信用户 · ' + tail : '微信用户';
 }
 function money(fen) { return ((Number(fen) || 0) / 100).toFixed(2); }
 function timeText(ts) {
@@ -386,8 +394,8 @@ async function renderEscalate() {
     return '<tr>' +
       '<td>' + badge + '</td>' +
       '<td><div class="strong">' + esc(t.title || t.desc || '江湖令任务') + '</div><div class="muted">' + esc(t.id) + '</div></td>' +
-      '<td>' + esc(t.ownerName) + '<div class="muted">雇主</div></td>' +
-      '<td>' + esc(member.name || '侠客') + '<div class="muted">' + esc(member.uid || '') + '</div></td>' +
+      '<td>' + esc(displayName(t.ownerName, t.owner)) + '<div class="muted">雇主</div></td>' +
+      '<td>' + esc(member.name ? displayName(member.name, member.uid) : '侠客') + '<div class="muted">' + esc(member.uid || '') + '</div></td>' +
       '<td>' + (img ? '<img class="thumb" src="' + esc(img) + '" onclick="previewPhoto(this.src)">' : '<span class="muted">仅文字</span>') + '</td>' +
       '<td>¥' + money(t.unitFen) + '<div class="muted">' + w + ' 人待验收</div></td>' +
       '<td>提交 ' + agoText(proof.now) + '前<div class="muted">' + esc(timeText(proof.now)) + '</div></td>' +
@@ -418,7 +426,7 @@ async function renderTasks() {
         (t.metrics.escalated ? '<span class="badge PENDING" style="margin-left:4px">超时</span>' : t.metrics.remind ? '<span class="badge REMIND" style="margin-left:4px">催办中</span>' : '') + '</td>' +
       '<td><div class="strong">' + esc(t.title || t.desc || '江湖令任务') + '</div><div class="mono">' + esc(t.id) + '</div></td>' +
       '<td>' + categoryText(t.category) + '<div class="muted">' + (t.taskMode === 'online' ? '线上全国' : esc(t.city || '同城')) + '</div></td>' +
-      '<td>' + esc(t.ownerName) + '<div class="muted">' + esc(t.date + ' ' + t.time) + '</div></td>' +
+      '<td>' + esc(displayName(t.ownerName, t.owner)) + '<div class="muted">' + esc(t.date + ' ' + t.time) + '</div></td>' +
       '<td>' + t.count + '/' + t.capacity + '<div class="muted">已结 ' + t.metrics.settled + ' · 待验 ' + t.metrics.waiting + '</div></td>' +
       '<td>¥' + money(t.unitFen) + '<div class="muted">总额 ¥' + money(t.fen) + '</div></td>' +
       '<td>' + esc(timeText(t.now)) + '</td>' +
@@ -463,7 +471,7 @@ async function openTask(id) {
       var canDecide = t.state === 'ACTIVE' && proof && !m.settled;
       return '<div class="member-card">' +
         '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
-          '<b>' + (i + 1) + '. ' + esc(m.name) + '</b><span class="mono">' + esc(m.uid) + '</span>' +
+          '<b>' + (i + 1) + '. ' + esc(displayName(m.name, m.uid)) + '</b><span class="mono">' + esc(m.uid) + '</span>' +
           (m.gender ? '<span class="badge">' + esc(m.gender) + '</span>' : '') + flags.join(' ') +
           '<span class="grow" style="flex:1"></span><span class="muted">接单 ' + esc(timeText(m.joinedAt)) + '</span>' +
         '</div>' +
@@ -486,7 +494,7 @@ async function openTask(id) {
       '<div class="kv">' +
         '<div><em>状态</em><span class="badge ' + esc(t.state) + '">' + taskState(t.state) + '</span></div>' +
         '<div><em>分类</em>' + categoryText(t.category) + ' · ' + (t.taskMode === 'online' ? '线上全国' : esc(t.city)) + '</div>' +
-        '<div><em>雇主</em>' + esc(t.ownerName) + ' <span class="mono">' + esc(t.owner) + '</span></div>' +
+        '<div><em>雇主</em>' + esc(displayName(t.ownerName, t.owner)) + ' <span class="mono">' + esc(t.owner) + '</span></div>' +
         '<div><em>发布时间</em>' + esc(timeText(t.now)) + '</div>' +
         '<div><em>任务时间</em>' + esc(t.date + ' ' + t.time) + '</div>' +
         '<div><em>报酬</em>¥' + money(t.unitFen) + ' / 人 · 总额 ¥' + money(t.fen) + '</div>' +
@@ -528,7 +536,7 @@ async function renderVerify() {
     var st = { PENDING: '待审核', PASS: '已通过', REJECTED: '已驳回', NONE: '未提交' }[u.verifyStatus] || u.verifyStatus;
     return '<tr>' +
       '<td><span class="badge ' + esc(u.verifyStatus) + '">' + st + '</span></td>' +
-      '<td><div class="strong">' + esc(u.name) + '</div><div class="mono">' + esc(u.openid) + '</div></td>' +
+      '<td><div class="strong">' + esc(displayName(u.name, u.openid)) + '</div><div class="mono">' + esc(u.openid) + '</div></td>' +
       '<td>' + esc(u.phone || '—') + '<div class="muted">' + esc(u.gender || '未填性别') + ' · 信誉 ' + (u.trustScore == null ? '—' : u.trustScore) + '</div></td>' +
       '<td>' + (u.verifyType === 'student' ? '学生证' : u.verifyType === 'idcard' ? '身份证' : '未选择') + '</td>' +
       '<td>' + (u.fileUrl ? '<img class="thumb" src="' + esc(u.fileUrl) + '" onclick="previewPhoto(this.src)">' : '<span class="muted">无照片</span>') + '</td>' +
@@ -563,7 +571,7 @@ async function renderUsers() {
   var d = await call('userList', { q: state.userQ, status: state.userStatus, skip: state.userSkip });
   var rows = d.rows.map(function (u) {
     return '<tr>' +
-      '<td><div class="strong">' + esc(u.name) + (u.banned ? ' <span class="badge REJECTED">已封禁</span>' : '') + '</div><div class="mono">' + esc(u.openid) + '</div></td>' +
+      '<td><div class="strong">' + esc(displayName(u.name, u.openid)) + (u.banned ? ' <span class="badge REJECTED">已封禁</span>' : '') + '</div><div class="mono">' + esc(u.openid) + '</div></td>' +
       '<td>' + esc(u.phone || '—') + '<div class="muted">' + esc(u.gender || '未填') + '</div></td>' +
       '<td><span class="badge ' + esc(u.verifyStatus) + '">' + esc(u.verifyStatus === 'PASS' ? '已通过' : u.verifyStatus === 'PENDING' ? '待审核' : u.verifyStatus === 'REJECTED' ? '已驳回' : '未提交') + '</span></td>' +
       '<td>' + (u.trustScore == null ? '—' : u.trustScore + ' 分') + '<div class="muted">' + u.trustCount + ' 次互评</div></td>' +
@@ -605,18 +613,18 @@ async function renderFund() {
   if (state.fundKind === 'accounts') {
     head = '<tr><th>用户编号</th><th>昵称</th><th>可用充值</th><th>任务收入</th><th>任务冻结</th><th>提现冻结</th><th>流水序号</th></tr>';
     body = d.rows.map(function (r) {
-      return '<tr><td class="mono">' + esc(r.id) + '</td><td>' + esc(r.name) + '</td><td>¥' + money(r.paid) + '</td><td>¥' + money(r.earned) + '</td><td>¥' + money(r.taskHold) + '</td><td>¥' + money(r.outHold) + '</td><td>' + esc(r.seq) + '</td></tr>';
+      return '<tr><td class="mono">' + esc(r.id) + '</td><td>' + esc(displayName(r.name, r.id)) + '</td><td>¥' + money(r.paid) + '</td><td>¥' + money(r.earned) + '</td><td>¥' + money(r.taskHold) + '</td><td>¥' + money(r.outHold) + '</td><td>' + esc(r.seq) + '</td></tr>';
     }).join('');
   } else if (state.fundKind === 'orders') {
     head = '<tr><th>订单号</th><th>用户</th><th>类型</th><th>金额</th><th>状态</th><th>时间</th></tr>';
     body = d.rows.map(function (r) {
-      return '<tr><td class="mono">' + esc(r.id) + '</td><td>' + esc(r.name) + '<div class="mono">' + esc(r.owner) + '</div></td><td>' + (r.kind === 'recharge' ? '充值' : '提现') + '</td><td>¥' + money(r.fen) + '</td><td><span class="badge ' + esc(r.status) + '">' + esc(r.status) + '</span></td><td>' + esc(timeText(r.now)) + '</td></tr>';
+      return '<tr><td class="mono">' + esc(r.id) + '</td><td>' + esc(displayName(r.name, r.owner)) + '<div class="mono">' + esc(r.owner) + '</div></td><td>' + (r.kind === 'recharge' ? '充值' : '提现') + '</td><td>¥' + money(r.fen) + '</td><td><span class="badge ' + esc(r.status) + '">' + esc(r.status) + '</span></td><td>' + esc(timeText(r.now)) + '</td></tr>';
     }).join('');
   } else {
-    head = '<tr><th>流水号</th><th>用户</th><th>标题</th><th>变动</th><th>可用余额</th><th>冻结</th><th>时间</th></tr>';
+    head = '<tr><th>流水号</th><th>用户</th><th>标题</th><th>可用变动</th><th>操作后可用</th><th>操作后冻结</th><th>时间</th></tr>';
     body = d.rows.map(function (r) {
       var delta = Number(r.delta) || 0;
-      return '<tr><td class="mono">' + esc(r.id) + '</td><td>' + esc(r.name) + '<div class="mono">' + esc(r.owner) + '</div></td><td>' + esc(r.title) + '</td>' +
+      return '<tr><td class="mono">' + esc(r.id) + '</td><td>' + esc(displayName(r.name, r.owner)) + '<div class="mono">' + esc(r.owner) + '</div></td><td>' + esc(r.title) + '</td>' +
         '<td style="color:' + (delta >= 0 ? 'var(--bamboo)' : 'var(--cinnabar)') + '">' + (delta >= 0 ? '+' : '') + money(delta) + '</td>' +
         '<td>¥' + money(r.after) + '</td><td>¥' + money(r.taskHold || 0) + '</td><td>' + esc(timeText(r.now)) + '</td></tr>';
     }).join('');
@@ -625,6 +633,7 @@ async function renderFund() {
     tabRow([['ledger', '逐笔流水'], ['accounts', '用户账户'], ['orders', '充值提现订单']], state.fundKind, 'data-fund') +
     '<div class="filters"><input class="q" id="fndQ" placeholder="搜索用户编号 / 流水号 / 标题" value="' + esc(state.fundQ) + '"><button class="btn" id="fndGo">搜索</button></div>' +
     '<div class="table-wrap"><table><thead>' + head + '</thead><tbody>' + (body || '<tr><td colspan="7" class="empty">暂无数据</td></tr>') + '</tbody></table></div>' +
+    (state.fundKind === 'ledger' ? '<div class="hint">账本读法：「可用变动」只记可用余额增减；「操作后冻结」是该笔完成后的冻结总额。发布任务时可用减少＝冻结等额增加；验收时冻结减少＝侠客收入增加，雇主可用不变（变动 0）；取消时冻结减少＝可用等额退回。资金由 jhWallet 事务保证每笔平衡。</div>' : '') +
     (d.hasMore ? '<div style="text-align:center;margin-top:14px"><button class="btn ghost" id="fndMore">加载更多</button></div>' : '');
   document.querySelectorAll('[data-fund]').forEach(function (b) {
     b.onclick = function () { state.fundKind = b.getAttribute('data-fund'); state.fundSkip = 0; renderFund(); };
@@ -638,7 +647,7 @@ async function renderReviews() {
   var d = await call('reviewList', { skip: state.reviewSkip });
   var rows = d.rows.map(function (r) {
     return '<tr><td>' + Array(r.stars || 0).fill('★').join('') + '<span class="muted"> (' + r.stars + ')</span></td>' +
-      '<td class="strong">' + esc(r.reviewerName) + ' → ' + esc(r.targetName) + '</td>' +
+      '<td class="strong">' + esc(displayName(r.reviewerName, r.reviewer)) + ' → ' + esc(displayName(r.targetName, r.target)) + '</td>' +
       '<td>' + (r.tags || []).map(function (t) { return '<span class="badge">' + esc(t) + '</span>'; }).join(' ') + '</td>' +
       '<td>' + esc(r.comment || '—') + '</td>' +
       '<td><span class="badge ' + (r.visible ? 'PASS' : 'PENDING') + '">' + (r.visible ? '已公开' : '待互评') + '</span></td>' +
