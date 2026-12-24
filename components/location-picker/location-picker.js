@@ -1,7 +1,19 @@
 // 位置选择弹层：左边「城市 / 学校」两个大类，右边是该类的选项。
 // 点选项只勾选不关闭，城市和学校各选一个后点底部「完成」才回发布页。
 const { CITIES, HOT_CITIES, nearestCity } = require('../../services/cities')
-const { SCHOOL_NAMES, HOT_SCHOOLS, MY_SCHOOL, searchSchools, nearbySchools } = require('../../services/schools')
+const schoolsSvc = require('../../services/schools')
+const { SCHOOL_NAMES, HOT_SCHOOLS, MY_SCHOOL, searchSchools, nearbySchools } = schoolsSvc
+
+// 按校名识别所在城市；优先用学校库，旧版缓存没有该函数时按城市名关键词兜底
+function cityOf(name) {
+  if (typeof schoolsSvc.cityOfSchool === 'function') return schoolsSvc.cityOfSchool(name)
+  const k = String(name || '').trim()
+  if (!k) return ''
+  for (const c of CITIES) {
+    if (k.indexOf(c) !== -1) return c
+  }
+  return ''
+}
 
 Component({
   properties: {
@@ -134,10 +146,19 @@ Component({
     useMySchool() { this.pick('school', this.data.mySchool) },
 
     // 清空已选的城市或学校：只清那一项，弹层不关，方便接着重新选
+    // 清城市时若还留着学校，城市自动补回学校所在城市
     clearValue(e) {
       const type = e.currentTarget.dataset.type
       if (type !== 'city' && type !== 'school') return
-      this.triggerEvent('clear', { type })
+      let city = this.properties.city || ''
+      let school = this.properties.school || ''
+      if (type === 'city') {
+        city = ''
+        if (school) city = cityOf(school) || ''
+      } else {
+        school = ''
+      }
+      this.triggerEvent('clear', { type, city, school })
     },
 
     // 搜索词不在库里时直接当校名用
@@ -151,9 +172,31 @@ Component({
       this.pick('school', k)
     },
 
-    // 点选项只是勾上，弹层不关；城市和学校可以各选一个，点底部「完成」才回发布页
+    // 点选项只是勾上，弹层不关；城市和学校可以各选一个，点底部「完成」才回发布页。
+    // 联动直接算好随事件回传：选学校自动带出所在城市；改城市与已选学校不符则清空学校。
     pick(type, value) {
-      this.triggerEvent('pick', { type, value: value || '' })
+      const v = value || ''
+      let city = this.properties.city || ''
+      let school = this.properties.school || ''
+      let tip = ''
+      if (type === 'city') {
+        city = v
+        const schoolCity = cityOf(school)
+        if (school && schoolCity && schoolCity !== city) {
+          school = ''
+          tip = '已切换城市，学校已清空'
+        }
+      } else if (type === 'school') {
+        school = v
+        const autoCity = cityOf(school)
+        if (autoCity) {
+          if (city && city !== autoCity) tip = '已自动匹配学校所在城市：' + autoCity
+          city = autoCity
+        } else if (!city) {
+          tip = '未识别学校所在城市，请再选城市'
+        }
+      }
+      this.triggerEvent('pick', { type, value: v, city, school, tip })
     }
   }
 })

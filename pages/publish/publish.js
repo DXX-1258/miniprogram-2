@@ -1,6 +1,5 @@
 const publish = require('../../services/publish')
 const { CITIES } = require('../../services/cities')
-const { applyPick, applyClear } = require('../../services/schools')
 const api = require('../../services/api')
 
 // 人数上限。发布页、services/publish.js 和云函数 jhWallet 三处必须一致
@@ -71,15 +70,20 @@ Page({
   onLocClose() { this.setData({ showLocPicker: false }) },
   // 弹层里点选项只勾选，点底部「完成」才关闭；选学校自动带出所在城市
   onLocPicked(e) {
-    const { patch, tip } = applyPick(this.data, e.detail)
-    this.setData(patch)
-    if (tip) api.toast(tip)
+    const d = e.detail || {}
+    const city = d.city !== undefined ? d.city : this.data.city
+    const school = d.school !== undefined ? d.school : this.data.school
+    this.setData({ city, school, placeText: [city, school].filter(Boolean).join(' · ') })
+    if (d.tip) api.toast(d.tip)
   },
   // 弹层里点了某一项的 ×：只清这一类，弹层不关
   onLocClear(e) {
-    const type = (e.detail || {}).type
+    const d = e.detail || {}
+    const type = d.type
     if (type !== 'city' && type !== 'school') return
-    this.setData(applyClear(this.data, type))
+    const city = d.city !== undefined ? d.city : (type === 'city' ? '' : this.data.city)
+    const school = d.school !== undefined ? d.school : (type === 'school' ? '' : this.data.school)
+    this.setData({ city, school, placeText: [city, school].filter(Boolean).join(' · ') })
   },
 
   // 加急开关与加急费。打字过程只记在 _f，失焦时再纠正成 1-1000 的整数

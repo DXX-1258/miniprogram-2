@@ -1,6 +1,5 @@
 const publish = require('../../services/publish')
 const { CITIES } = require('../../services/cities')
-const { applyPick, applyClear } = require('../../services/schools')
 const api = require('../../services/api')
 Page({
   data: {
@@ -45,15 +44,20 @@ Page({
   },
   onLocClose() { this.setData({ showLocPicker: false }) },
   onLocPicked(e) {
-    const { patch, tip } = applyPick(this.data, e.detail)
-    this.setData(patch)
-    if (tip) api.toast(tip)
+    const d = e.detail || {}
+    const city = d.city !== undefined ? d.city : this.data.city
+    const school = d.school !== undefined ? d.school : this.data.school
+    this.setData({ city, school, placeText: [city, school].filter(Boolean).join(' · ') })
+    if (d.tip) api.toast(d.tip)
   },
   // 弹层里点了某一项的 ×：只清这一类，弹层不关
   onLocClear(e) {
-    const type = (e.detail || {}).type
+    const d = e.detail || {}
+    const type = d.type
     if (type !== 'city' && type !== 'school') return
-    this.setData(applyClear(this.data, type))
+    const city = d.city !== undefined ? d.city : (type === 'city' ? '' : this.data.city)
+    const school = d.school !== undefined ? d.school : (type === 'school' ? '' : this.data.school)
+    this.setData({ city, school, placeText: [city, school].filter(Boolean).join(' · ') })
   },
 
   // 加急开关与加急费，失焦时纠正成 1-1000 的整数

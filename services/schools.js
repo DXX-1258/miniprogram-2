@@ -111,54 +111,7 @@ function nearestSchool(lat, lng) {
   return list.length && list[0].meters <= 3000 ? list[0].name : ''
 }
 
-// 位置选择的联动规则（三个发布页共用）：
-// 选学校 → 自动带上学校所在城市（覆盖原城市）；选城市 → 清掉不属于该城市的学校。
-// 这样城市与学校永远对应，也不会出现「长沙 · 西安明德理工学院」。
-function applyPick(current, detail) {
-  const d = detail || {}
-  const patch = {}
-  let tip = ''
-  if (d.type === 'city') {
-    patch.city = d.value || ''
-    const school = current.school || ''
-    const schoolCity = cityOfSchool(school)
-    if (school && schoolCity && schoolCity !== patch.city) {
-      patch.school = ''
-      tip = '已切换城市，学校已清空'
-    }
-  } else if (d.type === 'school') {
-    patch.school = d.value || ''
-    const autoCity = cityOfSchool(patch.school)
-    if (autoCity) {
-      if (current.city && current.city !== autoCity) tip = '已自动匹配学校所在城市：' + autoCity
-      patch.city = autoCity
-    } else if (!current.city) {
-      tip = '未识别学校所在城市，请再选城市'
-    }
-  }
-  const city = 'city' in patch ? patch.city : (current.city || '')
-  const school = 'school' in patch ? patch.school : (current.school || '')
-  patch.placeText = [city, school].filter(Boolean).join(' · ')
-  return { patch, tip }
-}
-
-// 单独清空某一项：清城市时若还留着学校，城市自动补回学校所在城市
-function applyClear(current, type) {
-  let city = current.city || ''
-  let school = current.school || ''
-  if (type === 'city') {
-    city = ''
-    if (school) {
-      const autoCity = cityOfSchool(school)
-      if (autoCity) city = autoCity
-    }
-  } else if (type === 'school') {
-    school = ''
-  }
-  return { city, school, placeText: [city, school].filter(Boolean).join(' · ') }
-}
-
 module.exports = {
   SCHOOLS, SCHOOL_NAMES, HOT_SCHOOLS, MY_SCHOOL, cityOfSchool,
-  searchSchools, nearbySchools, nearestSchool, applyPick, applyClear
+  searchSchools, nearbySchools, nearestSchool
 }
