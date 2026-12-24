@@ -1,5 +1,6 @@
-// 学校库：用于「附近学校」定位推荐和关键词搜索。
+// 学校库：用于「附近学校」定位推荐、关键词搜索，以及按学校自动识别所在城市。
 // 坐标是各校区的大致中心点（GCJ02），只用于就近推荐；用户也能搜索或手动输入任意校名。
+const { CITIES, nearestCity } = require('./cities')
 
 const SCHOOLS = [
   // 长安区科教园区一带
@@ -38,7 +39,25 @@ const SCHOOLS = [
   { name: '咸阳师范学院', lat: 34.3300, lng: 108.7000 }
 ]
 
+// 每所学校按坐标自动匹配所在城市（CITIES 内最近的城市），供选学校时联动城市字段
+SCHOOLS.forEach(s => {
+  const near = nearestCity(s.lat, s.lng)
+  s.city = near ? near.city : ''
+})
+
 const SCHOOL_NAMES = SCHOOLS.map(s => s.name)
+
+// 按校名查所在城市：库内学校精确匹配，自定义校名则按校名里的城市关键词识别
+function cityOfSchool(name) {
+  const k = String(name || '').trim()
+  if (!k) return ''
+  const hit = SCHOOLS.find(s => s.name === k)
+  if (hit) return hit.city
+  for (const c of CITIES) {
+    if (k.indexOf(c) !== -1) return c
+  }
+  return ''
+}
 
 // 我的学校：默认置顶，发任务时基本一键选中
 const MY_SCHOOL = '西安明德理工学院'
@@ -92,4 +111,54 @@ function nearestSchool(lat, lng) {
   return list.length && list[0].meters <= 3000 ? list[0].name : ''
 }
 
-module.exports = { SCHOOLS, SCHOOL_NAMES, HOT_SCHOOLS, MY_SCHOOL, searchSchools, nearbySchools, nearestSchool }
+// 位置选择的联动规则（三个发布页共用）：
+// 选学校 → 自动带上学校所在城市（覆盖原城市）；选城市 → 清掉不属于该城市的学校。
+// 这样城市与学校永远对应，也不会出现「长沙 · 西安明德理工学院」。
+function applyPick(current, detail) {
+  const d = detail || {}
+  const patch = {}
+  let tip = ''
+  if (d.type === 'city') {
+    patch.city = d.value || ''
+    const school = current.school || ''
+    const schoolCity = cityOfSchool(school)
+    if (school && schoolCity && schoolCity !== patch.city) {
+      patch.school = ''
+      tip = '已切换城市，学校已清空'
+    }
+  } else if (d.type === 'school') {
+    patch.school = d.value || ''
+    const autoCity = cityOfSchool(patch.school)
+    if (autoCity) {
+      if (current.city && current.city !== autoCity) tip = '已自动匹配学校所在城市：' + autoCity
+      patch.city = autoCity
+    } else if (!current.city) {
+      tip = '未识别学校所在城市，请再选城市'
+    }
+  }
+  const city = 'city' in patch ? patch.city : (current.city || '')
+  const school = 'school' in patch ? patch.school : (current.school || '')
+  patch.placeText = [city, school].filter(Boolean).join(' · ')
+  return { patch, tip }
+}
+
+// 单独清空某一项：清城市时若还留着学校，城市自动补回学校所在城市
+function applyClear(current, type) {
+  let city = current.city || ''
+  let school = current.school || ''
+  if (type === 'city') {
+    city = ''
+    if (school) {
+      const autoCity = cityOfSchool(school)
+      if (autoCity) city = autoCity
+    }
+  } else if (type === 'school') {
+    school = ''
+  }
+  return { city, school, placeText: [city, school].filter(Boolean).join(' · ') }
+}
+
+module.exports = {
+  SCHOOLS, SCHOOL_NAMES, HOT_SCHOOLS, MY_SCHOOL, cityOfSchool,
+  searchSchools, nearbySchools, nearestSchool, applyPick, applyClear
+}

@@ -1,5 +1,6 @@
 const publish = require('../../services/publish')
 const { CITIES } = require('../../services/cities')
+const { applyPick, applyClear } = require('../../services/schools')
 const api = require('../../services/api')
 Page({
   data: {
@@ -44,22 +45,15 @@ Page({
   },
   onLocClose() { this.setData({ showLocPicker: false }) },
   onLocPicked(e) {
-    const { type, value } = e.detail || {}
-    const patch = {}
-    if (type === 'city') patch.city = value || ''
-    if (type === 'school') patch.school = value || ''
-    const city = type === 'city' ? patch.city : this.data.city
-    const school = type === 'school' ? patch.school : this.data.school
-    patch.placeText = [city, school].filter(Boolean).join(' · ')
+    const { patch, tip } = applyPick(this.data, e.detail)
     this.setData(patch)
+    if (tip) api.toast(tip)
   },
-  // 弹层里点某一项的 ×：只清这一类，弹层不关
+  // 弹层里点了某一项的 ×：只清这一类，弹层不关
   onLocClear(e) {
     const type = (e.detail || {}).type
     if (type !== 'city' && type !== 'school') return
-    const city = type === 'city' ? '' : this.data.city
-    const school = type === 'school' ? '' : this.data.school
-    this.setData({ city, school, placeText: [city, school].filter(Boolean).join(' · ') })
+    this.setData(applyClear(this.data, type))
   },
 
   // 加急开关与加急费，失焦时纠正成 1-1000 的整数

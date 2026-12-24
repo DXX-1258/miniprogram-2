@@ -32,7 +32,7 @@
         <text>选择位置</text>
         <text class="city-value {{placeText ? '' : 'placeholder'}}">{{placeText || '点击选择城市或学校（可定位）'}} ›</text>
       </view>
-      <view wx:if="{{taskMode==='offline'}}" class="hint loc-hint">城市和学校至少填一个，可以只填其一。</view>
+      <view wx:if="{{taskMode==='offline'}}" class="hint loc-hint">选学校会自动匹配所在城市；也可只选城市，至少填一项。</view>
     </view>
 
     <view class="form-item">

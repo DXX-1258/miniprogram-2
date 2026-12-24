@@ -288,11 +288,13 @@ function engine(store, uid, orderKey, time = Date.now) {
     check((!requireTitle && p.title === undefined) || legacy || (title && title.length <= 40), '请填写 1 至 40 字的任务标题')
     // 任务形式：线上全国可见、线下按城市筛选。缺省按线下，兼容旧版客户端。
     const taskMode = p.taskMode === 'online' ? 'online' : 'offline'
-    const city = taskMode === 'offline' ? text(p.city, 40) : ''
-    // 学校是第二个定位维度，可空（只选城市也算合法）；空值不写字段，兼容老任务的重试比对
+    // 城市与学校至少填一个即可：只选学校或只选城市都能发布，空值不写字段
+    const city = taskMode === 'offline' ? text(p.city || '', 40, true) : ''
     const school = taskMode === 'offline' ? text(p.school || '', 20, true) : ''
+    check(taskMode === 'online' || city || school, '请至少选择所在城市或所在学校')
     const fields = { desc: text(p.desc, 300), addr: text(p.addr, 120), remark: text(p.remark || '', 300, true),
-      date: text(p.date, 10), time: text(p.time, 5), category, boys, girls, unitFen, fen, taskMode, city }
+      date: text(p.date, 10), time: text(p.time, 5), category, boys, girls, unitFen, fen, taskMode }
+    if (city) fields.city = city
     if (school) fields.school = school
     if (title) fields.title = title
     if (single) fields.single = true
