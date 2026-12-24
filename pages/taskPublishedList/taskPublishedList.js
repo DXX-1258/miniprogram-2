@@ -2,6 +2,7 @@ const app = getApp()
 const db = wx.cloud.database()
 const tasks = require('../../services/tasks')
 const api = require('../../services/api')
+const media = require('../../services/media')
 const noProof = '任务未完成，暂时无法查看'
 Page({
   data: {
@@ -306,6 +307,14 @@ Page({
     const current = e.currentTarget.dataset.src
     const member = this.data.taskList[0].members[0]
     if (member && member.proof) wx.previewImage({ current, urls: member.proof.images })
+  },
+  // 凭证附件：视频播放、文档预览
+  playProofVideo(e) {
+    media.openVideo(e.currentTarget.dataset.src)
+  },
+  openProofDoc(e) {
+    const { src, name } = e.currentTarget.dataset
+    media.openDoc(src, name)
   },
   rejectProof(e) {
     const { taskid, member } = e.currentTarget.dataset

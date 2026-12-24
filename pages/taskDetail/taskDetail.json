@@ -1,1 +1,6 @@
-{"navigationBarTitleText":"任务详情"}
+{
+  "navigationBarTitleText": "任务详情",
+  "usingComponents": {
+    "attach-picker": "/components/attach-picker/attach-picker"
+  }
+}

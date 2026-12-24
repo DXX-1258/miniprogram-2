@@ -1,9 +1,11 @@
 const tasks = require('../../services/tasks')
 const api = require('../../services/api')
+const media = require('../../services/media')
 Page({
   data: {
     task: null, message: '正在核对领取记录…',
-    proofDesc: '', proofImgList: [], submitting: false
+    proofDesc: '', proofImgList: [], proofVideos: [], proofDocs: [], proofUploading: false,
+    submitting: false
   },
   onLoad(options) {
     this.taskId = options.taskId
@@ -16,7 +18,7 @@ Page({
     // 相册或预览返回时保留草稿，换号后不能把别人的草稿带过来。
     if (this.draftOwner !== uid) {
       this.draftOwner = uid
-      this.setData({ proofDesc: '', proofImgList: [] })
+      this.setData({ proofDesc: '', proofImgList: [], proofVideos: [], proofDocs: [] })
     }
     this.setData({ task:null, message:'正在核对领取记录…' })
     try {
@@ -26,7 +28,7 @@ Page({
         this.setData({ message:tasks.denied })
         return
       }
-      if (task.myProofInfo) this.setData({ proofDesc: '', proofImgList: [] })
+      if (task.myProofInfo) this.setData({ proofDesc: '', proofImgList: [], proofVideos: [], proofDocs: [] })
       this.setData({ task, message:'' })
     } catch (err) {
       if (token === this.token) this.setData({ message:'无法核对领取记录，请返回后重试' })
@@ -78,18 +80,21 @@ Page({
     wx.previewImage({ current: urls[index] || urls[0], urls })
   },
   async submitProof() {
-    const { task, submitting, proofImgList, proofDesc } = this.data
+    const { task, submitting, proofImgList, proofDesc, proofVideos, proofDocs, proofUploading } = this.data
     if (submitting || !task || task.legacy || task.myProofInfo) return
-    if (!proofDesc.trim() && !proofImgList.length) return api.toast('请上传图片或填写说明')
+    if (proofUploading) return api.toast('附件还在上传，请稍候')
+    if (!proofDesc.trim() && !proofImgList.length && !proofVideos.length && !proofDocs.length) {
+      return api.toast('请上传附件或填写说明')
+    }
     this.setData({ submitting: true })
     wx.showLoading({ title: '提交中', mask: true })
     try {
-      const updated = await tasks.submitProof(task, proofImgList, proofDesc)
+      const updated = await tasks.submitProof(task, proofImgList, proofDesc, { videos: proofVideos, docs: proofDocs })
       wx.hideLoading()
       if (task.me.uid !== getApp().globalData.openid) return
       // 直接使用云函数确认后的记录，避免重复上传或把本机预览当成提交成功。
       this.token++
-      this.setData({ task: tasks.display({ ...task, ...updated }), proofDesc: '', proofImgList: [] })
+      this.setData({ task: tasks.display({ ...task, ...updated }), proofDesc: '', proofImgList: [], proofVideos: [], proofDocs: [] })
       wx.showToast({ title: '凭证提交成功', icon: 'success' })
     } catch (err) {
       wx.hideLoading()
@@ -99,6 +104,34 @@ Page({
     } finally {
       this.setData({ submitting: false })
     }
+  },
+  // 凭证附件：视频和文档由 attach-picker 自己上传，这里只收结果
+  onProofAttach(e) {
+    const d = e.detail || {}
+    this.setData({ proofVideos: d.videos || [], proofDocs: d.docs || [], proofUploading: !!d.uploading })
+  },
+  // 任务附件（艺令的描述视频/文档）
+  openTaskVideo(e) {
+    const { task } = this.data
+    const list = (task && task.taskVideos) || []
+    media.openVideo(list[Number(e.currentTarget.dataset.index)] || list[0])
+  },
+  openTaskDoc(e) {
+    const { task } = this.data
+    const doc = ((task && task.taskDocs) || [])[Number(e.currentTarget.dataset.index)]
+    if (doc) media.openDoc(doc.link || doc.id, doc.name)
+  },
+  // 凭证附件：看自己的回执，或发布者看别人的凭证
+  openProofVideo(e) {
+    const { task, proofVideos } = this.data
+    const list = (task && task.myProofInfo ? task.myProofInfo.videos : proofVideos) || []
+    media.openVideo(list[Number(e.currentTarget.dataset.index)] || list[0])
+  },
+  openProofDoc(e) {
+    const { task, proofDocs } = this.data
+    const list = task.myProofInfo ? task.myProofInfo.docs : proofDocs
+    const doc = (list || [])[Number(e.currentTarget.dataset.index)]
+    if (doc) media.openDoc(doc.link || doc.id, doc.name)
   },
   goOwnerProfile(e) {
     const openid = e.currentTarget.dataset.openid

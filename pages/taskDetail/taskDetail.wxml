@@ -42,6 +42,17 @@
     <image wx:for="{{task.taskImages}}" wx:key="*this" class="detail-photo" src="{{item}}" mode="aspectFill"
       data-group="desc" data-index="{{index}}" bindtap="previewTaskImage"></image>
   </view>
+  <!-- 描述附件：视频 1 个、文档 2 个（艺令），点开播放/预览 -->
+  <view class="detail-files" wx:if="{{(task.taskVideos && task.taskVideos.length) || (task.taskDocs && task.taskDocs.length)}}">
+    <view class="detail-file" wx:for="{{task.taskVideos}}" wx:key="*this" data-index="{{index}}" bindtap="openTaskVideo">
+      <text class="file-icon">▶</text>
+      <text class="file-name">任务视频 · 点击播放</text>
+    </view>
+    <view class="detail-file" wx:for="{{task.taskDocs}}" wx:key="id" data-index="{{index}}" bindtap="openTaskDoc">
+      <text class="file-icon">文</text>
+      <text class="file-name">{{item.name}}</text>
+    </view>
+  </view>
   <!-- 地点实景图：有图才显示这一段 -->
   <block wx:if="{{task.addrImages.length}}">
     <view class="section">地点实景</view>
@@ -62,10 +73,20 @@
         <image wx:for="{{task.myProofInfo.images}}" wx:key="*this" class="proof-photo"
           mode="aspectFill" src="{{item}}" data-src="{{item}}" bindtap="previewProof"/>
       </view>
+      <view class="detail-files" wx:if="{{(task.myProofInfo.videos && task.myProofInfo.videos.length) || (task.myProofInfo.docs && task.myProofInfo.docs.length)}}">
+        <view class="detail-file" wx:for="{{task.myProofInfo.videos}}" wx:key="*this" data-index="{{index}}" bindtap="openProofVideo">
+          <text class="file-icon">▶</text>
+          <text class="file-name">凭证视频 · 点击播放</text>
+        </view>
+        <view class="detail-file" wx:for="{{task.myProofInfo.docs}}" wx:key="id" data-index="{{index}}" bindtap="openProofDoc">
+          <text class="file-icon">文</text>
+          <text class="file-name">{{item.name}}</text>
+        </view>
+      </view>
     </block>
     <block wx:else>
       <view wx:if="{{task.me.reason}}" class="proof-reason">退回原因：{{task.me.reason}}</view>
-      <view class="proof-help">填写完成说明或添加图片，最多 3 张</view>
+      <view class="proof-help">填写完成说明，或添加图片（最多 3 张）、视频（1 个）、文档（2 个）</view>
       <textarea class="jh-textarea proof-note" maxlength="300" value="{{proofDesc}}"
         placeholder="说明任务完成情况" disabled="{{submitting}}" bindinput="onProofInput"/>
       <view class="proof-photos">
@@ -77,6 +98,8 @@
           <text>＋</text>添加图片
         </view>
       </view>
+      <!-- 凭证附件：视频 / 文档（所有任务都能交） -->
+      <attach-picker max-video="1" max-doc="2" bind:change="onProofAttach" />
       <button class="jh-btn jh-btn-primary proof-submit" bindtap="submitProof"
         loading="{{submitting}}" disabled="{{submitting}}">{{task.me.reason ? '重新提交凭证' : '提交凭证'}}</button>
     </block>

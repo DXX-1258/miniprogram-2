@@ -44,6 +44,8 @@
     <textarea class="textarea" placeholder="请详细描述任务内容（如：需要一个男娃来搬东西）" bindinput="onDescInput" value="{{taskDesc}}"></textarea>
     <!-- 描述配图：拍照或相册，最多 3 张，选填 -->
     <image-picker max="3" bind:change="onDescImages" />
+    <!-- 描述附件：视频 1 个 / 文档 2 个（艺令专用），选填 -->
+    <attach-picker max-video="1" max-doc="2" bind:change="onDescAttach" />
   </view>
 
   <view class="form-item">

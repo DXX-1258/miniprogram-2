@@ -47,7 +47,12 @@ function display(task) {
     // 单人任务：不限性别在云端存成「男1女1」，这里还原成一句人话给页面展示
     single: !!task.single,
     genderLimitText: task.single ? (boys > 0 && girls > 0 ? '性别不限' : boys > 0 ? '只限男生' : '只限女生') : '',
-    myProofInfo: me && me.proof ? { ...me.proof, isConfirm: !!me.settled } : null,
+    myProofInfo: me && me.proof ? {
+      ...me.proof,
+      videos: Array.isArray(me.proof.videos) ? me.proof.videos : [],
+      docs: Array.isArray(me.proof.docs) ? me.proof.docs : [],
+      isConfirm: !!me.settled
+    } : null,
     needsGender, action, amount: api.money(task.fen),
     // 加急：大厅里标「急」，详情页显示加急费
     taskUrgent: !!task.taskUrgent,
@@ -55,6 +60,9 @@ function display(task) {
     // 任务配图，老任务没有这两个字段时统一补成空数组，页面可以直接取 .length
     taskImages: Array.isArray(task.taskImages) ? task.taskImages : [],
     addrImages: Array.isArray(task.addrImages) ? task.addrImages : [],
+    // 附件：视频 1 个、文档 2 个，老任务补空数组
+    taskVideos: Array.isArray(task.taskVideos) ? task.taskVideos : [],
+    taskDocs: Array.isArray(task.taskDocs) ? task.taskDocs : [],
     ownerTrustText: task.ownerTrust === null || task.ownerTrust === undefined
       ? '暂无评价' : task.ownerTrust + ' 分',
     ownerVerified: !!task.ownerVerified,
@@ -112,12 +120,17 @@ async function list(scope, options = {}, previous = []) {
 }
 
 // 新详情和旧列表共用上传流程。只把云文件编号写入当前接单人的凭证。
-async function submitProof(task, paths, note) {
+// extra: { videos: [fileID], docs: [{ id, name, size }] }，都已由页面上的 attach-picker 上传好
+async function submitProof(task, paths, note, extra = {}) {
   const uid = getApp().globalData.openid
   if (!uid || !task || task.legacy || !task.me || task.me.uid !== uid) throw new Error('请重新进入已领取的任务')
   if (task.me.proof || task.me.settled) throw new Error('该任务已提交凭证')
   note = (note || '').trim()
-  if (!note && !paths.length) throw new Error('请上传图片或填写说明')
+  const videos = (Array.isArray(extra.videos) ? extra.videos : []).slice(0, 1)
+  const docs = (Array.isArray(extra.docs) ? extra.docs : []).slice(0, 2)
+  if (!note && !paths.length && !videos.length && !docs.length) {
+    throw new Error('请上传附件或填写说明')
+  }
   if (note.length > 300 || paths.length > 3) throw new Error('说明最多 300 字，图片最多 3 张')
   const images = []
   for (const filePath of paths) {
@@ -129,7 +142,7 @@ async function submitProof(task, paths, note) {
     images.push(res.fileID)
   }
   if (uid !== getApp().globalData.openid) throw new Error('登录账号已变化，请刷新')
-  return submit('proof', task, { images, note })
+  return submit('proof', task, { images, videos, docs, note })
 }
 
 // 验收时带上发布者看见的版本、人数和金额。发生变更时由账本拒绝过期操作。

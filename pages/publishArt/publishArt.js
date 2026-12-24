@@ -29,6 +29,10 @@ Page({
     // 描述配图 / 地点实景图，只存上传成功后的云文件编号
     taskImages: [],
     addrImages: [],
+    // 描述附件：视频 1 个、文档 2 个（艺令）
+    taskVideos: [],
+    taskDocs: [],
+    attachUploading: false,
     descUploading: false,
     addrUploading: false,
     submitting: false
@@ -80,6 +84,15 @@ Page({
   onAddrImages(e) {
     const d = e.detail || {}
     this.setData({ addrImages: d.fileIDs || [], addrUploading: !!d.uploading })
+  },
+  // 附件：视频和文档，同样只存上传成功的云文件编号
+  onDescAttach(e) {
+    const d = e.detail || {}
+    this.setData({
+      taskVideos: d.videos || [],
+      taskDocs: d.docs || [],
+      attachUploading: !!d.uploading
+    })
   },
 
   // 标题单独保存，详情仍使用原来的任务描述。
@@ -155,8 +168,8 @@ Page({
       this.setData({ submitting: false })
       return
     }
-    if (this.data.descUploading || this.data.addrUploading) {
-      wx.showToast({ title: '图片还在上传，请稍候', icon: 'none' })
+    if (this.data.descUploading || this.data.addrUploading || this.data.attachUploading) {
+      wx.showToast({ title: '附件还在上传，请稍候', icon: 'none' })
       this._lock = false
       this.setData({ submitting: false })
       return

@@ -94,7 +94,7 @@ function seats(t) {
 // 注意：脱敏必须在云端做，前端删除字段不可信（抓包/直接调云函数可绕过）。
 function marketTask(t, uid, gender) {
   const v = publicTask(t, uid, gender)
-  const { desc, remark, addr, taskImages, addrImages, members, me, owner, ...safe } = v
+  const { desc, remark, addr, taskImages, addrImages, taskVideos, taskDocs, members, me, owner, ...safe } = v
   // taskMode 老数据缺省按线下处理；online 任务不下发城市，线下任务只下发城市。
   safe.taskMode = t.taskMode === 'online' ? 'online' : 'offline'
   safe.city = safe.taskMode === 'offline' ? (t.city || '') : ''
@@ -125,6 +125,9 @@ function publicTask(t, uid, gender = '') {
     taskUrgent: t.taskUrgent === true, urgentFen: t.urgentFen || 0,
     taskImages: Array.isArray(t.taskImages) ? t.taskImages : [],
     addrImages: Array.isArray(t.addrImages) ? t.addrImages : [],
+    // 附件：视频最多 1 个、文档最多 2 个
+    taskVideos: Array.isArray(t.taskVideos) ? t.taskVideos : [],
+    taskDocs: Array.isArray(t.taskDocs) ? t.taskDocs : [],
     share: me ? t.unitFen : 0, unitFen: t.unitFen, settled,
     held: t.state === 'ACTIVE' ? t.fen - t.unitFen * settled : 0,
     ready: count > 0 && t.members.every(m => !!m.proof),
@@ -144,6 +147,28 @@ function engine(store, uid, orderKey, time = Date.now) {
         : /^cloud:\/\/[^/]+\/jhTask\/[A-Za-z0-9_-]+\/[A-Za-z0-9]+\.jpg$/.test(f))
     check(v.every(ok), '图片无效，请重新上传')
     return v
+  }
+  // 视频：最多 1 个，必须是本人上传到 jhVideo/ 的 mp4/mov
+  function videosOf(v, owner) {
+    if (v === undefined || v === null) return []
+    check(Array.isArray(v) && v.length <= 1, '视频最多 1 个')
+    const ok = f => typeof f === 'string' && f.length <= 500 &&
+      (store.allowVideo ? store.allowVideo(f, owner)
+        : /^cloud:\/\/[^/]+\/jhVideo\/[A-Za-z0-9_-]+\/[A-Za-z0-9]+\.(mp4|mov)$/.test(f))
+    check(v.every(ok), '视频无效，请重新上传')
+    return v
+  }
+  // 文档：最多 2 个，[{ id, name, size }]，文件名 1-60 字，单个不超过 20MB
+  function docsOf(v, owner) {
+    if (v === undefined || v === null) return []
+    check(Array.isArray(v) && v.length <= 2, '文档最多 2 个')
+    const ok = d => d && typeof d === 'object' && typeof d.id === 'string' && d.id.length <= 500 &&
+      typeof d.name === 'string' && d.name.trim().length > 0 && d.name.length <= 60 &&
+      (!d.size || (Number.isFinite(Number(d.size)) && Number(d.size) <= 20 * 1024 * 1024)) &&
+      (store.allowDoc ? store.allowDoc(d.id, owner)
+        : /^cloud:\/\/[^/]+\/jhDoc\/[A-Za-z0-9_-]+\/[A-Za-z0-9]+\.(pdf|doc|docx|ppt|pptx|xls|xlsx|zip|rar|7z)$/.test(d.id))
+    check(v.every(ok), '文档无效，请重新上传（单个不超过 20MB）')
+    return v.map(d => ({ id: d.id, name: d.name.trim(), size: Number(d.size) || 0 }))
   }
   // 云端从登录上下文确定用户，先定位用户文档，再在事务中复核所有权与性别。
   async function profileKey() {
@@ -302,6 +327,11 @@ function engine(store, uid, orderKey, time = Date.now) {
     const addrImages = taskImagesOf(p.addrImages, uid)
     if (taskImages.length) fields.taskImages = taskImages
     if (addrImages.length) fields.addrImages = addrImages
+    // 附件：视频最多 1 个、文档最多 2 个（艺令的任务描述用）
+    const taskVideos = videosOf(p.taskVideos, uid)
+    const taskDocs = docsOf(p.taskDocs, uid)
+    if (taskVideos.length) fields.taskVideos = taskVideos
+    if (taskDocs.length) fields.taskDocs = taskDocs
     const stamp = fields.date + 'T' + fields.time + ':00'
     // 统一按北京时间解析，避免部署服务器的时区影响任务截止时间。
     const at = Date.parse(stamp + '+08:00')
@@ -378,9 +408,13 @@ function engine(store, uid, orderKey, time = Date.now) {
         check(me && !me.proof, '请勿重复提交或代交')
         const desc = text(p.note || '', 300, true)
         const images = p.images || []
-        check(Array.isArray(images) && images.length <= 3 && (desc || images.length), '请填写说明或者选择 1 至 3 张图片')
+        check(Array.isArray(images) && images.length <= 3, '凭证图片最多 3 张')
         check(images.every(f => typeof f === 'string' && f.length <= 500 && store.allowImage(f, uid)), '凭证图片无效')
-        me.proof = { desc, images, now }
+        // 凭证也支持视频和文档，规则与任务附件一致，同样只认本人目录
+        const videos = videosOf(p.videos, uid)
+        const docs = docsOf(p.docs, uid)
+        check(desc || images.length || videos.length || docs.length, '请填写说明或者提交至少 1 个附件')
+        me.proof = { desc, images, videos, docs, now }
         me.reason = ''
       } else if (op === 'reject') {
         const m = t.members.find(m => m.uid === p.member)
