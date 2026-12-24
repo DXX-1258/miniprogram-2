@@ -15,6 +15,8 @@ function verified(status) { return status === 'APPROVED' || status === 'PASS' ||
 const MSG_PAGE = 100      // 云函数单次 get 上限 100 条
 const MSG_MAX_PAGE = 5    // 最多翻 5 页，即 500 条历史消息
 const MAX_CONTENT = 1000  // 单条消息最大长度
+const SERVICE = 'jh_service'        // 平台客服的固定虚拟账号，不对应真实用户
+const SERVICE_NAME = '江湖令客服'
 
 // 会话文档 _id：任务 + 双方 压成一个短字符串，双方算出来一致
 function buildConvId(taskId, a, b) {
@@ -36,6 +38,39 @@ function pickTarget(session, myOpenid) {
   return ''
 }
 
+// 打开客服会话：没有就建一条，保证点进去就能发消息
+async function ensureService(openid) {
+  const sid = buildConvId('', openid, SERVICE)
+  const exist = await db.collection('chat_session').doc(sid).get().catch(() => null)
+  if (exist && exist.data) return { success: true, data: { sessionId: sid, targetOpenid: SERVICE } }
+  const now = new Date()
+  const welcome = '这里是江湖令客服，有问题直接说，客服看到会回复你。'
+  await db.collection('chat_session').doc(sid).set({
+    data: {
+      taskId: '',
+      userList: [openid, SERVICE],
+      service: true,
+      lastContent: welcome,
+      lastTime: now,
+      updateTime: now,
+      lastSender: SERVICE,
+      unreadMap: {},
+      createTime: now
+    }
+  })
+  await db.collection('chat_msg').add({
+    data: {
+      sendOpenid: SERVICE,
+      receiveOpenid: openid,
+      content: welcome,
+      type: 'notice',
+      taskId: '',
+      createTime: db.serverDate()
+    }
+  })
+  return { success: true, data: { sessionId: sid, targetOpenid: SERVICE } }
+}
+
 exports.main = async (event, context) => {
   const { OPENID } = cloud.getWXContext()
   if (!OPENID) return { success: false, msg: '未登录' }
@@ -48,6 +83,7 @@ exports.main = async (event, context) => {
     if (action === 'sessions') return await listSessions(OPENID)
     if (action === 'read') return await markRead(event, OPENID)
     if (action === 'tempUrls') return await tempUrls(event)
+    if (action === 'serviceOpen') return await ensureService(OPENID)
     return { success: false, msg: '未知操作：' + action }
   } catch (err) {
     console.error('[chat] 执行出错', action, err)
@@ -250,6 +286,25 @@ async function listSessions(openid) {
   rows.forEach(s => {
     const target = pickTarget(s, openid)
     if (!target) return
+    // 客服是虚拟账号，用户表里没有它，直接给固定名称和标识
+    if (target === SERVICE) {
+      list.push({
+        _id: s._id,
+        taskId: s.taskId || '',
+        targetOpenid: SERVICE,
+        nickName: SERVICE_NAME,
+        avatar: '',
+        avatarUrl: '',
+        trustScore: null,
+        verified: true,
+        service: true,
+        taskTitle: '',
+        lastContent: s.lastContent || '',
+        lastTime: s.lastTime || s.updateTime || null,
+        unread: (s.unreadMap && s.unreadMap[openid]) || 0
+      })
+      return
+    }
     const u = userMap[target] || {}
     const t = s.taskId ? taskMap[s.taskId] : null
     const avatar = u.avatar || ''

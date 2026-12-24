@@ -1,6 +1,8 @@
 const app = getApp();
 
 const DEFAULT_AVATAR = "/images/个人中心.png";
+const SERVICE_OPENID = "jh_service";            // 平台客服的固定虚拟账号
+const SERVICE_AVATAR = "/images/客服.png";
 const TIME_GAP = 5 * 60 * 1000;      // 两条消息间隔超过 5 分钟才显示一次时间
 const POLL_INTERVAL = 4000;          // 轮询间隔（毫秒）
 
@@ -9,6 +11,7 @@ Page({
     taskId: "",
     targetOpenid: "",
     myOpenid: "",
+    isService: false,
     targetUser: { name: "微信用户", avatar: DEFAULT_AVATAR },
     targetTrust: null,
     targetVerified: false,
@@ -58,8 +61,18 @@ Page({
     this.setData({
       taskId: options.taskId || "",
       targetOpenid,
-      myOpenid
+      myOpenid,
+      isService: targetOpenid === SERVICE_OPENID,
+      ...(targetOpenid === SERVICE_OPENID
+        ? { targetUser: { name: "江湖令客服", avatar: SERVICE_AVATAR }, targetVerified: true }
+        : {})
     });
+
+    if (targetOpenid === SERVICE_OPENID) {
+      wx.setNavigationBarTitle({ title: "江湖令客服" });
+      // 没有会话就先建一条，保证点进来就能发消息
+      this.callChat("serviceOpen", {}).catch(() => {});
+    }
 
     this.loadUserInfo();
     this.loadMsg(true);
@@ -123,6 +136,14 @@ Page({
     const my = this.data.myOpenid;
     const target = this.data.targetOpenid;
     if (!my || !target) return;
+
+    // 客服是虚拟账号，查不到用户资料，直接用固定名称头像
+    if (this.data.isService) {
+      if (this.rawList.length) {
+        this.setData({ msgList: this.decorate(this.rawList) });
+      }
+      return;
+    }
 
     try {
       const [myRes, targetRes] = await Promise.all([
@@ -255,6 +276,7 @@ Page({
       const ts = this.toTs(item.createTime);
       const isNotice = item.type === "notice" || item.msgType === "notice";
       const isImage = item.type === "image" || item.msgType === "image";
+      const isCard = item.type === "taskCard";
       const isSelf = item.sendOpenid === my;
 
       const showTime = !lastTs || (ts && ts - lastTs > TIME_GAP);
@@ -262,8 +284,26 @@ Page({
 
       item.idx = idx;
       item.isNotice = isNotice;
+      item.isCard = isCard;
       item.isImage = isImage && !isNotice;
-      item.isSelf = isSelf && !isNotice;
+      item.isSelf = isSelf && !isNotice && !isCard;
+      // 任务完成卡片：content 是 JSON，解析失败就不显示，不至于整屏报错
+      if (isCard) {
+        try {
+          const c = JSON.parse(item.content || "{}");
+          item.card = {
+            taskId: c.taskId || item.taskId || "",
+            title: c.title || "任务已完成",
+            money: c.money || "0.00",
+            ownerName: c.ownerName || "雇主",
+            memberName: c.memberName || "侠客",
+            isOwner: !!c.ownerUid && c.ownerUid === my,
+            timeText: this.formatTime(Number(c.now) || ts, now)
+          };
+        } catch (e) {
+          item.card = null;
+        }
+      }
       // 图片消息：优先用临时链接渲染，没换到就先留空（显示灰色占位）
       item.imageUrl = item.isImage && this.imageUrlMap ? (this.imageUrlMap[item.content] || {}).url || "" : "";
       item.showTime = showTime;
@@ -409,8 +449,19 @@ Page({
     }
   },
 
+  // 点任务完成卡片进详情：雇主进管理页，接单人进任务详情
+  goTaskCard(e) {
+    const id = e.currentTarget.dataset.taskid
+    if (!id) return
+    const url = e.currentTarget.dataset.owner
+      ? "/pages/taskPublishedList/taskPublishedList?taskId=" + id
+      : "/pages/taskDetail/taskDetail?taskId=" + id
+    wx.navigateTo({ url })
+  },
+
   // 点图片全屏预览（直接预览已经换好的临时链接）
   goPeerProfile() {
+    if (this.data.isService) return
     if (!this.data.targetOpenid) return
     wx.navigateTo({ url: '/pages/userProfile/userProfile?openid=' + encodeURIComponent(this.data.targetOpenid) })
   },

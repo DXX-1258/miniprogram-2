@@ -20,7 +20,9 @@ Page({
       this.draftOwner = uid
       this.setData({ proofDesc: '', proofImgList: [], proofVideos: [], proofDocs: [] })
     }
-    this.setData({ task:null, message:'正在核对领取记录…' })
+    // 不清空 task：从相机/相册返回会触发 onShow，清空会把凭证区连同附件组件一起销毁，
+    // 拍好的视频和正在上传的附件都会凭空消失。这里只做静默刷新。
+    if (!this.data.task) this.setData({ message:'正在核对领取记录…' })
     try {
       const task = await tasks.detail(this.taskId, this.legacy)
       if (token !== this.token) return
@@ -36,7 +38,6 @@ Page({
   },
   onHide() {
     this.token++
-    this.setData({ task:null })
   },
   onProofInput(e) {
     this.setData({ proofDesc: e.detail.value })

@@ -7,6 +7,7 @@ const POLL_INTERVAL = 5000; // 会话列表轮询间隔（毫秒）
 Page({
   data: {
     chatList: [],
+    serviceItem: { nickName: "江湖令客服", letter: "客", lastContent: "有问题直接说，客服看到会回你", timeText: "", unread: 0 },
     myOpenid: "",
     loading: true,
     totalUnread: 0,
@@ -158,17 +159,33 @@ Page({
       const r = res.result || {};
       if (!r.success) throw new Error(r.msg || "加载会话失败");
 
-      const list = (r.data || []).map(item => {
+      // 客服会话固定常显在列表最上面，用户没发过消息时也有一条入口
+      const rows = r.data || [];
+      let serviceRow = null;
+      const others = [];
+      rows.forEach(it => {
+        if (it.targetOpenid === "jh_service") serviceRow = it;
+        else others.push(it);
+      });
+
+      const list = others.map(item => {
         return Object.assign({}, item, {
           letter: (item.nickName || "微").charAt(0),
           timeText: this.formatListTime(item.lastTime)
         });
       });
 
-      const totalUnread = list.reduce((sum, i) => sum + (i.unread || 0), 0);
+      const totalUnread = rows.reduce((sum, i) => sum + (i.unread || 0), 0);
 
       this.setData({
         chatList: list,
+        serviceItem: {
+          nickName: "江湖令客服",
+          letter: "客",
+          lastContent: (serviceRow && serviceRow.lastContent) || "有问题直接说，客服看到会回你",
+          timeText: serviceRow ? this.formatListTime(serviceRow.lastTime) : "",
+          unread: (serviceRow && serviceRow.unread) || 0
+        },
         loading: false,
         totalUnread
       });

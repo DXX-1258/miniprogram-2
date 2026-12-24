@@ -29,7 +29,23 @@
 
 <view class="section-label">消息</view>
 
-<view class="chat-list" wx:if="{{chatList.length > 0}}">
+<!-- 客服入口固定在列表最上面，可以长期对话 -->
+<view class="chat-list" wx:if="{{myOpenid}}">
+  <view class="chat-item" bindtap="goChat" data-target="jh_service" data-taskid="">
+    <image class="avatar avatar-img" src="/images/客服.png" mode="aspectFill"></image>
+    <view class="chat-info">
+      <view class="name-row">
+        <view class="name">{{serviceItem.nickName}}</view>
+        <view class="trust-mini">官方</view>
+      </view>
+      <view class="last-msg">{{serviceItem.lastContent}}</view>
+    </view>
+    <view class="chat-right">
+      <view class="time">{{serviceItem.timeText}}</view>
+      <view class="badge" wx:if="{{serviceItem.unread > 0}}">{{serviceItem.unread > 99 ? '99+' : serviceItem.unread}}</view>
+    </view>
+  </view>
+
   <view
     class="chat-item"
     wx:for="{{chatList}}"
@@ -55,5 +71,4 @@
     </view>
   </view>
 </view>
-<view class="empty-tip" wx:elif="{{!loading}}">暂无聊天会话</view>
-<view class="empty-tip" wx:else>加载中…</view>
+<view class="empty-tip" wx:elif="{{!loading}}">加载中…</view>

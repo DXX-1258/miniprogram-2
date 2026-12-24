@@ -5,9 +5,10 @@
     <image class="peer-avatar" src="{{targetUser.avatar || '/images/个人中心.png'}}" mode="aspectFill"></image>
     <view class="peer-info">
       <view class="peer-name">{{targetUser.name || '微信用户'}}</view>
-      <view class="peer-trust">{{targetVerified ? '✓ 已认证' : '未认证'}}{{targetTrust !== null ? ' · 信誉 ' + targetTrust + ' 分' : ' · 暂无评价'}}</view>
+      <view class="peer-trust" wx:if="{{isService}}">✓ 官方客服 · 有问题直接说，看到会回你</view>
+      <view class="peer-trust" wx:else>{{targetVerified ? '✓ 已认证' : '未认证'}}{{targetTrust !== null ? ' · 信誉 ' + targetTrust + ' 分' : ' · 暂无评价'}}</view>
     </view>
-    <text class="peer-arrow">查看名片 ›</text>
+    <text class="peer-arrow" wx:if="{{!isService}}">查看名片 ›</text>
   </view>
   <scroll-view
     class="msg-scroll"
@@ -27,6 +28,24 @@
       <!-- 系统通知：居中灰色小条，不带头像 -->
       <view wx:if="{{item.isNotice}}" class="notice-item">
         <text class="notice-text">{{item.content}}</text>
+      </view>
+
+      <!-- 任务完成卡片：居中，双方看到同一张，点击进任务详情 -->
+      <view wx:elif="{{item.isCard && item.card}}" class="task-card"
+        data-taskid="{{item.card.taskId}}" data-owner="{{item.card.isOwner}}"
+        bindtap="goTaskCard" hover-class="task-card-hover">
+        <view class="tc-head">
+          <text class="tc-seal">成</text>
+          <view class="tc-title-wrap">
+            <view class="tc-title">任务已完成</view>
+            <view class="tc-sub">{{item.card.ownerName}} ↔ {{item.card.memberName}}</view>
+          </view>
+        </view>
+        <view class="tc-name">{{item.card.title}}</view>
+        <view class="tc-foot">
+          <text class="tc-money">报酬 {{item.card.money}} 江湖币</text>
+          <text class="tc-time">{{item.card.timeText}} · 查看详情 ›</text>
+        </view>
       </view>
 
       <!-- 对方消息：头像在左，白色气泡 -->
