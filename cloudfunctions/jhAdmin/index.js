@@ -267,10 +267,38 @@ async function decide(params) {
   check(id, '缺少用户编号')
   check(status === 'PASS' || status === 'REJECTED', '只能审核通过或驳回')
   check(status !== 'REJECTED' || note, '驳回时必须填写原因')
+  const doc = await db.collection(USERS).doc(id).get()
+  const openid = (doc.data && doc.data._openid) || ''
   await db.collection(USERS).doc(id).update({
     data: { verifyStatus: status, verifyNote: note, verifyHandledAt: Date.now() }
   })
   await writeLog('verify_' + status, { userId: id, note })
+  // 审核结果直达小程序「消息 → 系统通知」，用户不必反复进认证页猜测结果
+  if (openid) {
+    const pass = status === 'PASS'
+    try {
+      await db.collection(NOTICES).add({
+        data: {
+          openid, now: Date.now(),
+          type: pass ? 'verify_pass' : 'verify_reject',
+          title: pass ? '身份认证已通过' : '身份认证未通过',
+          desc: pass ? '平台已核验你的证件，现在可以发布和领取任务了' : ('原因：' + note + '，请重新提交证件照片'),
+          taskId: ''
+        }
+      })
+    } catch (e) { console.error('[jhAdmin] 认证结果系统通知写入失败', e.message) }
+    // 同时尝试下发微信订阅消息；未订阅或模板未配置时静默跳过，不影响审核结果
+    try {
+      await cloud.callFunction({
+        name: 'notify',
+        data: {
+          action: 'systemPush', adminToken: TOKEN,
+          event: pass ? 'verifyPass' : 'verifyReject',
+          uid: openid, reason: note
+        }
+      })
+    } catch (e) { console.warn('[jhAdmin] 认证结果订阅消息下发失败', e.message) }
+  }
   return { success: true }
 }
 async function stats() {

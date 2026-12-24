@@ -88,8 +88,15 @@ async function readTask(taskId) {
 }
 
 // 核对事件真实性：客户端只能触发本人权限内的事件；systemPush 由云端管理口令调用。
-function verify(event, task, uid, memberUid, fromSystem) {
-  const members = task.members || []
+function verify(event, task, uid, memberUid, fromSystem, p) {
+  // 身份认证结果与具体任务无关，只允许后台凭管理口令下发到提交人本人
+  if (event === 'verifyPass' || event === 'verifyReject') {
+    if (!fromSystem) throw fail('该通知只能由管理后台下发')
+    const to = String((p && p.uid) || '')
+    if (!to) throw fail('缺少接收用户')
+    return { to, member: null }
+  }
+  const members = (task && task.members) || []
   const me = members.find(m => m.uid === uid)
   const now = Date.now()
 
@@ -126,9 +133,11 @@ function verify(event, task, uid, memberUid, fromSystem) {
   throw fail('未知的通知类型')
 }
 
-function valuesOf(event, task, member) {
-  const when = [task.date, task.time].filter(Boolean).join(' ')
-  const title = task.desc || task.title || '江湖令任务'
+function valuesOf(event, task, member, p) {
+  const when = task ? [task.date, task.time].filter(Boolean).join(' ') : ''
+  const title = task ? (task.desc || task.title || '江湖令任务') : '江湖令身份认证'
+  if (event === 'verifyPass') return { title: '身份认证', status: '已通过', time: when, amount: 0, remark: '现在可以发布和领取任务' }
+  if (event === 'verifyReject') return { title: '身份认证', status: '未通过', time: when, amount: 0, remark: (p && p.reason ? '原因：' + p.reason : '请重新提交证件照片').slice(0, 20) }
   if (event === 'taken') return { title, status: '有人领取', time: when, amount: task.unitFen, remark: '去我的任务查看接单人' }
   if (event === 'proof') return { title, status: '待验收', time: when, amount: task.unitFen, remark: '已提交凭证，请及时验收' }
   if (event === 'remind') return { title, status: '请验收', time: when, amount: task.unitFen, remark: '已超30分钟，超时平台介入' }
@@ -187,9 +196,10 @@ async function push(uid, p, fromSystem = false) {
   if (!conf) throw fail('未知的通知类型')
   if (!validId(conf.tmplId)) throw fail('模板未配置：' + event + '（在 notify/config.js 里填真实模板ID）')
 
-  const task = await readTask(p.taskId)
-  if (!task) throw fail('任务不存在或已删除')
-  const target = verify(event, task, uid, String(p.member || ''), fromSystem)
+  const isVerify = event === 'verifyPass' || event === 'verifyReject'
+  const task = isVerify ? null : await readTask(p.taskId)
+  if (!isVerify && !task) throw fail('任务不存在或已删除')
+  const target = verify(event, task, uid, String(p.member || ''), fromSystem, p)
   if (target.to === uid) return { sent: false, reason: 'SELF' }
   if (!await consume(target.to, conf.tmplId)) return { sent: false, reason: 'NO_TICKET' }
 
@@ -200,7 +210,7 @@ async function push(uid, p, fromSystem = false) {
       page: conf.page || 'pages/ongoing/ongoing',
       miniprogramState: MINIPROGRAM_STATE,
       lang: 'zh_CN',
-      data: buildData(conf, valuesOf(event, task, target.member))
+      data: buildData(conf, valuesOf(event, task, target.member, p))
     })
     return { sent: true }
   } catch (e) {

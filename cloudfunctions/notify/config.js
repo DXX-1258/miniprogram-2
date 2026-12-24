@@ -17,6 +17,8 @@
  *   settled      验收通过，报酬已到账      → 通知接单人（领取任务时订阅）
  *   adminSettled 平台人工验收通过          → 通知接单人（领取任务时订阅，复用模板二）
  *   rejected     凭证被退回，需要重新提交  → 通知接单人（领取任务时订阅，复用模板一）
+ *   verifyPass   身份认证审核通过          → 通知提交认证的本人（提交认证时订阅，复用模板一）
+ *   verifyReject 身份认证审核驳回          → 通知提交认证的本人（提交认证时订阅，复用模板一）
  *
  * 三、fields 是「模板关键词 → 语义字段」
  *   左边写模板详情里的关键词编号，右边写：title / status / time / amount / remark
@@ -85,6 +87,16 @@ const EVENTS = {
     tmplId: TMPL_SETTLED,
     page: 'pages/ongoing/ongoing',
     fields: SETTLED_FIELDS
+  },
+  verifyPass: {
+    tmplId: TMPL_PROGRESS,
+    page: 'pages/verify/verify',
+    fields: PROGRESS_FIELDS
+  },
+  verifyReject: {
+    tmplId: TMPL_PROGRESS,
+    page: 'pages/verify/verify',
+    fields: PROGRESS_FIELDS
   }
 }
 

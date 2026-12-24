@@ -26,7 +26,10 @@
         <text wx:elif="{{item.type==='freeze'}}">冻</text>
         <text wx:elif="{{item.type==='unfreeze'}}">解</text>
         <text wx:elif="{{item.type==='feedback'}}">言</text>
+        <text wx:elif="{{item.type==='feedback_reply'}}">复</text>
         <text wx:elif="{{item.type==='service'}}">客</text>
+        <text wx:elif="{{item.type==='verify_pass'}}">证</text>
+        <text wx:elif="{{item.type==='verify_reject'}}">驳</text>
         <text wx:elif="{{item.type==='verify_remind'}}">催</text>
         <text wx:elif="{{item.type==='verify_escalated'}}">介</text>
         <text wx:elif="{{item.type==='admin_settled'}}">验</text>

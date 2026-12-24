@@ -8,7 +8,7 @@
  * 绝不影响领取、发布、验收这些主流程。
  */
 
-const CACHE_KEY = 'jh_tmpl_ids'
+const CACHE_KEY = 'jh_tmpl_ids_v2'
 const CACHE_TTL = 6 * 3600 * 1000
 let memory = null
 
@@ -46,7 +46,7 @@ function preload() {
 
 /**
  * 发起订阅弹窗，必须由点击事件直接调用。
- * events 只能是 taken / proof / remind / escalated / settled / adminSettled / rejected。
+ * events 只能是 taken / proof / remind / escalated / settled / adminSettled / rejected / verifyPass / verifyReject。
  * 微信单次最多授权 3 个模板，这里自动去重并分批请求。
  */
 function ask(events) {

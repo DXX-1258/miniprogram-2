@@ -140,7 +140,7 @@ async function loadCloudNotices() {
       id: 'cloud_' + (n._id || ''),
       category: 'biz',
       type: n.type || 'biz',
-      tone: n.type === 'verify_remind' ? 'gold' : 'cinnabar',
+      tone: n.type === 'verify_remind' ? 'gold' : (n.type === 'verify_pass' ? 'green' : 'cinnabar'),
       title: n.title || '江湖令通知',
       desc: n.desc || '',
       amountText: '',

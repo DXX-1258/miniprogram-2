@@ -84,6 +84,8 @@ Page({
     }
     if (item.category === 'fund' && item.ref) {
       wx.navigateTo({ url: '/pages/durationDetail/durationDetail' })
+    } else if (item.type === 'verify_pass' || item.type === 'verify_reject') {
+      wx.navigateTo({ url: '/pages/verify/verify' })
     } else if (item.type === 'feedback') {
       // 反馈通知不重复跳转到提交页，仅标记已读
     } else if (item.type === 'service') {

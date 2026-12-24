@@ -1,5 +1,6 @@
 const app = getApp()
 const user = require('../../services/user')
+const subscribe = require('../../services/subscribe')
 
 const TYPES = [
   { value: 'idcard', label: '身份证' },
@@ -65,10 +66,21 @@ Page({
     return res.fileID
   },
 
+  // 在点击事件里直接请求订阅资格，审核结果可下发微信服务通知；拒绝或失败不影响提交
+  askNotify() {
+    subscribe.ask(['verifyPass', 'verifyReject']).then(r => {
+      wx.showToast({
+        title: r && r.accepted && r.accepted.length ? '已开启微信结果提醒' : '审核结果可在消息页查看',
+        icon: 'none'
+      })
+    }).catch(() => {})
+  },
+
   async submit() {
     if (this.data.submitting || this.data.uploading) return
     if (!this.data.profileComplete) return wx.navigateTo({ url: '/pages/profileEdit/profileEdit' })
     if (!this.data.localPath && !this.data.fileID) return wx.showToast({ title: '请选择证件照片', icon: 'none' })
+    try { subscribe.ask(['verifyPass', 'verifyReject']) } catch (e) {}
     this.setData({ submitting: true, uploading: true })
     wx.showLoading({ title: '提交中', mask: true })
     try {
