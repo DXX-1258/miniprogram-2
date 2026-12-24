@@ -40,7 +40,7 @@ async function writeLog(action, detail) {
 }
 async function systemPush(event, taskId, member, extra) {
   try {
-    await wx.cloud.callFunction({
+    await cloud.callFunction({
       name: 'notify',
       data: Object.assign({ action: 'systemPush', adminToken: ADMIN_TOKEN, event, taskId, member: member || '' }, extra || {})
     })

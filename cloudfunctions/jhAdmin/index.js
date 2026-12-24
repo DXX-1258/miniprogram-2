@@ -227,7 +227,7 @@ async function taskDecision(params) {
   check(['accept', 'reject', 'close'].includes(action), '不支持的处理方式')
   let res
   try {
-    res = await wx.cloud.callFunction({
+    res = await cloud.callFunction({
       name: 'jhWallet',
       data: { adminToken: TOKEN, op: 'adminTask', action, params }
     })
