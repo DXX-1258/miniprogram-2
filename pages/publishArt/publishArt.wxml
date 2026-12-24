@@ -35,13 +35,14 @@
   </view>
 
   <view class="form-item">
-    <text class="label">任务标题 <text class="star">*</text></text>
-    <input class="input" maxlength="40" placeholder="请输入任务标题（如：帮忙搬书）" bindinput="onTitleInput" value="{{taskTitle}}"/>
+    <text class="label">任务标题 <text class="star">*</text><text class="scope-tag">大厅可见</text></text>
+    <input class="input" maxlength="40" placeholder="一句话说清要什么技能（如：帮做活动海报）" bindinput="onTitleInput" value="{{taskTitle}}"/>
+    <view class="scope-note">标题在大厅公开展示，请勿写具体地址、门牌号或联系方式；任务描述、配图与详细地址侠客领取后才可见。</view>
   </view>
 
   <view class="form-item">
-    <text class="label">任务描述 <text class="star">*</text></text>
-    <textarea class="textarea" placeholder="请详细描述任务内容（如：需要一个男娃来搬东西）" bindinput="onDescInput" value="{{taskDesc}}"></textarea>
+    <text class="label">任务描述 <text class="star">*</text><text class="scope-tag locked">领取后可见</text></text>
+    <textarea class="textarea" placeholder="请写清技能要求、交付物与验收标准（如：设计一张社团招新海报，附源文件，周四前交稿，可先看样稿）" bindinput="onDescInput" value="{{taskDesc}}"></textarea>
     <!-- 描述配图：拍照或相册，最多 3 张，选填 -->
     <image-picker max="3" bind:change="onDescImages" />
     <!-- 描述附件：视频 1 个 / 文档 2 个（艺令专用），选填 -->
