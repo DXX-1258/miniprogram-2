@@ -7,6 +7,8 @@ Page({
   },
 
   onShow() {
+    // 回到首页立刻刷一次底部消息红点（不等全局轮询的 8 秒）
+    try { require('../../services/unread').kick() } catch (e) { }
     // 首次进入引导用户读江湖指南，只读一次，之后不再打扰。
     if (!features.guideSeen()) {
       wx.showModal({

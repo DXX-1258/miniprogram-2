@@ -11,6 +11,22 @@ App({
     // userRole 默认 taker，你后面可以根据数据库修改
     // 预热订阅消息模板 ID（可选功能，失败不影响启动）
     try { require('./services/subscribe').preload() } catch (e) { console.warn('订阅消息未就绪', e) }
+    // 全局未读轮询：任何页面都能收到红点与提示音（原先只在消息页里轮询）
+    try { require('./services/unread').start() } catch (e) { console.warn('未读轮询未就绪', e) }
+  },
+
+  onShow() {
+    // 从后台切回来时恢复轮询，并立刻刷一次
+    try {
+      const unread = require('./services/unread')
+      unread.start()
+      unread.kick()
+    } catch (e) { }
+  },
+
+  onHide() {
+    // 退到后台停止轮询，省云调用与电量
+    try { require('./services/unread').stop() } catch (e) { }
   },
 
   // 全局登录校验函数
