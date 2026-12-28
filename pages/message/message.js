@@ -195,6 +195,23 @@ Page({
 
       const totalUnread = list.reduce((sum, i) => sum + (i.unread || 0), 0);
 
+      // 私聊新消息提示音：停在本页时全局轮询不响，由本页负责
+      if (this.chatReady) {
+        const seen = this.chatSeenTimes || (this.chatSeenTimes = {});
+        list.forEach(it => {
+          const ms = this.timeMs(it.lastTime);
+          const prev = seen[it._id] || 0;
+          if (ms > prev) {
+            seen[it._id] = ms;
+            if (Number(it.unread) > 0) sound.play("msg_" + it._id + "_" + ms);
+          }
+        });
+      } else {
+        const seen = this.chatSeenTimes = {};
+        list.forEach(it => { seen[it._id] = this.timeMs(it.lastTime); });
+        this.chatReady = true;
+      }
+
       this.setData({
         chatList: list,
         loading: false,
@@ -281,6 +298,13 @@ Page({
   },
 
   // 把未读总数显示在底部「消息」tab 上（tabBar 第 2 个，index 为 1）
+  timeMs(v) {
+    if (!v) return 0;
+    const d = v instanceof Date ? v : new Date(v);
+    const ms = d.getTime();
+    return isNaN(ms) ? 0 : ms;
+  },
+
   updateTabBadge(count) {
     if (count > 0) {
       wx.setTabBarBadge({
