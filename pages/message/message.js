@@ -195,6 +195,23 @@ Page({
 
       const totalUnread = list.reduce((sum, i) => sum + (i.unread || 0), 0);
 
+      // 私聊新消息提示音：停在本页时全局轮询不响，由本页负责
+      if (this.chatReady) {
+        const seen = this.chatSeenTimes || (this.chatSeenTimes = {});
+        list.forEach(it => {
+          const ms = this.timeMs(it.lastTime);
+          const prev = seen[it._id] || 0;
+          if (ms > prev) {
+            seen[it._id] = ms;
+            if (Number(it.unread) > 0) sound.play("msg_" + it._id + "_" + ms);
+          }
+        });
+      } else {
+        const seen = this.chatSeenTimes = {};
+        list.forEach(it => { seen[it._id] = this.timeMs(it.lastTime); });
+        this.chatReady = true;
+      }
+
       this.setData({
         chatList: list,
         loading: false,
@@ -204,8 +221,8 @@ Page({
       // 云端没拼出昵称/头像的，前端自己补
       this.hydrateProfiles(list);
 
-      // tabBar 角标 = 聊天未读 + 系统通知未读
-      this.updateTabBadge(totalUnread + this.data.noticeUnread);
+      // tabBar 角标 = 聊天未读 + 系统通知未读 + 客服未读
+      this.updateTabBadge(totalUnread + this.data.noticeUnread + this.data.serviceUnread);
     } catch (err) {
       console.error("加载会话列表失败", err);
       this.setData({ loading: false });
@@ -281,6 +298,13 @@ Page({
   },
 
   // 把未读总数显示在底部「消息」tab 上（tabBar 第 2 个，index 为 1）
+  timeMs(v) {
+    if (!v) return 0;
+    const d = v instanceof Date ? v : new Date(v);
+    const ms = d.getTime();
+    return isNaN(ms) ? 0 : ms;
+  },
+
   updateTabBadge(count) {
     if (count > 0) {
       wx.setTabBarBadge({
@@ -318,27 +342,27 @@ Page({
 
   /* ------------------------- 官方客服会话 ------------------------- */
   // 仅客服新消息触发提示音；系统通知、资金流水、待验收卡片全部静音
+  // 用 serviceSummary 取摘要，不会把客服未读清零（serviceList 会清）
   async loadService() {
     try {
       const res = await wx.cloud.callFunction({
         name: "chat",
-        data: { action: "serviceList" }
+        data: { action: "serviceSummary" }
       });
       const r = res && res.result || {};
       if (!r.success) return;
       const d = r.data || {};
-      const list = d.messages || [];
-      const newest = list[list.length - 1];
-      if (newest && newest.from === "admin" && this.serviceReady && newest.now > (this.lastServiceNow || 0)) {
-        sound.play("svc_" + newest.now);
+      if (d.lastFrom === "admin" && this.serviceReady && d.lastAt > (this.lastServiceNow || 0)) {
+        sound.play("svc_" + d.lastAt);
       }
       this.serviceReady = true;
-      if (newest) this.lastServiceNow = newest.now;
+      if (d.lastAt) this.lastServiceNow = d.lastAt;
       this.setData({
-        serviceLastText: d.lastText || (newest ? newest.text : ""),
+        serviceLastText: d.lastText || "",
         serviceUnread: Number(d.unreadUser) || 0,
-        serviceTimeText: this.formatListTime(new Date(d.lastAt || newest.now || 0))
+        serviceTimeText: d.lastAt ? this.formatListTime(new Date(d.lastAt)) : ""
       });
+      this.updateTabBadge(this.data.totalUnread + this.data.noticeUnread + (Number(d.unreadUser) || 0));
     } catch (e) {}
   },
 

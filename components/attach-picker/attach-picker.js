@@ -14,7 +14,9 @@ Component({
     maxDoc: { type: Number, value: 2 }
   },
 
-  data: { list: [] },
+  data: { list: [], canAdd: true },
+
+  attached() { this.sync() },
 
   methods: {
     add() {
@@ -52,12 +54,36 @@ Component({
           if (file.size && file.size > VIDEO_MAX) {
             return wx.showToast({ title: '视频超过 50MB，请换短一点的', icon: 'none' })
           }
-          this.push({ kind: 'video', name: '视频', size: file.size || 0, path: file.tempFilePath, ext: 'mp4' })
+          this.pushVideo(file.tempFilePath, file.size || 0)
         },
         fail: err => {
-          if (!/cancel/i.test(err.errMsg || '')) wx.showToast({ title: '视频选择失败', icon: 'none' })
+          if (/cancel/i.test(err.errMsg || '')) return
+          console.warn('[attach-picker] 选视频失败', err)
+          wx.showToast({ title: '视频选择失败：' + ((err && err.errMsg) || ''), icon: 'none' })
         },
         complete: () => { this.choosing = false }
+      })
+    },
+
+    // 相机拍出来的原片动辄几十 MB，先压成中等画质再传；压缩不可用时直接用原片
+    pushVideo(path, size) {
+      const fallback = () => this.push({ kind: 'video', name: '视频', size, path, ext: 'mp4' })
+      if (!wx.compressVideo || size < 8 * 1024 * 1024) return fallback()
+      wx.showLoading({ title: '压缩中…', mask: true })
+      wx.compressVideo({
+        src: path,
+        quality: 'medium',
+        success: r => {
+          wx.hideLoading()
+          const out = (r && r.tempFilePath) || ''
+          if (!out) return fallback()
+          this.push({ kind: 'video', name: '视频', size, path: out, ext: 'mp4' })
+        },
+        fail: err => {
+          wx.hideLoading()
+          console.warn('[attach-picker] 压缩失败，改用原片', err)
+          fallback()
+        }
       })
     },
 
@@ -93,12 +119,20 @@ Component({
 
     push(item) {
       const key = 'f' + Date.now() + Math.floor(Math.random() * 1000)
-      this.setData({ list: this.data.list.concat({ ...item, key, fileID: '', status: 'uploading' }) },
-        () => this.upload(key))
+      this.setData({ list: this.data.list.concat({ ...item, key, fileID: '', status: 'uploading', err: '' }) },
+        () => { this.sync(); this.upload(key) })
     },
 
     patch(key, patch) {
-      this.setData({ list: this.data.list.map(i => i.key === key ? { ...i, ...patch } : i) })
+      this.setData({ list: this.data.list.map(i => i.key === key ? { ...i, ...patch } : i) }, () => this.sync())
+    },
+
+    // 按类型算剩余额度，按钮没额度了就收起来
+    sync() {
+      const v = this.data.list.filter(i => i.kind === 'video').length
+      const d = this.data.list.filter(i => i.kind === 'doc').length
+      const canAdd = v < this.data.maxVideo || d < this.data.maxDoc
+      if (canAdd !== this.data.canAdd) this.setData({ canAdd })
     },
 
     async upload(key) {
@@ -107,7 +141,7 @@ Component({
       const uid = (getApp().globalData || {}).openid || ''
       this.emit()
       if (!uid) {
-        this.patch(key, { status: 'failed' })
+        this.patch(key, { status: 'failed', err: '还没登录，重新进入小程序再试' })
         return this.emit()
       }
       try {
@@ -116,13 +150,23 @@ Component({
           cloudPath: dir + uid + '/' + nonce() + '.' + item.ext,
           filePath: item.path
         })
-        if (!res.fileID) throw new Error('未返回文件编号')
-        this.patch(key, { fileID: res.fileID, status: 'done' })
+        if (!res.fileID) throw new Error('上传没有返回文件编号')
+        this.patch(key, { fileID: res.fileID, status: 'done', err: '' })
       } catch (e) {
         console.warn('[attach-picker] 上传失败', e)
-        this.patch(key, { status: 'failed' })
+        this.patch(key, { status: 'failed', err: this.reason(e) })
       }
       this.emit()
+    },
+
+    // 把底层报错翻成人能看懂的一句话，方便真机上直接截图定位
+    reason(e) {
+      const msg = (e && (e.errMsg || e.message)) || ''
+      if (/exceed|too large|size limit|413|403001/i.test(msg)) return '文件太大，服务器拒收'
+      if (/timeout|time out|ESOCKETTIMEDOUT/i.test(msg)) return '网络超时，点重试'
+      if (/permission|denied|403/i.test(msg)) return '没有上传权限，检查云存储配置'
+      if (/path|not found|enoent/i.test(msg)) return '读不到这个文件，重新选一次'
+      return msg ? msg.slice(0, 60) : '上传失败，点重试'
     },
 
     retry(e) {
@@ -135,7 +179,7 @@ Component({
 
     remove(e) {
       const key = e.currentTarget.dataset.key
-      this.setData({ list: this.data.list.filter(i => i.key !== key) }, () => this.emit())
+      this.setData({ list: this.data.list.filter(i => i.key !== key) }, () => { this.sync(); this.emit() })
     },
 
     // 视频本地预览；文档用微信自带文档预览
@@ -151,7 +195,7 @@ Component({
     },
 
     reset() {
-      this.setData({ list: [] }, () => this.emit())
+      this.setData({ list: [] }, () => { this.sync(); this.emit() })
     },
 
     emit() {

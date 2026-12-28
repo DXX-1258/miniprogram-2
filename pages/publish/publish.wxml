@@ -37,13 +37,13 @@
 
     <view class="form-item">
       <text class="label">任务标题 <text class="star">*</text><text class="scope-tag">大厅可见</text></text>
-      <input class="input" maxlength="40" placeholder="一句话说清要办什么事（如：代取快递）" bindinput="onTitleInput" cursor-spacing="120"/>
+      <input class="input" maxlength="40" placeholder="请简明概括任务内容，40 字以内" bindinput="onTitleInput" cursor-spacing="120"/>
       <view class="scope-note">标题在大厅公开展示，请勿写具体地址、门牌号或联系方式；任务描述、配图与详细地址侠客领取后才可见。</view>
     </view>
 
     <view class="form-item">
       <text class="label">任务描述 <text class="star">*</text><text class="scope-tag locked">领取后可见</text></text>
-      <textarea class="textarea" placeholder="请写清要做什么、何时何地交付（如：到东门驿站取 1 个中等快递，18:00 前送到 3 栋楼下）" bindinput="onDescInput" cursor-spacing="120"></textarea>
+      <textarea class="textarea" placeholder="请完整说明任务内容、交付时间与地点。示例：于东门驿站代取 1 件中型快递，18:00 前送达 3 栋楼下" bindinput="onDescInput" cursor-spacing="120"></textarea>
       <!-- 描述配图：拍照或相册，最多 3 张，选填 -->
       <image-picker max="3" bind:change="onDescImages" />
     </view>
@@ -62,7 +62,7 @@
 
     <view class="form-item">
       <text class="label">任务地点<text wx:if="{{taskMode==='offline'}}" class="star"> *</text><text wx:else class="opt">（选填）</text></text>
-      <input class="input" placeholder="{{taskMode==='online'?'如：线上沟通、腾讯会议':'请输入具体地址（如：某苑门口，某教学楼门口）'}}" bindinput="onAddrInput" cursor-spacing="120"/>
+      <input class="input" placeholder="{{taskMode==='online'?'请填写线上沟通方式，如腾讯会议、微信群':'请填写任务交付的具体地点'}}" bindinput="onAddrInput" cursor-spacing="120"/>
       <!-- 地点实景图：比如小区门口、店铺招牌，帮接单人认路 -->
       <image-picker max="3" bind:change="onAddrImages" />
     </view>
@@ -115,12 +115,12 @@
 
     <view class="form-item">
       <text class="label">每人报酬（江湖币） <text class="star">*</text></text>
-      <input class="input" type="digit" maxlength="9" placeholder="请输入金额（如：3）" bindinput="onRewardInput" bindblur="onRewardBlur" cursor-spacing="200"/>
+      <input class="input" type="digit" maxlength="9" placeholder="请填写赏金金额（整数）" bindinput="onRewardInput" bindblur="onRewardBlur" cursor-spacing="200"/>
       <view class="hint">共冻结 <text class="hint-strong">{{totalText}}</text> 江湖币 · {{countText}}{{feeText}}</view>
     </view>
     <view class="form-item">
       <text class="label">备注（选填）</text>
-      <textarea class="textarea" placeholder="补充说明：请务必说明何时何地参加任务" bindinput="onNoteInput" cursor-spacing="200"></textarea>
+      <textarea class="textarea" placeholder="补充说明：请注明任务时间及集合地点" bindinput="onNoteInput" cursor-spacing="200"></textarea>
     </view>
 
     <button class="submit-btn" bindtap="submitTask" loading="{{submitting}}" disabled="{{submitting}}">发布快令</button>

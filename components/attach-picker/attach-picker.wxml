@@ -4,13 +4,13 @@
     <text class="ap-icon">{{item.kind === 'video' ? '▶' : '文'}}</text>
     <view class="ap-info" data-key="{{item.key}}" bindtap="preview">
       <text class="ap-name">{{item.name}}</text>
-      <text class="ap-status">{{item.status === 'uploading' ? '上传中…' : item.status === 'failed' ? '上传失败，点右侧重试' : (item.kind === 'video' ? '视频 · 点击播放' : '文档 · 点击预览')}}</text>
+      <text class="ap-status">{{item.status === 'uploading' ? '上传中…' : item.status === 'failed' ? (item.err || '上传失败，点右侧重试') : (item.kind === 'video' ? '视频 · 点击播放' : '文档 · 点击预览')}}</text>
     </view>
     <text class="ap-retry" wx:if="{{item.status === 'failed'}}" data-key="{{item.key}}" catchtap="retry">重试</text>
     <text class="ap-del" data-key="{{item.key}}" catchtap="remove">×</text>
   </view>
 
-  <view class="ap-add" wx:if="{{list.length === 0 || list.length < maxVideo + maxDoc}}" bindtap="add">
+  <view class="ap-add" wx:if="{{canAdd}}" bindtap="add">
     <text class="ap-plus">＋</text><text>添加附件（视频 / 文档）</text>
   </view>
 </view>

@@ -255,6 +255,7 @@ Page({
       const ts = this.toTs(item.createTime);
       const isNotice = item.type === "notice" || item.msgType === "notice";
       const isImage = item.type === "image" || item.msgType === "image";
+      const isCard = item.type === "taskCard";
       const isSelf = item.sendOpenid === my;
 
       const showTime = !lastTs || (ts && ts - lastTs > TIME_GAP);
@@ -262,8 +263,26 @@ Page({
 
       item.idx = idx;
       item.isNotice = isNotice;
+      item.isCard = isCard;
       item.isImage = isImage && !isNotice;
-      item.isSelf = isSelf && !isNotice;
+      item.isSelf = isSelf && !isNotice && !isCard;
+      // 任务完成卡片：content 是 JSON，解析失败就不显示，不至于整屏报错
+      if (isCard) {
+        try {
+          const c = JSON.parse(item.content || "{}");
+          item.card = {
+            taskId: c.taskId || item.taskId || "",
+            title: c.title || "任务已完成",
+            money: c.money || "0.00",
+            ownerName: c.ownerName || "雇主",
+            memberName: c.memberName || "侠客",
+            isOwner: !!c.ownerUid && c.ownerUid === my,
+            timeText: this.formatTime(Number(c.now) || ts, now)
+          };
+        } catch (e) {
+          item.card = null;
+        }
+      }
       // 图片消息：优先用临时链接渲染，没换到就先留空（显示灰色占位）
       item.imageUrl = item.isImage && this.imageUrlMap ? (this.imageUrlMap[item.content] || {}).url || "" : "";
       item.showTime = showTime;
@@ -407,6 +426,16 @@ Page({
     } finally {
       this.setData({ sending: false });
     }
+  },
+
+  // 点任务完成卡片进详情：雇主进管理页，接单人进任务详情
+  goTaskCard(e) {
+    const id = e.currentTarget.dataset.taskid
+    if (!id) return
+    const url = e.currentTarget.dataset.owner
+      ? "/pages/taskPublishedList/taskPublishedList?taskId=" + id
+      : "/pages/taskDetail/taskDetail?taskId=" + id
+    wx.navigateTo({ url })
   },
 
   // 点图片全屏预览（直接预览已经换好的临时链接）

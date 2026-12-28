@@ -38,6 +38,73 @@ async function writeLog(action, detail) {
     await db.collection(ADMIN_LOG).add({ data: Object.assign({ action, now: Date.now(), source: 'jhWallet' }, detail) })
   } catch (e) {}
 }
+// 会话文档编号：与 chat 云函数 buildConvId 保持同一算法，双方算出来一致。
+function convId(taskId, a, b) {
+  const src = (taskId || 'dm') + '_' + [a, b].sort().join('_')
+  let h = 5381
+  for (let i = 0; i < src.length; i++) h = ((h << 5) + h + src.charCodeAt(i)) & 0x7fffffff
+  return 'c' + h.toString(36)
+}
+// 验收完成后，往「雇主 ↔ 接单人」的会话里写一张任务完成卡片，双方都能看到。
+// 写失败不影响验收本身，只记日志。
+async function writeTaskCard(taskId, ownerUid, memberUid) {
+  try {
+    if (!ownerUid || !memberUid) return
+    // 重复验收（网络重试、整单结算叠加单人验收）只留一张卡片
+    const dup = await db.collection('chat_msg')
+      .where({ taskId, type: 'taskCard', receiveOpenid: memberUid }).limit(1).get()
+    if ((dup.data || []).length) return
+    const r = await db.collection(TASK).doc(taskId).get()
+    const t = r && r.data
+    if (!t) return
+    const nameOf = async uid => {
+      try {
+        const u = await db.collection('users').where({ _openid: uid }).limit(1).get()
+        const doc = (u.data || [])[0]
+        return (doc && doc.name) || '微信用户'
+      } catch (e) { return '微信用户' }
+    }
+    const [ownerName, memberName] = await Promise.all([nameOf(ownerUid), nameOf(memberUid)])
+    const title = String(t.desc || '').slice(0, 40)
+    const payload = JSON.stringify({
+      taskId, title,
+      money: (Number(t.unitFen || 0) / 100).toFixed(2),
+      ownerName, memberName, ownerUid, memberUid,
+      now: Date.now()
+    })
+    await db.collection('chat_msg').add({
+      data: {
+        sendOpenid: ownerUid,
+        receiveOpenid: memberUid,
+        content: payload,
+        type: 'taskCard',
+        taskId,
+        createTime: db.serverDate()
+      }
+    })
+    const summary = '[任务完成] ' + title
+    const now = new Date()
+    const sid = convId(taskId, ownerUid, memberUid)
+    const exist = await db.collection('chat_session').doc(sid).get().catch(() => null)
+    if (exist && exist.data) {
+      await db.collection('chat_session').doc(sid).update({
+        data: {
+          lastContent: summary, lastTime: now, updateTime: now, lastSender: ownerUid,
+          ['unreadMap.' + memberUid]: db.command.inc(1)
+        }
+      })
+    } else {
+      await db.collection('chat_session').doc(sid).set({
+        data: {
+          taskId, userList: [ownerUid, memberUid],
+          lastContent: summary, lastTime: now, updateTime: now, lastSender: ownerUid,
+          unreadMap: { [memberUid]: 1 },
+          createTime: now
+        }
+      })
+    }
+  } catch (e) { console.warn('[jhWallet] 完成卡片写入失败', e.message) }
+}
 async function systemPush(event, taskId, member, extra) {
   try {
     await cloud.callFunction({
@@ -244,6 +311,7 @@ async function adminAction(op, p = {}) {
     await writeNotice(t.owner, { type: 'admin_settled', title: '平台已代验收任务',
       desc: '雇主超时未验收，平台人工客服已核验凭证并从冻结款支付报酬', taskId: id })
     await systemPush('adminSettled', id, member)
+    await writeTaskCard(id, t.owner, member)
   } else if (op === 'reject') {
     const member = String(p.member || '')
     const reason = String(p.reason || '').trim().slice(0, 120)
@@ -315,6 +383,18 @@ exports.main = async (event = {}) => {
     let data
     if (business.includes(op)) {
       data = await wallet.act(op, params)
+      // 验收成功后给雇主与接单人的会话写一张完成卡片
+      if (op === 'settle' || op === 'settleOne') {
+        let members = []
+        if (op === 'settleOne') members = [String(params.member || '')]
+        else {
+          try {
+            const rr = await db.collection(TASK).doc(params.id).get()
+            members = (((rr || {}).data || {}).members || []).filter(m => m.settled).map(m => m.uid)
+          } catch (e) { console.warn('[jhWallet] 结算后读取任务失败', e.message) }
+        }
+        for (const mUid of members) await writeTaskCard(params.id, uid, mUid)
+      }
       if (op === 'list' && params.scope === 'mine' && !params.history) await attachPreviews(data)
       if (op === 'list' && (params.scope === 'mine' || params.scope === 'joined')) await attachPeerTrust(data)
       if (op === 'list' || op === 'detail' || op === 'task') await attachTaskImageUrls(Array.isArray(data) ? data : [data])

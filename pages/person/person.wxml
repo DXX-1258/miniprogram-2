@@ -93,11 +93,6 @@
         <text class="option-text">联系客服</text>
         <text class="option-arrow">›</text>
       </view>
-      <button class="option-item contact-service" open-type="contact" hover-class="item-hover">
-        <view class="option-glyph ink">微</view>
-        <text class="option-text">微信在线客服</text>
-        <text class="option-arrow">›</text>
-      </button>
     </view>
 
     <!-- 设置入口 -->

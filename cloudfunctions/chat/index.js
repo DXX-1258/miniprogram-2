@@ -49,6 +49,7 @@ exports.main = async (event, context) => {
     if (action === 'read') return await markRead(event, OPENID)
     if (action === 'tempUrls') return await tempUrls(event)
     if (action === 'serviceList') return await serviceList(OPENID)
+    if (action === 'serviceSummary') return await serviceSummary(OPENID)
     if (action === 'serviceSend') return await serviceSend(event, OPENID)
     if (action === 'serviceRead') return await serviceRead(OPENID)
     return { success: false, msg: '未知操作：' + action }
@@ -301,6 +302,20 @@ async function serviceList(openid) {
       lastText: doc.lastText || '',
       lastAt: doc.lastAt || 0,
       lastFrom: doc.lastFrom || ''
+    }
+  }
+}
+// 只取摘要，不动未读数。消息列表要靠它显示「客服有新回复」，取一次就清零会把红点吃掉。
+async function serviceSummary(openid) {
+  const doc = await serviceDoc(openid, false)
+  if (!doc) return { success: true, data: { lastText: '', lastAt: 0, unreadUser: 0 } }
+  return {
+    success: true,
+    data: {
+      lastText: doc.lastText || '',
+      lastAt: doc.lastAt || 0,
+      lastFrom: doc.lastFrom || '',
+      unreadUser: Number(doc.unreadUser) || 0
     }
   }
 }
