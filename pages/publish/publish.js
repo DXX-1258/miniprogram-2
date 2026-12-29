@@ -1,6 +1,7 @@
 const publish = require('../../services/publish')
 const { CITIES } = require('../../services/cities')
 const api = require('../../services/api')
+const feeSvc = require('../../services/fee')
 
 // 人数上限。发布页、services/publish.js 和云函数 jhWallet 三处必须一致
 const MAX_SEATS = 100
@@ -48,7 +49,10 @@ Page({
     // 下面三个是纯展示文案，随人数和金额变化
     quotaText: '',
     countText: '',
-    totalText: '—'
+    totalText: '—',
+    feeText: '',
+    feeInfo: null,
+    feeRuleText: feeSvc.RULE_TEXT.fast
   },
   // 同步锁，优先用这个判断，不受setData异步延迟影响
   _lock: false,
@@ -207,17 +211,19 @@ Page({
     }
   },
 
-  // 只更新三行提示文案
+  // 实时更新人数、费用明细与实付总额
   refresh() {
     const p = this.plan()
     const money = api.parse(this._f.money || '')
-    // 加急费和报酬一起冻结，所以总额要把加急费加进来
-    const fee = this.data.taskUrgent ? Math.max(0, Number(this.data.urgentFen) || 0) * 100 : 0
+    const urgentFen = this.data.taskUrgent ? Math.max(0, Number(this.data.urgentFen) || 0) * 100 : 0
+    const rewardFen = money * p.count
+    const info = rewardFen > 0 ? feeSvc.summary('fast', rewardFen, urgentFen) : null
     this.setData({
       quotaText: p.text,
       countText: p.count ? p.count + ' 人' : '未设置人数',
-      totalText: money && p.count ? coin(money * p.count + fee) : '—',
-      feeText: fee ? ' · 含加急费 ' + (fee / 100) : ''
+      totalText: info ? info.payText : '—',
+      feeText: info ? ' · 含加急费 ' + info.urgentText + '、服务费 ' + info.feeAmountText : '',
+      feeInfo: info
     })
   },
 

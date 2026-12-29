@@ -24,9 +24,11 @@ Page({
           : '',
         unitText: money(info.unitFen),
         fenText: money(info.fen),
-        // 加急：成功页多给一行说明，加急费已含在冻结总额里
+        feeText: money(info.feeFen || 0),
+        payText: money(info.payFen || info.fen),
+        // 加急：成功页说明 50/50 归属
         taskUrgent: !!info.urgent,
-        urgentText: info.urgent ? money(info.urgentFen) + ' 江湖币（已含在冻结额内）' : ''
+        urgentText: info.urgent ? money(info.urgentFen) + ' 江湖币（50% 给侠客 / 50% 归平台）' : ''
       }
     })
     try { wx.removeStorageSync('jh_last_publish') } catch (e) {}

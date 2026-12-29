@@ -1,6 +1,7 @@
 const publish = require('../../services/publish')
 const { CITIES } = require('../../services/cities')
 const api = require('../../services/api')
+const feeSvc = require('../../services/fee')
 Page({
   data: {
     taskTitle: '',
@@ -35,7 +36,9 @@ Page({
     attachUploading: false,
     descUploading: false,
     addrUploading: false,
-    submitting: false
+    submitting: false,
+    feeInfo: null,
+    feeRuleText: feeSvc.RULE_TEXT.art
   },
   _lock: false,
 
@@ -65,13 +68,21 @@ Page({
   },
 
   // 加急开关与加急费，失焦时纠正成 1-1000 的整数
-  onUrgentToggle(e) { this.setData({ taskUrgent: !!e.detail.value }) },
-  onUrgentInput(e) { this.setData({ urgentFee: e.detail.value }) },
+  onUrgentToggle(e) { this.setData({ taskUrgent: !!e.detail.value }); this.refreshFee() },
+  onUrgentInput(e) { this.setData({ urgentFee: e.detail.value }); this.refreshFee() },
   onUrgentBlur() {
     let n = Math.floor(Number(String(this.data.urgentFee).trim()))
     if (!Number.isFinite(n) || n < 1) n = 10
     if (n > 1000) n = 1000
     this.setData({ urgentFee: String(n) })
+    this.refreshFee()
+  },
+  refreshFee() {
+    const reward = api.parse(this.data.taskMoney || '')
+    const count = (Number(this.data.taskBoyNum) || 0) + (Number(this.data.taskGirlNum) || 0)
+    const urgent = this.data.taskUrgent ? Math.round(Number(this.data.urgentFee) || 0) * 100 : 0
+    const rewardFen = reward * count
+    this.setData({ feeInfo: rewardFen > 0 ? feeSvc.summary('art', rewardFen, urgent) : null })
   },
 
   // 图片：组件只回传上传成功的云文件编号
@@ -110,13 +121,13 @@ Page({
     this.setData({ taskAddr: e.detail.value })
   },
   onBoyInput(e) {
-    this.setData({ taskBoyNum: e.detail.value })
+    this.setData({ taskBoyNum: e.detail.value }); this.refreshFee()
   },
   onGirlInput(e) {
-    this.setData({ taskGirlNum: e.detail.value })
+    this.setData({ taskGirlNum: e.detail.value }); this.refreshFee()
   },
   onRewardInput(e) {
-    this.setData({ taskMoney: e.detail.value })
+    this.setData({ taskMoney: e.detail.value }); this.refreshFee()
   },
   onNoteInput(e) {
     this.setData({ taskRemark: e.detail.value })
