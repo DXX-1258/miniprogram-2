@@ -105,13 +105,21 @@
       <view class="member-row" wx:for="{{item.members}}" wx:for-item="m" wx:key="uid">
         <view class="member-summary {{m.submitted ? 'submitted' : 'pending'}}"
           bindtap="openProof" data-member="{{m.uid}}" hover-class="member-pressed">
-          <text class="member-name">{{m.peerName}}</text>
+          <view class="member-id">
+            <text class="member-name">{{m.peerName}}</text>
+            <!-- 星级 = 评价平均分（信誉分 ÷ 20），没评价就不摆空星 -->
+            <view class="name-stars" wx:if="{{m.peerStars}}">
+              <text class="star-on">{{m.peerStars}}</text>
+              <text class="star-num">{{m.peerAvgText}}{{m.peerCount ? ' · ' + m.peerCount + ' 条' : ''}}</text>
+            </view>
+            <text class="name-stars none" wx:else>暂无评价</text>
+          </view>
           <text class="member-status">{{m.submitted ? (m.settled ? '已提交 · 已验收' : '已提交凭证') : '未提交凭证'}}</text>
           <text class="member-arrow">›</text>
         </view>
         <view class="member-links">
-          <view wx:if="{{!item.legacy && m.uid}}" catchtap="goPeerProfile" data-openid="{{m.uid}}">
-            信誉 {{m.peerTrust === null || m.peerTrust === undefined ? '暂无评价' : m.peerTrust + ' 分'}}{{m.peerVerified ? ' · 已认证' : ''}}
+          <view class="peer-line" wx:if="{{!item.legacy && m.uid}}" catchtap="goPeerProfile" data-openid="{{m.uid}}">
+            <text>名片{{m.peerVerified ? ' · 已认证' : ''}}</text>
             <text class="peer-link">查看名片 ›</text>
           </view>
           <text class="peer-link contact" catchtap="chatWithTaker" data-openid="{{m.uid}}" data-taskid="{{item._id}}">联系领取人</text>
