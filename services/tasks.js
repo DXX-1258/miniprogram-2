@@ -84,6 +84,15 @@ function display(task) {
     ownerTrustText: task.ownerTrust === null || task.ownerTrust === undefined
       ? '暂无评价' : task.ownerTrust + ' 分',
     ownerVerified: !!task.ownerVerified,
+    // 议价记录：雇主看全部，侠客仅看自己那条；金额统一转成江湖币文案
+    bargains: (task.bargains || []).map(b => ({
+      ...b,
+      fromText: api.money(b.fromFen),
+      toText: api.money(b.toFen),
+      diffText: api.money((Number(b.toFen) || 0) - (Number(b.fromFen) || 0)),
+      atText: b.at ? api.date(b.at) : '',
+      handledText: b.handledAt ? api.date(b.handledAt) : ''
+    })),
     toPay: api.money((count - settled) * unitFen),
     release: api.money((capacity - count) * unitFen)
   }

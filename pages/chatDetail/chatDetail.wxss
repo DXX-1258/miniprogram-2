@@ -172,3 +172,12 @@
 }
 .tc-money { font-size: 24rpx; color: var(--cinnabar); }
 .tc-time { font-size: 22rpx; color: var(--ink-3); }
+/* 议价卡片：朱砂左边框，与「任务已完成」金色卡片区分 */
+.bargain-card { border-left: 6rpx solid var(--cinnabar); }
+.bargain-card .tc-seal { background: var(--cinnabar); }
+.tc-bargain-line {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: var(--cinnabar);
+  line-height: 1.5;
+}

@@ -256,6 +256,7 @@ Page({
       const isNotice = item.type === "notice" || item.msgType === "notice";
       const isImage = item.type === "image" || item.msgType === "image";
       const isCard = item.type === "taskCard";
+      const isBargain = item.type === "bargainCard";
       const isSelf = item.sendOpenid === my;
 
       const showTime = !lastTs || (ts && ts - lastTs > TIME_GAP);
@@ -264,8 +265,9 @@ Page({
       item.idx = idx;
       item.isNotice = isNotice;
       item.isCard = isCard;
+      item.isBargain = isBargain;
       item.isImage = isImage && !isNotice;
-      item.isSelf = isSelf && !isNotice && !isCard;
+      item.isSelf = isSelf && !isNotice && !isCard && !isBargain;
       // 任务完成卡片：content 是 JSON，解析失败就不显示，不至于整屏报错
       if (isCard) {
         try {
@@ -281,6 +283,36 @@ Page({
           };
         } catch (e) {
           item.card = null;
+        }
+      }
+      // 议价卡片：content 是 JSON，按状态显示「发起议价 / 已同意 / 已婉拒」
+      if (isBargain) {
+        try {
+          const c = JSON.parse(item.content || "{}");
+          const accepted = c.status === "ACCEPTED";
+          const rejected = c.status === "REJECTED";
+          item.bargain = {
+            taskId: c.taskId || item.taskId || "",
+            bargainId: c.bargainId || "",
+            title: c.title || "任务议价",
+            from: c.from || "0.00",
+            to: c.to || "0.00",
+            diff: c.diff || "0.00",
+            note: c.note || "",
+            reason: c.reason || "",
+            status: c.status || "PENDING",
+            heading: accepted ? "议价已同意" : rejected ? "议价已婉拒" : "侠客发起议价",
+            seal: accepted ? "议" : rejected ? "拒" : "价",
+            line: accepted ? "已补冻差额，验收时按新价结算" :
+              rejected ? (c.reason ? "原因：" + c.reason : "雇主暂不接受调整") :
+                "期望报酬 " + c.to + " 江湖币（原 " + c.from + "，+ " + c.diff + "）",
+            ownerName: c.ownerName || "雇主",
+            memberName: c.memberName || "侠客",
+            isOwner: !!c.ownerUid && c.ownerUid === my,
+            timeText: this.formatTime(Number(c.now) || ts, now)
+          };
+        } catch (e) {
+          item.bargain = null;
         }
       }
       // 图片消息：优先用临时链接渲染，没换到就先留空（显示灰色占位）
@@ -428,12 +460,14 @@ Page({
     }
   },
 
-  // 点任务完成卡片进详情：雇主进管理页，接单人进任务详情
+  // 点任务完成/议价卡片进详情：雇主进管理页（议价直达处理区），接单人进任务详情
   goTaskCard(e) {
     const id = e.currentTarget.dataset.taskid
     if (!id) return
-    const url = e.currentTarget.dataset.owner
-      ? "/pages/taskPublishedList/taskPublishedList?taskId=" + id
+    const isOwner = !!e.currentTarget.dataset.owner
+    const bid = e.currentTarget.dataset.bargainid || ""
+    const url = isOwner
+      ? "/pages/taskPublishedList/taskPublishedList?taskId=" + id + (bid ? "&bargainId=" + encodeURIComponent(bid) : "")
       : "/pages/taskDetail/taskDetail?taskId=" + id
     wx.navigateTo({ url })
   },

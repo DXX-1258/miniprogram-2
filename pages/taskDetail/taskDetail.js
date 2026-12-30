@@ -5,7 +5,8 @@ Page({
   data: {
     task: null, message: '正在核对领取记录…',
     proofDesc: '', proofImgList: [], proofVideos: [], proofDocs: [], proofUploading: false,
-    submitting: false
+    submitting: false,
+    bargainOpen: false, bargainPrice: '', bargainNote: '', bargainDiff: '', bargainBusy: false
   },
   onLoad(options) {
     this.taskId = options.taskId
@@ -41,6 +42,50 @@ Page({
   },
   onProofInput(e) {
     this.setData({ proofDesc: e.detail.value })
+  },
+  /* ------------------------- 议价 ------------------------- */
+  openBargain() {
+    const task = this.data.task
+    if (!task || task.legacy || task.myProofInfo || task.bargains.length) return
+    this.setData({ bargainOpen: true, bargainPrice: '', bargainNote: '', bargainDiff: '' })
+  },
+  closeBargain() {
+    if (this.data.bargainBusy) return
+    this.setData({ bargainOpen: false })
+  },
+  onBargainPrice(e) {
+    const price = e.detail.value
+    const toFen = api.parse(price)
+    const unitFen = Number((this.data.task || {}).unitFen) || 0
+    const diff = toFen > unitFen ? api.money(toFen - unitFen) : ''
+    this.setData({ bargainPrice: price, bargainDiff: diff })
+  },
+  onBargainNote(e) {
+    this.setData({ bargainNote: e.detail.value })
+  },
+  async submitBargain() {
+    const { task, bargainPrice, bargainNote, bargainBusy } = this.data
+    if (bargainBusy || !task || task.bargains.length || task.myProofInfo) return
+    const toFen = api.parse(bargainPrice)
+    const unitFen = Number(task.unitFen) || 0
+    const maxFen = Math.min(unitFen * 3, 100000)
+    if (!toFen || toFen <= unitFen) return api.toast('期望报酬须高于原价 ' + task.taskMoney)
+    if (toFen > maxFen) return api.toast('期望报酬不超过原价 3 倍或 1000 元')
+    this.setData({ bargainBusy: true })
+    wx.showLoading({ title: '发送中', mask: true })
+    try {
+      const updated = await tasks.submit('bargain', task, { toFen, note: bargainNote })
+      wx.hideLoading()
+      this.token++
+      this.setData({ task: tasks.display({ ...task, ...updated }), bargainOpen: false })
+      wx.showToast({ title: '议价已发给雇主', icon: 'success' })
+    } catch (err) {
+      wx.hideLoading()
+      api.error(err)
+      await this.onShow()
+    } finally {
+      this.setData({ bargainBusy: false })
+    }
   },
   chooseProofImg() {
     const uid = this.draftOwner

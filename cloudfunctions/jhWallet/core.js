@@ -159,7 +159,7 @@ function seats(t) {
 // 注意：脱敏必须在云端做，前端删除字段不可信（抓包/直接调云函数可绕过）。
 function marketTask(t, uid, gender) {
   const v = publicTask(t, uid, gender)
-  const { desc, remark, addr, taskImages, addrImages, taskVideos, taskDocs, members, me, owner, ...safe } = v
+  const { desc, remark, addr, taskImages, addrImages, taskVideos, taskDocs, members, me, owner, bargains, ...safe } = v
   // taskMode 老数据缺省按线下处理；online 任务不下发城市，线下任务只下发城市。
   safe.taskMode = t.taskMode === 'online' ? 'online' : 'offline'
   safe.city = safe.taskMode === 'offline' ? (t.city || '') : ''
@@ -177,13 +177,16 @@ function publicTask(t, uid, gender = '') {
   const quota = seats(t)
   const vacancy = gender === '男' ? quota.boysLeft : gender === '女' ? quota.girlsLeft : 0
   // 发布者可以验收所有人的凭证，其他人只拿到自己的接单记录 me。
-  const members = mine ? t.members.map(m => ({ ...m, share: t.unitFen })) : []
+  // 议价同意后的个人单价记在成员 unitFen 上，结算和展示都以它为准。
+  const members = mine ? t.members.map(m => ({ ...m, share: m.unitFen || t.unitFen })) : []
   const settled = t.members.filter(m => m.settled).length
   return {
     id: t.id, version: t.version, state: t.state, open: quota.open, title: t.title || '', desc: t.desc, date: t.date,
     quota, viewerGender: gender, canTake: !mine && !me && quota.open && vacancy > 0,
     time: t.time, addr: t.addr, remark: t.remark, category: t.category, capacity: t.capacity,
     boys: t.boys, girls: t.girls, single: t.single === true, fen: t.fen, count, mine, joined: !!me, members, me: me || null,
+    // 议价记录只下发给发布者（全部）与本人（仅自己那条），其他侠客不可见
+    bargains: mine ? (t.bargains || []) : (me ? (t.bargains || []).filter(b => b.uid === uid) : []),
     taskMode: t.taskMode === 'online' ? 'online' : 'offline', city: t.city || '',
     school: t.taskMode === 'online' ? '' : (t.school || ''),
     // 加急标识和加急费、平台服务费；配图只在详情视图下发，列表不带
@@ -196,8 +199,8 @@ function publicTask(t, uid, gender = '') {
     // 附件：视频最多 1 个、文档最多 2 个
     taskVideos: Array.isArray(t.taskVideos) ? t.taskVideos : [],
     taskDocs: Array.isArray(t.taskDocs) ? t.taskDocs : [],
-    share: me ? t.unitFen : 0, unitFen: t.unitFen, settled,
-    held: t.state === 'ACTIVE' ? t.fen - t.unitFen * settled : 0,
+    share: me ? (me.unitFen || t.unitFen) : 0, unitFen: t.unitFen, settled,
+    held: t.state === 'ACTIVE' ? t.fen - t.members.reduce((s, m) => s + (m.settled ? (m.unitFen || t.unitFen) : 0), 0) : 0,
     ready: count > 0 && t.members.every(m => !!m.proof),
     owner: mine || me ? t.owner : '', now: t.now
   }
@@ -481,9 +484,10 @@ function engine(store, uid, orderKey, time = Date.now) {
       const mine = t.owner === uid
       const admin = op === 'adminClose' && p.admin === true
       const me = t.members.find(m => m.uid === uid)
-      // 加急任务的总冻结额里多了一笔加急费，校验时要一起算上
+      // 加急任务的总冻结额里多了一笔加急费，议价同意后的个人补冻也要一起算上
+      const bargainFen = Number.isSafeInteger(t.bargainFen) ? t.bargainFen : 0
       check(Number.isSafeInteger(t.unitFen) && t.unitFen>0 &&
-        t.fen === t.unitFen*t.capacity + (Number.isSafeInteger(t.urgentFen) ? t.urgentFen : 0),
+        t.fen === t.unitFen*t.capacity + (Number.isSafeInteger(t.urgentFen) ? t.urgentFen : 0) + bargainFen,
         '旧任务不能按新规则结算')
       if (mine && op === 'settleOne' && t.members.some(m => m.uid === p.member && m.settled)) return view(t)
       if (mine && ((op === 'settle' && t.state === 'DONE') || (op === 'cancel' && t.state === 'CANCELLED'))) return view(t)
@@ -520,6 +524,52 @@ function engine(store, uid, orderKey, time = Date.now) {
         check(desc || images.length || videos.length || docs.length, '请填写说明或者提交至少 1 个附件')
         me.proof = { desc, images, videos, docs, now }
         me.reason = ''
+      } else if (op === 'bargain') {
+        // 侠客在交凭证前向雇主提出一次涨价；仅写议价记录，不动冻结资金。
+        check(me && !me.proof && !me.settled, '已提交凭证或已结算，不能再议价')
+        check(now < t.at, '任务已截止，无法议价')
+        const toFen = Number(p.toFen)
+        const maxFen = Math.min(t.unitFen * 3, 100000)
+        check(Number.isSafeInteger(toFen) && toFen > t.unitFen && toFen <= maxFen,
+          '期望报酬须高于原价，且不超过原价 3 倍或 1000 元')
+        t.bargains = t.bargains || []
+        check(!t.bargains.some(b => b.uid === uid), '每个任务只能议价一次')
+        const note = text(p.note || '', 120, true)
+        const bid = 'B' + now.toString(36) + Math.floor(Math.random() * 1e6).toString(36)
+        const b = { id: bid, uid, fromFen: t.unitFen, toFen, note, at: now, status: 'PENDING' }
+        t.bargains.push(b)
+      } else if (op === 'bargainDecide') {
+        // 雇主单轮同意/拒绝。同意时只补冻这一位侠客的差额，不补收服务费。
+        check(mine, '只有发布者可以处理议价')
+        check(t.state === 'ACTIVE', '任务已结束')
+        const bid = validId(String(p.bargainId || ''))
+        t.bargains = t.bargains || []
+        const b = t.bargains.find(x => x.id === bid && x.status === 'PENDING')
+        check(b, '议价已处理或不存在')
+        const m = t.members.find(x => x.uid === b.uid)
+        check(m && !m.proof && !m.settled, '该侠客已提交凭证或已结算，议价自动失效')
+        if (p.accept === true) {
+          const diff = b.toFen - b.fromFen
+          check(Number.isSafeInteger(diff) && diff > 0, '议价金额不正确')
+          const a = await load(tx, t.owner)
+          check(available(a) >= diff, '可用余额不足，请先充值 ' + money(diff - available(a)) + ' 江湖币')
+          const src = portion(a, diff)
+          await post(tx, a, { paid: -src.paid, earned: -src.earned, taskHold: diff },
+            '议价补冻 · ' + label, id, now)
+          const paidPart = src.paid, earnedPart = src.earned
+          t.source = {
+            paid: (Number(t.source && t.source.paid) || 0) + paidPart,
+            earned: (Number(t.source && t.source.earned) || 0) + earnedPart
+          }
+          t.fen += diff
+          t.bargainFen = (Number(t.bargainFen) || 0) + diff
+          m.unitFen = b.toFen
+          b.status = 'ACCEPTED'
+        } else {
+          b.status = 'REJECTED'
+          b.reason = text(p.reason || '', 120, true)
+        }
+        b.handledAt = now
       } else if (op === 'reject') {
         const m = t.members.find(m => m.uid === p.member)
         check(mine && m && m.proof && !m.settled, '无法退回这份凭证')
@@ -559,7 +609,9 @@ function engine(store, uid, orderKey, time = Date.now) {
         const unpaid = t.members.filter(m => !m.settled)
         const payees = close ? unpaid : unpaid.filter(m => m.uid === p.member)
         check((close || payees.length === 1) && payees.every(m => m.proof), '请先核实领取记录和凭证')
-        const charge = payees.length * t.unitFen
+        // 议价同意的侠客按个人单价结算，其余仍按原单价；空缺名额按原单价退回。
+        const units = payees.map(m => m.unitFen || t.unitFen)
+        const charge = units.reduce((s, v) => s + v, 0)
         // 整单关闭时退回空缺名额报酬；加急费在任务完成时按 50/50 单独分配。
         const release = close ? (t.capacity - n) * t.unitFen : 0
         const publisher = await load(tx, uid)
@@ -574,9 +626,9 @@ function engine(store, uid, orderKey, time = Date.now) {
             '空缺名额解冻 · ' + label, id, now)
         }
         for (let i = 0; i < payees.length; ++i) {
-          payees[i].settled = t.unitFen
+          payees[i].settled = units[i]
           payees[i].settledAt = now
-          await post(tx, people[i], { earned: t.unitFen }, '任务收入 · ' + label, id, now)
+          await post(tx, people[i], { earned: units[i] }, '任务收入 · ' + label, id, now)
         }
         if (close || (t.capacity===n && t.members.every(m=>m.settled))) {
           await distributeUrgent(tx, t, id, now, label)

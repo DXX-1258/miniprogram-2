@@ -23,6 +23,7 @@ Page({
   onLoad(options = {}) {
     if (!options.taskId) return
     this.legacyDetail = options.legacy === '1'
+    this.focusBargainId = options.bargainId || ''
     this.setData({ detailId: options.taskId, proofUid: options.member || '' })
     wx.setNavigationBarTitle({ title: options.member ? '凭证详情' : '任务详情' })
   },
@@ -58,6 +59,7 @@ Page({
     if (uid && (!members.length || !members[0].proof)) return null
     // 新任务自带 peerName。旧记录缺失时只补查昵称，不读取头像。
     const missing = members.filter(m => !m.peerName).map(m => m.uid)
+      .concat((task.bargains || []).filter(b => !b.peerName).map(b => b.uid))
     const names = new Map()
     if (missing.length) {
       try {
@@ -69,25 +71,37 @@ Page({
         console.warn('暂时无法读取接单人昵称')
       }
     }
-    return { ...task, members: members.map(m => {
-      const { proof, ...info } = m
-      const name = String(m.peerName || names.get(m.uid) || '').trim()
-      // 微信不给真实昵称，没在个人资料里填过名字的一律显示成「侠客·末4位」
-      const display = name && name !== '微信用户' ? name : '侠客·' + String(m.uid || '').slice(-4)
-      const rating = starsOf(m.peerTrust)
-      return { ...info, peerName: display || '接单人 ' + (task.members.indexOf(m) + 1),
-        peerStars: rating.stars, peerAvgText: rating.avgText,
-        peerCount: Number(m.peerCount) || 0,
-        submitted: !!proof, proof: uid ? proof : null,
-        proofTime: uid && proof.now ? api.date(proof.now) : '' }
-    }) }
+    const nameOf = (rawUid, known) => {
+      const name = String(known || names.get(rawUid) || '').trim()
+      return name && name !== '微信用户' ? name : '侠客·' + String(rawUid || '').slice(-4)
+    }
+    return { ...task,
+      bargains: (task.bargains || []).map(b => ({
+        ...b,
+        peerName: nameOf(b.uid, b.peerName),
+        focus: !!this.focusBargainId && b.id === this.focusBargainId
+      })),
+      members: members.map(m => {
+        const { proof, ...info } = m
+        const rating = starsOf(m.peerTrust)
+        return { ...info, peerName: nameOf(m.uid, m.peerName),
+          peerStars: rating.stars, peerAvgText: rating.avgText,
+          peerCount: Number(m.peerCount) || 0,
+          submitted: !!proof, proof: uid ? proof : null,
+          proofTime: uid && proof.now ? api.date(proof.now) : '' }
+      }) }
   },
   // 卡片只保存摘要，接单人和凭证不传给列表视图。
   summary(t) {
     const { _id, legacy, taskClass, taskTitle, taskTime, taskAddr, taskBoyNum, taskGirlNum,
-      taskMoney, count, capacity, quota, mock } = t
+      taskMoney, count, capacity, quota, mock, bargains } = t
+    const pending = (bargains || []).filter(b => b.status === 'PENDING')
+    const first = pending[0]
     return { _id, legacy: !!legacy, taskClass, taskTitle: taskTitle || '', taskTime, taskAddr,
-      taskBoyNum, taskGirlNum, taskMoney, count, capacity, quota: quota || {}, mock: !!mock }
+      taskBoyNum, taskGirlNum, taskMoney, count, capacity, quota: quota || {}, mock: !!mock,
+      bargainPendingCount: pending.length,
+      bargainFirstName: first ? (first.peerName || '侠客') : '',
+      bargainFirstTo: first ? first.toText : '' }
   },
   async publishedDetail(openid, id) {
     if (this.legacyDetail) {
@@ -283,6 +297,41 @@ Page({
   },
   // 通知领取人。必须走 chat 云函数：chat_msg 集合已收紧为「仅管理端可读写」，
   // 客户端直接 db.collection("chat_msg").add() 会被拒绝
+  // 议价处理：同意时从可用余额补冻差额给该侠客，婉拒不产生任何资金变动
+  decideBargain(e) {
+    const { bargainId, accept } = e.currentTarget.dataset
+    const task = (this.data.taskList || [])[0]
+    if (!task || this.data.busy || !bargainId) return
+    const b = (task.bargains || []).find(x => x.id === bargainId && x.status === 'PENDING')
+    if (!b) return api.toast('议价已处理，请刷新')
+    const ok = accept === true || accept === 'true'
+    wx.showModal({
+      title: ok ? '同意这次调价？' : '婉拒这次调价？',
+      content: ok
+        ? '补冻 ' + b.diffText + ' 江湖币，仅 ' + b.peerName + ' 验收时按 ' + b.toText + ' 江湖币结算，不另收服务费；余额不足需先充值。'
+        : '婉拒后 ' + b.peerName + ' 仍可按原价 ' + b.fromText + ' 江湖币继续完成任务，不影响信誉。',
+      confirmText: ok ? '同意并补冻' : '确认婉拒',
+      cancelText: '再想想',
+      success: async r => {
+        if (!r.confirm) return
+        this.setData({ busy: true })
+        try {
+          await tasks.submit('bargainDecide', task, {
+            bargainId,
+            accept: ok,
+            reason: ok ? '' : '雇主暂不接受调价'
+          })
+          wx.showToast({ title: ok ? '已同意，差额已补冻' : '已婉拒', icon: 'success' })
+          await this.loadMyPublishTask()
+        } catch (err) {
+          api.error(err)
+          await this.loadMyPublishTask()
+        } finally {
+          this.setData({ busy: false })
+        }
+      }
+    })
+  },
   async notifyTaker(taskId, takerOpenid) {
     if (!takerOpenid) return
     await wx.cloud.callFunction({

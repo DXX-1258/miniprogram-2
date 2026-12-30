@@ -47,6 +47,25 @@
         </view>
       </view>
 
+      <!-- 议价卡片：侠客发起、雇主同意/婉拒都写同一会话，点击进对应处理页 -->
+      <view wx:elif="{{item.isBargain && item.bargain}}" class="task-card bargain-card"
+        data-taskid="{{item.bargain.taskId}}" data-bargainid="{{item.bargain.bargainId}}"
+        data-owner="{{item.bargain.isOwner}}" bindtap="goTaskCard" hover-class="task-card-hover">
+        <view class="tc-head">
+          <text class="tc-seal">{{item.bargain.seal}}</text>
+          <view class="tc-title-wrap">
+            <view class="tc-title">{{item.bargain.heading}}</view>
+            <view class="tc-sub">{{item.bargain.memberName}} ↔ {{item.bargain.ownerName}}</view>
+          </view>
+        </view>
+        <view class="tc-name">{{item.bargain.title}}</view>
+        <view class="tc-bargain-line">{{item.bargain.line}}</view>
+        <view class="tc-foot">
+          <text class="tc-money">{{item.bargain.status === 'PENDING' ? '等待雇主回复' : '报酬 ' + item.bargain.to + ' 江湖币'}}</text>
+          <text class="tc-time">{{item.bargain.timeText}} · {{item.bargain.isOwner && item.bargain.status === 'PENDING' ? '去处理 ›' : '查看详情 ›'}}</text>
+        </view>
+      </view>
+
       <!-- 对方消息：头像在左，白色气泡 -->
       <view wx:elif="{{!item.isSelf}}" class="msg-item other" id="msg-{{item.idx}}">
         <image class="avatar" src="{{item.avatar}}" mode="aspectFill"></image>

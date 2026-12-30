@@ -20,6 +20,7 @@
             <text class="content">女生人数：{{item.taskGirlNum}}人{{!item.legacy && item.taskGirlNum ? (item.quota.girlsLeft ? "（还缺 " + item.quota.girlsLeft + " 人）" : "（已满）") : ""}}</text>
           </block>
           <text class="content">报酬：{{item.legacy ? item.taskMoney : '每人 ' + item.taskMoney + ' 江湖币' + (item.mock ? '（模拟）' : '')}}</text>
+          <view class="bargain-alert" wx:if="{{item.bargainPendingCount}}">议价待处理 · {{item.bargainFirstName}} 期望 {{item.bargainFirstTo}} 江湖币 ›</view>
         </view>
       </view>
     </view>
@@ -84,6 +85,25 @@
   <block wx:else>
     <view class="task-item" wx:for="{{taskList}}" wx:key="_id">
       <view class="task-info"><text class="title">{{item.taskTitle || '旧任务'}}</text></view>
+      <!-- 议价申请：侠客交凭证前发起，雇主在此同意补冻或婉拒 -->
+      <view class="bargain-sec" wx:if="{{item.bargains && item.bargains.length}}">
+        <view class="proof-label">价格商量（{{item.bargains.length}}）</view>
+        <view wx:for="{{item.bargains}}" wx:for-item="b" wx:key="id"
+          class="bargain-card {{b.focus ? 'focus' : ''}} {{b.status === 'ACCEPTED' ? 'ok' : b.status === 'REJECTED' ? 'no' : ''}}">
+          <view class="bargain-row">
+            <text class="member-name">{{b.peerName}}</text>
+            <text class="bargain-badge">{{b.status === 'PENDING' ? '待处理' : b.status === 'ACCEPTED' ? '已同意' : '已婉拒'}}</text>
+          </view>
+          <view class="proof-meta">期望 {{b.toText}} 江湖币（原 {{b.fromText}}，补冻 +{{b.diffText}}）</view>
+          <view class="proof-meta" wx:if="{{b.note}}">理由：{{b.note}}</view>
+          <view class="proof-meta">{{b.atText}}</view>
+          <view class="proof-meta" wx:if="{{b.status === 'REJECTED' && b.reason}}">已回复：{{b.reason}}</view>
+          <view class="btn-row" wx:if="{{b.status === 'PENDING'}}">
+            <button class="jh-btn jh-btn-ghost" catchtap="decideBargain" data-bargainid="{{b.id}}" data-accept="false" disabled="{{busy}}">婉拒</button>
+            <button class="jh-btn red-btn" catchtap="decideBargain" data-bargainid="{{b.id}}" data-accept="true" disabled="{{busy}}">同意并补冻 {{b.diffText}}</button>
+          </view>
+        </view>
+      </view>
       <view class="status-bar">
         <text class="status-value">
           {{item.legacy ? (item.count ? '旧任务已领取' : '旧任务待领取') : !item.count ? '🔵任务待领取' : item.capacity > 1 ? '已领取 ' + item.count + '/' + item.capacity + '，已完成 ' + item.settled + ' 人' : item.ready ? '📥已收到凭证，待确认' : '🟡任务已被领取，等待提交凭证'}}

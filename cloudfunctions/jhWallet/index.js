@@ -17,7 +17,7 @@ const TASK = store.tableName(BASE_TASK), NOTICES = 'jh_notices', ADMIN_LOG = 'jh
 const REMIND_MS = 30 * 60 * 1000, ESCALATE_MS = 60 * 60 * 1000
 
 // 小程序通过 wx.cloud.callFunction 调用 jhWallet，data.op 决定业务分支。仅允许下面列出的操作。
-const business=['getProfile','saveProfile','wallet','list','orders','ledger','myNotices','publish','publishWithTitle','take','proof','reject','giveUp','cancel','settle','settleOne']
+const business=['getProfile','saveProfile','wallet','list','orders','ledger','myNotices','publish','publishWithTitle','take','proof','bargain','bargainDecide','reject','giveUp','cancel','settle','settleOne']
 const payment=['recharge','withdraw','query','resume','close']
 function ts(v) {
   if (!v) return 0
@@ -104,6 +104,60 @@ async function writeTaskCard(taskId, ownerUid, memberUid) {
       })
     }
   } catch (e) { console.warn('[jhWallet] 完成卡片写入失败', e.message) }
+}
+// 议价发起/结果都往「雇主 ↔ 侠客」会话写一张卡片，和任务完成卡片同款样式。
+async function writeBargainCard(t, b) {
+  try {
+    const ownerUid = t.owner, memberUid = b.uid
+    if (!ownerUid || !memberUid) return
+    // 同一议价同一状态重复写卡片时去重（网络重试、轮询叠加）
+    const dup = await db.collection('chat_msg')
+      .where({ taskId: t.id, type: 'bargainCard', bargainId: b.id, bargainStatus: b.status }).limit(1).get()
+    if ((dup.data || []).length) return
+    const users = store.usersInfo ? await store.usersInfo([ownerUid, memberUid]) : {}
+    const nameOf = uid => {
+      const raw = String((users[uid] || {}).name || '').trim()
+      return raw && raw !== '微信用户' ? raw : (uid === ownerUid ? '雇主' : '侠客·' + String(uid || '').slice(-4))
+    }
+    const payload = JSON.stringify({
+      taskId: t.id, title: String(t.desc || '').slice(0, 40), bargainId: b.id,
+      from: (Number(b.fromFen) / 100).toFixed(2), to: (Number(b.toFen) / 100).toFixed(2),
+      diff: ((Number(b.toFen) - Number(b.fromFen)) / 100).toFixed(2),
+      note: b.note || '', status: b.status, reason: b.reason || '',
+      ownerName: nameOf(ownerUid), memberName: nameOf(memberUid), ownerUid, memberUid,
+      now: Date.now()
+    })
+    const pending = b.status === 'PENDING'
+    const sendOpenid = pending ? memberUid : ownerUid
+    const receiveOpenid = pending ? ownerUid : memberUid
+    await db.collection('chat_msg').add({
+      data: {
+        sendOpenid, receiveOpenid, content: payload, type: 'bargainCard', taskId: t.id,
+        bargainId: b.id, bargainStatus: b.status, createTime: db.serverDate()
+      }
+    })
+    const summary = pending ? '[议价] ' + String(t.desc || '').slice(0, 30) :
+      '[议价' + (b.status === 'ACCEPTED' ? '已同意' : '已婉拒') + '] ' + String(t.desc || '').slice(0, 30)
+    const now = new Date()
+    const sid = convId(t.id, ownerUid, memberUid)
+    const exist = await db.collection('chat_session').doc(sid).get().catch(() => null)
+    if (exist && exist.data) {
+      await db.collection('chat_session').doc(sid).update({
+        data: {
+          lastContent: summary, lastTime: now, updateTime: now, lastSender: sendOpenid,
+          ['unreadMap.' + receiveOpenid]: db.command.inc(1)
+        }
+      })
+    } else {
+      await db.collection('chat_session').doc(sid).set({
+        data: {
+          taskId: t.id, userList: [ownerUid, memberUid],
+          lastContent: summary, lastTime: now, updateTime: now, lastSender: sendOpenid,
+          unreadMap: { [receiveOpenid]: 1 }, createTime: now
+        }
+      })
+    }
+  } catch (e) { console.warn('[jhWallet] 议价卡片写入失败', e.message) }
 }
 async function systemPush(event, taskId, member, extra) {
   try {
@@ -274,6 +328,7 @@ async function attachPeerTrust(tasks) {
   for (const t of tasks) {
     if (t.mine) (t.members || []).forEach(m => ids.add(m.uid))
     else if (t.owner) ids.add(t.owner)
+    ;(t.bargains || []).forEach(b => ids.add(b.uid))
   }
   if (!ids.size) return
   const users = await store.usersInfo(Array.from(ids))
@@ -289,6 +344,7 @@ async function attachPeerTrust(tasks) {
   for (const t of tasks) {
     if (t.mine) (t.members || []).forEach(m => Object.assign(m, trust(m.uid)))
     else if (t.owner) Object.assign(t, trust(t.owner))
+    ;(t.bargains || []).forEach(b => Object.assign(b, trust(b.uid)))
   }
 }
 
@@ -311,7 +367,7 @@ async function adminAction(op, p = {}) {
     params.unitFen = t.unitFen
     result = await walletEngine.act('settleOne', params)
     await writeNotice(member, { type: 'admin_settled', title: '平台人工验收通过',
-      desc: '平台已核验凭证并通过验收，报酬 ' + (t.unitFen / 100).toFixed(2) + ' 江湖币已发放到余额', taskId: id })
+      desc: '平台已核验凭证并通过验收，报酬 ' + ((m.unitFen || t.unitFen) / 100).toFixed(2) + ' 江湖币已发放到余额', taskId: id })
     await writeNotice(t.owner, { type: 'admin_settled', title: '平台已代验收任务',
       desc: '雇主超时未验收，平台人工客服已核验凭证并从冻结款支付报酬', taskId: id })
     await systemPush('adminSettled', id, member)
@@ -387,6 +443,14 @@ exports.main = async (event = {}) => {
     let data
     if (business.includes(op)) {
       data = await wallet.act(op, params)
+      // 议价发起/裁决成功后，往双方会话写一张议价卡片
+      if (op === 'bargain') {
+        const b = (data.bargains || []).find(x => x.uid === uid && x.status === 'PENDING')
+        if (b) await writeBargainCard(data, b)
+      } else if (op === 'bargainDecide') {
+        const b = (data.bargains || []).find(x => x.id === params.bargainId)
+        if (b) await writeBargainCard(data, b)
+      }
       // 验收成功后给雇主与接单人的会话写一张完成卡片
       if (op === 'settle' || op === 'settleOne') {
         let members = []

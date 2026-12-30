@@ -64,6 +64,29 @@
   </block>
   <view class="section">备注</view>
   <text class="body">{{task.taskRemark || '无'}}</text>
+  <!-- 仅当前领取人可议价：交凭证前 1 次，只准涨价，结果以私信卡片通知雇主 -->
+  <block wx:if="{{!task.legacy && task.joined && task.me}}">
+    <view class="section">价格商量</view>
+    <block wx:if="{{task.bargains.length}}">
+      <view class="bargain-box {{task.bargains[0].status === 'ACCEPTED' ? 'ok' : task.bargains[0].status === 'REJECTED' ? 'no' : ''}}">
+        <view class="bargain-top">
+          <text class="bargain-seal">{{task.bargains[0].status === 'PENDING' ? '议' : task.bargains[0].status === 'ACCEPTED' ? '成' : '拒'}}</text>
+          <view class="bargain-title-wrap">
+            <view class="bargain-title">{{task.bargains[0].status === 'PENDING' ? '议价已发给雇主' : task.bargains[0].status === 'ACCEPTED' ? '雇主已同意调价' : '雇主暂未接受调价'}}</view>
+            <view class="bargain-sub">期望 {{task.bargains[0].toText}} 江湖币（原 {{task.bargains[0].fromText}}，+ {{task.bargains[0].diffText}}）</view>
+          </view>
+        </view>
+        <view class="bargain-line" wx:if="{{task.bargains[0].note}}">理由：{{task.bargains[0].note}}</view>
+        <view class="bargain-line" wx:if="{{task.bargains[0].status === 'REJECTED' && task.bargains[0].reason}}">雇主回复：{{task.bargains[0].reason}}</view>
+        <view class="bargain-line" wx:if="{{task.bargains[0].status === 'ACCEPTED'}}">验收时按 {{task.bargains[0].toText}} 江湖币结算，不另收服务费。</view>
+        <view class="bargain-line" wx:if="{{task.bargains[0].status === 'PENDING'}}">雇主可在私信议价卡片或「我发布的任务」中处理。</view>
+      </view>
+    </block>
+    <block wx:elif="{{!task.myProofInfo && !task.me.settled && !task.expired}}">
+      <button class="jh-btn bargain-open" bindtap="openBargain">报酬不合适？向雇主提个价</button>
+      <view class="proof-help">每人每任务限 1 次，仅可提更高价（不超过原价 3 倍或 1000 元），提交凭证后不可再议。</view>
+    </block>
+  </block>
   <!-- 仅当前领取人的有效任务可交凭证，已提交时展示回执，退回后可重新编辑。 -->
   <block wx:if="{{!task.legacy && task.joined && task.me}}">
     <view class="section">任务凭证</view>
@@ -108,5 +131,25 @@
       <view class="proof-help">放弃后名额自动放开，赏金仍冻结在任务里，不影响信誉分。</view>
     </block>
   </block>
+</view>
+<!-- 议价弹窗 -->
+<view wx:if="{{bargainOpen}}" class="bargain-mask" bindtap="closeBargain"></view>
+<view wx:if="{{bargainOpen}}" class="bargain-modal">
+  <view class="bargain-modal-title">向雇主提议报酬</view>
+  <view class="bargain-modal-sub">原价 {{task.taskMoney}} 江湖币 · 每人每任务限 1 次</view>
+  <view class="bargain-field">
+    <text class="bargain-label">期望单价（江湖币）</text>
+    <input class="bargain-input" type="digit" maxlength="8" placeholder="{{task.taskMoney}} 以上" value="{{bargainPrice}}" bindinput="onBargainPrice" disabled="{{bargainBusy}}"/>
+  </view>
+  <view class="bargain-field">
+    <text class="bargain-label">理由（选填）</text>
+    <textarea class="bargain-textarea" maxlength="120" placeholder="简单说明为什么需要调整报酬" value="{{bargainNote}}" bindinput="onBargainNote" disabled="{{bargainBusy}}"/>
+  </view>
+  <view class="bargain-calc" wx:if="{{bargainDiff}}">差额 +{{bargainDiff}} 江湖币，由雇主补冻结，不另收服务费</view>
+  <view class="bargain-tip">提交后雇主会在私信收到议价卡片；同意前你不能提交凭证，雇主也可婉拒。</view>
+  <view class="bargain-btns">
+    <button class="jh-btn jh-btn-ghost" bindtap="closeBargain" disabled="{{bargainBusy}}">取消</button>
+    <button class="jh-btn jh-btn-primary" bindtap="submitBargain" loading="{{bargainBusy}}" disabled="{{bargainBusy}}">发送议价</button>
+  </view>
 </view>
 <view class="empty-tip" wx:else>{{message}}</view>
