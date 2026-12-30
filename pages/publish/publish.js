@@ -6,6 +6,31 @@ const feeSvc = require('../../services/fee')
 // 人数上限。发布页、services/publish.js 和云函数 jhWallet 三处必须一致
 const MAX_SEATS = 100
 
+// 物品规格：涉及取送物件时用来兜住最低赏金，避免取到手才发现是大件。
+// min 单位是分；小件 2 元、中件 3 元、大件 5 元。云端 jhWallet 会再校验一次，两边必须一致。
+// desc 只放最短的判据，卡片两列排布，字多了会挤。
+const PACKS = [
+  { key: 'none', name: '不涉及物品', min: 0, minText: '不限', desc: '排队 / 打印 / 占座' },
+  { key: 'small', name: '小件', min: 200, minText: '≥2元', desc: '≤30cm · ≤2kg' },
+  { key: 'mid', name: '中件', min: 300, minText: '≥3元', desc: '30–60cm · 2–10kg' },
+  { key: 'large', name: '大件', min: 500, minText: '≥5元', desc: '>60cm · 需爬楼' }
+]
+
+// 标题下的快捷类型：点了就切对应的表单形态
+// spec=true 取送物品，展开规格选择；false 无实物，收起规格；fill 是点完回填到标题的文案
+const PRESETS = [
+  { key: 'pick', name: '代取快递', spec: true, fill: '代取快递' },
+  { key: 'send', name: '代送物品', spec: true, fill: '代送物品' },
+  { key: 'buy', name: '代买跑腿', spec: true, fill: '代买跑腿' },
+  { key: 'queue', name: '代排队', spec: false, fill: '代排队' },
+  { key: 'print', name: '代打印', spec: false, fill: '代打印' },
+  { key: 'other', name: '其他', spec: null, fill: '' }
+]
+// 命中这些词就提示可能是大件。只提示不拦发布，避免误判卡住发布
+const BIG_WORDS = ['猫砂', '狗粮', '猫粮', '一箱', '整箱', '矿泉水', '饮用水', '桶装水', '大米',
+  '纸巾', '被子', '被褥', '床垫', '行李箱', '收纳箱', '收纳盒', '显示器', '主机', '机箱',
+  '椅子', '桌子', '书箱', '洗衣机', '风扇', '衣架', '饮料']
+
 // 名额统一按 0 到上限的整数处理，避免手输出现小数或负数
 function seat(n) {
   const v = Number(n)
@@ -43,6 +68,17 @@ Page({
     // 描述配图 / 地点实景图，只存上传成功后的云文件编号
     taskImages: [],
     addrImages: [],
+    // 物品规格：none 不涉及 / small 小件 / mid 中件 / large 大件
+    // packVisible 由标题下的快捷类型控制，选「代取快递」等才展开
+    packs: PACKS,
+    packSize: 'none',
+    packVisible: false,
+    packNote: '',
+    sizeWarn: '',
+    presets: PRESETS,
+    presetKey: '',
+    titleValue: '',
+    moneyPlaceholder: '请填写赏金金额（整数）',
     descUploading: false,
     addrUploading: false,
     submitting: false,
@@ -179,13 +215,78 @@ Page({
   },
 
   // 文本输入：只记录，不 setData
-  onTitleInput(e) { this._f.title = e.detail.value },
+  onTitleInput(e) {
+    this._f.title = e.detail.value
+    // 用户自己改标题后，快捷类型的选中态就不再对应了
+    if (this.data.presetKey) this.setData({ presetKey: '' })
+  },
   onDescInput(e) { this._f.desc = e.detail.value },
   onAddrInput(e) { this._f.addr = e.detail.value },
   onNoteInput(e) { this._f.remark = e.detail.value },
   onRewardInput(e) { this._f.money = e.detail.value },
   // 键盘收起时再算一次冻结总额，避免边打字边重排
   onRewardBlur() { this.refresh() },
+
+  /* ------------------------- 标题快捷类型 ------------------------- */
+  // 点「代取快递」这类小方块：回填标题、决定描述区里要不要出现物品规格
+  onPresetTap(e) {
+    const key = e.currentTarget.dataset.key
+    const preset = PRESETS.find(p => p.key === key)
+    if (!preset) return
+    const patch = { presetKey: key }
+    // 标题为空才回填，避免覆盖用户已经写好的内容
+    if (preset.fill && !String(this._f.title || '').trim()) {
+      patch.titleValue = preset.fill
+      this._f.title = preset.fill
+    }
+    if (preset.spec === true) {
+      // 取送物品：展开规格，且必须先选一档（默认不预设，避免默认「不涉及」误导）
+      patch.packVisible = true
+      patch.packSize = this.data.packVisible ? this.data.packSize : ''
+    } else if (preset.spec === false) {
+      // 排队、打印这类没有实物：收起规格，按「不涉及物品」发布
+      patch.packVisible = false
+      patch.packSize = 'none'
+    } else {
+      // 其他：展开规格让用户自己判断
+      patch.packVisible = true
+      patch.packSize = ''
+    }
+    this.setData(patch, () => {
+      this.refresh()
+      this.scanPackWords()
+    })
+  },
+
+  /* ------------------------- 物品规格 ------------------------- */
+  // 当前规格的最低价（分）。未选或 none 返回 0，表示不限制
+  packMin() {
+    const hit = PACKS.find(p => p.key === this.data.packSize)
+    return hit ? hit.min : 0
+  },
+
+  onPackChange(e) {
+    const key = e.currentTarget.dataset.key
+    if (!key || key === this.data.packSize) return
+    this.setData({ packSize: key }, () => {
+      this.refresh()
+      this.scanPackWords()
+    })
+  },
+
+  // 标题/描述里出现大件关键词时给一句提醒。键盘收起时才算，避免打字过程中页面重排
+  onPackScan() { this.scanPackWords() },
+
+  scanPackWords() {
+    if (this.data.packSize === 'large') {
+      if (this.data.sizeWarn) this.setData({ sizeWarn: '' })
+      return
+    }
+    const text = (this._f.title || '') + ' ' + (this._f.desc || '')
+    const hit = BIG_WORDS.filter(w => text.indexOf(w) >= 0)
+    const warn = hit.length ? '「' + hit[0] + '」可能是大件，建议改选大件（最低 5 元）' : ''
+    if (warn !== this.data.sizeWarn) this.setData({ sizeWarn: warn })
+  },
 
   onDateChange(e) { this.setData({ date: e.detail.value }) },
   onTimeChange(e) { this.setData({ time: e.detail.value }) },
@@ -218,12 +319,19 @@ Page({
     const urgentFen = this.data.taskUrgent ? Math.max(0, Number(this.data.urgentFen) || 0) * 100 : 0
     const rewardFen = money * p.count
     const info = rewardFen > 0 ? feeSvc.summary('fast', rewardFen, urgentFen) : null
+    // 物品规格决定最低赏金，金额输入框的提示也跟着变
+    const pack = PACKS.find(x => x.key === this.data.packSize) || { min: 0, name: '' }
+    const packNote = pack.min ? pack.name + '每人赏金最低 ' + (pack.min / 100) + ' 元' : ''
     this.setData({
       quotaText: p.text,
       countText: p.count ? p.count + ' 人' : '未设置人数',
       totalText: info ? info.payText : '—',
       feeText: info ? ' · 含加急费 ' + info.urgentText + '、服务费 ' + info.feeAmountText : '',
-      feeInfo: info
+      feeInfo: info,
+      packNote,
+      moneyPlaceholder: pack.min
+        ? '请填写赏金金额（最低 ' + (pack.min / 100) + ' 元）'
+        : '请填写赏金金额（整数）'
     })
   },
 
@@ -242,6 +350,7 @@ Page({
       taskAddr: this._f.addr || '',
       taskMoney: this._f.money || '',
       taskRemark: this._f.remark || '',
+      packSize: this.data.packSize,
       taskBoyNum: p.boys,
       taskGirlNum: p.girls,
       urgentFen: this.data.taskUrgent ? urgentFen : 0
@@ -259,6 +368,15 @@ Page({
     if (!p.count) return api.toast('请至少安排 1 个名额')
     if (form.taskType === 'multi' && p.count > MAX_SEATS) return api.toast('合计最多 ' + MAX_SEATS + ' 人')
     if (!String(form.taskMoney).trim()) return api.toast('请填写报酬')
+    // 选了取送类任务就必须挑一档规格，否则没法判断最低价
+    if (this.data.packVisible && !this.data.packSize) return api.toast('请选择物品规格')
+    // 物品规格对应的最低赏金，低于门槛直接拦住（云端还会再校验一次）
+    const moneyFen = api.parse(String(form.taskMoney).trim())
+    const packMin = this.packMin()
+    if (packMin && moneyFen < packMin) {
+      const pack = PACKS.find(x => x.key === this.data.packSize) || {}
+      return api.toast((pack.name || '该规格') + '每人赏金最低 ' + (packMin / 100) + ' 元')
+    }
 
     this._lock = true
     this.setData({ submitting: true })

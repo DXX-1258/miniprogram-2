@@ -50,6 +50,13 @@
 .member-summary.submitted { background: var(--bamboo-soft); color: var(--bamboo); }
 .member-pressed { opacity: .75; }
 .member-name { flex: 1; min-width: 0; word-break: break-all; font-size: 30rpx; font-weight: bold; }
+/* 名字 + 星级：星星直接跟在名字后面，一眼看出这人的评价水平 */
+.member-id { display: flex; align-items: center; flex-wrap: wrap; gap: 10rpx; min-width: 0; }
+.member-id .member-name { flex: 0 1 auto; }
+.name-stars { display: flex; align-items: baseline; gap: 6rpx; }
+.star-on { font-size: 24rpx; color: #d8a12a; letter-spacing: 1rpx; }
+.star-num { font-size: 21rpx; color: var(--ink-3); }
+.name-stars.none { font-size: 21rpx; color: var(--ink-3); }
 .member-status { flex-shrink: 0; font-size: 26rpx; }
 .member-arrow { font-size: 40rpx; line-height: 1; }
 .member-links {
@@ -57,6 +64,8 @@
   padding: 0 8rpx; font-size: 24rpx; color: var(--bamboo); line-height: 68rpx;
 }
 .peer-link { color: var(--cinnabar); padding: 14rpx 0 14rpx 12rpx; }
+/* 名片入口：整块可点，点击区比原来只点文字大得多 */
+.peer-line { display: flex; align-items: center; color: var(--bamboo); padding-right: 16rpx; }
 .contact { margin-left: auto; padding: 0 0 0 12rpx; }
 .proof-heading { margin: 20rpx 0; }
 .proof-state { font-size: 26rpx; color: var(--bamboo); }

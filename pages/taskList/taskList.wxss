@@ -109,6 +109,14 @@
   border-radius: 6rpx;
 }
 .mode-tag.online { color: var(--gold); background: #f6efdf; }
+/* 物品规格：接单前就能看到是不是大件，避免取到手才发现 */
+.pack-tag {
+  padding: 4rpx 12rpx;
+  font-size: 22rpx;
+  color: #8a5a12;
+  background: #fdf3df;
+  border-radius: 6rpx;
+}
 /* 急令：朱砂令旗横幅 + 朱砂描边，在列表里一眼识别 */
 .task-item.urgent {
   border: 2rpx solid var(--cinnabar);

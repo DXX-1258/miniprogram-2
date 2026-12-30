@@ -36,8 +36,11 @@ async function ensureUser(uid) {
 function publicUser(u) {
   if (!u) return null
   const score = Number(u.trustScore)
+  // 微信不给真实昵称，没填过资料的人名字是「微信用户」。统一换成「侠客·末4位」
+  const raw = String(u.name || '').trim()
+  const name = raw && raw !== '微信用户' ? raw : '侠客·' + String(u._openid || u._id || '').slice(-4)
   return {
-    name: u.name || '微信用户',
+    name,
     avatar: u.avatar || '',
     intro: u.intro || '',
     gender: u.gender || '',
