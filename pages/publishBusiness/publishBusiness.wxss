@@ -45,6 +45,12 @@
 }
 .scope-tag.locked { color: var(--bamboo); background: var(--bamboo-soft); }
 .scope-note { margin: 10rpx 2rpx 0; font-size: 22rpx; line-height: 1.55; color: var(--ink-3); }
+/* 发布费用明细 */
+.fee-box { margin-top: 14rpx; padding: 14rpx 18rpx; background: var(--paper-deep); border: 1rpx solid var(--line); border-radius: 12rpx; font-size: 22rpx; color: var(--ink-2); }
+.fee-row { display: flex; justify-content: space-between; gap: 16rpx; line-height: 1.7; }
+.fee-total { margin-top: 6rpx; padding-top: 8rpx; border-top: 1rpx dashed var(--line); color: var(--ink); font-weight: bold; font-size: 24rpx; }
+.fee-total text:last-child { color: var(--cinnabar); }
+.fee-note { margin-top: 6rpx; color: var(--ink-3); font-size: 20rpx; line-height: 1.5; }
 
 /* 任务形式选择 */
 .mode-row { display: flex; gap: 16rpx; }

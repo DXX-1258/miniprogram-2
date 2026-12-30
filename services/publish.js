@@ -1,5 +1,6 @@
 const api = require('./api')
 const user = require('./user')
+const feeSvc = require('./fee')
 
 // 订阅消息是增强功能，模块异常时不影响发布
 let subscribe = null
@@ -27,7 +28,10 @@ module.exports = async function publish(category, data) {
   const urgent = data.taskUrgent === true
   const urgentFen = urgent ? Math.round(Number(data.urgentFen) || 0) * 100 : 0
   if (urgent && (urgentFen < 100 || urgentFen > 100000)) return api.toast('加急费请填 1 至 1000 江湖币')
-  if (unitFen * count + urgentFen > 99999999) return api.toast('冻结总额不能超过 999999.99 江湖币，请调低单价、人数或加急费')
+  const rewardFen = unitFen * count
+  const feeFen = feeSvc.feeOf(category, rewardFen)
+  const payFen = rewardFen + urgentFen + feeFen
+  if (payFen > 99999999) return api.toast('实付总额不能超过 999999.99 江湖币，请调低单价、人数或加急费')
 
   // 任务形式：线上全国可见、线下按城市/学校筛选。
   // 城市和学校是两个独立维度，可以都填，也可以只填一个，但不能都不填。
@@ -70,9 +74,13 @@ module.exports = async function publish(category, data) {
   const peopleText = single
     ? '单人任务（' + (limit === 'any' ? '性别不限' : limit === 'boy' ? '只限男生' : '只限女生') + '）'
     : '每人 ' + api.money(unitFen) + ' × ' + count + ' 人'
-  const urgentText = urgent ? '，加急费 ' + (urgentFen / 100) : ''
-  const msg = peopleText + '，共冻结 ' + api.money(unitFen * count + urgentFen) + ' 江湖币。' +
-    (single ? '' : '空缺名额结算时解冻。') + '\n' + scopeText + urgentText + '。'
+  const detail = [
+    peopleText + '，报酬小计 ' + api.money(rewardFen) + ' 江湖币',
+    urgent ? '加急费 ' + api.money(urgentFen) + ' 江湖币（50% 给接单侠客，50% 归平台）' : '',
+    '平台服务费 ' + api.money(feeFen) + ' 江湖币（' + feeSvc.RULE_TEXT[category] + '；侠客不抽成，无人领取取消全退）',
+    '本次实付 ' + api.money(payFen) + ' 江湖币' + (single ? '' : '，空缺名额结算时解冻')
+  ].filter(Boolean).join('\n')
+  const msg = detail + '\n' + scopeText + '。'
   if (!await api.confirm(api.mock ? '确认发布并冻结模拟余额' : '确认发布并冻结', msg)) return false
 
   // 发布后要收「有人领取」「凭证待验收」，先把订阅额度拿到；用户拒绝也能继续发布
@@ -95,7 +103,7 @@ module.exports = async function publish(category, data) {
       wx.setStorageSync('jh_last_publish', {
         id: result && result.id, title, category,
         taskMode, city, school, boys, girls, unitFen, single, urgent, urgentFen,
-        fen: unitFen * count + urgentFen, date: data.date, time: data.time,
+        fen: unitFen * count + urgentFen, feeFen, payFen, date: data.date, time: data.time,
         at: Date.now()
       })
     } catch (e) {}

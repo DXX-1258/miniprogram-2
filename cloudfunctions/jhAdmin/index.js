@@ -11,6 +11,8 @@ const P = prefix => MODE === 'mock' ? 'jh_mock_' + prefix : 'jh_' + prefix
 const USERS = 'users', SUGGESTIONS = 'suggestion', REVIEWS = 'jh_reviews'
 const TASKS = P('tasks'), ACC = P('accounts'), LOG = P('ledger'), ORDER = P('orders')
 const NOTICES = 'jh_notices', ADMIN_LOG = 'jh_admin_log', CHAT = 'jh_chat'
+const PLATFORM = '__PLATFORM__'
+const CATEGORY_NAME = { fast: '快令', art: '艺令', business: '商令' }
 const REMIND_MS = 30 * 60 * 1000, ESCALATE_MS = 60 * 60 * 1000
 
 function fail(msg) { const e = new Error(msg); e.business = true; throw e }
@@ -125,6 +127,35 @@ async function enrichTasks(rows) {
 }
 
 // ---------------- 数据总览 ----------------
+// 平台收入统计：只来自 __PLATFORM__ 账本，不混入用户余额。
+async function platformStats() {
+  const acc = await db.collection(ACC).doc(PLATFORM).get().catch(() => null)
+  const a = acc && acc.data
+  const logs = []
+  for (let s = 0; s < 1000; s += 100) {
+    const page = await getPage(LOG, s, 100, 'now', { owner: PLATFORM })
+    logs.push(...page)
+    if (page.length < 100) break
+  }
+  const byCategory = { fast: 0, art: 0, business: 0 }
+  let feeTotal = 0, urgentTotal = 0, refundTotal = 0, today = 0
+  const d0 = dayKey(Date.now())
+  for (const l of logs) {
+    const v = Number(l.delta) || 0
+    const title = String(l.title || '')
+    if (dayKey(ts(l.now)) === d0 && v > 0) today += v
+    if (title.includes('服务费退还')) refundTotal += -v
+    else if (title.includes('平台服务费')) {
+      feeTotal += v
+      for (const k of Object.keys(byCategory)) if (title.includes(CATEGORY_NAME[k])) byCategory[k] += v
+    } else if (title.includes('加急分成')) urgentTotal += v
+  }
+  return {
+    total: (Number(a && a.paid) || 0) + (Number(a && a.earned) || 0),
+    feeTotal, urgentTotal, refundTotal, today, byCategory, count: logs.length
+  }
+}
+
 async function overview() {
   const now = Date.now()
   const [userTotal, verified, pendingVerify, taskTotal, taskActive, taskDone, taskCancelled,
@@ -144,7 +175,7 @@ async function overview() {
     getPage(LOG, 0, 200, 'now'),
     getPage(TASKS, 0, 100, 'now')
   ])
-  const balance = accounts.reduce((a, x) => ({
+  const balance = accounts.filter(x => x.id !== PLATFORM).reduce((a, x) => ({
     paid: a.paid + (Number(x.paid) || 0),
     earned: a.earned + (Number(x.earned) || 0),
     taskHold: a.taskHold + (Number(x.taskHold) || 0),
@@ -186,6 +217,7 @@ async function overview() {
     tasks: { total: taskTotal, active: taskActive, done: taskDone, cancelled: taskCancelled,
       waitingProof, remindCount, escalateCount, escalated: Math.max(escalatedCount, escalateCount) },
     fund: Object.assign(balance, { total: balance.paid + balance.earned + balance.taskHold + balance.outHold }),
+    platform: await platformStats(),
     suggest: { pending: suggestPending, done: suggestDone },
     chat: { pending: (await db.collection(CHAT).where({ unreadAdmin: _.gt(0) }).count().catch(() => ({ total: 0 }))).total || 0 },
     reviews: { total: reviewRows.length, avgStars },
@@ -366,9 +398,10 @@ async function fundList(params) {
   const q = String(params.q || '').trim().toLowerCase()
   const col = kind === 'accounts' ? ACC : kind === 'orders' ? ORDER : LOG
   const sort = kind === 'orders' ? 'now' : kind === 'accounts' ? 'seq' : 'now'
-  const raw = await getPage(col, skip, 100, sort)
+  const raw = await getPage(col, skip, 100, sort, kind === 'platform' ? { owner: PLATFORM } : {})
   const matched = []
   for (const r of raw) {
+    if (kind === 'accounts' && r.id === PLATFORM) continue
     if (q && !([r.id, r.owner, r.title, r.ref, r.kind, r.status].join(' ').toLowerCase().includes(q))) continue
     matched.push(r)
     if (matched.length === 20) break
@@ -376,7 +409,7 @@ async function fundList(params) {
   const users = await userMap(matched.map(r => r.owner))
   return {
     rows: matched.map(r => Object.assign({}, r, {
-      name: (users[r.owner] && users[r.owner].name) || '微信用户',
+      name: r.owner === PLATFORM || r.id === PLATFORM ? '平台收入' : ((users[r.owner] && users[r.owner].name) || '微信用户'),
       now: ts(r.now)
     })),
     nextSkip: skip + raw.length, hasMore: raw.length === 100

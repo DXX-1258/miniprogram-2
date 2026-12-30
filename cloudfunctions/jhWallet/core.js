@@ -1,7 +1,27 @@
 // 金额一律按整数分记账。模拟和正式通道共用校验及事务规则，资金分别存放。
 // ACC 保存当前账户，LOG 保存逐笔流水，TASK 保存任务，ORDER 保存充值和提现订单。
 const ACC = 'jh_accounts', LOG = 'jh_ledger', TASK = 'jh_tasks', ORDER = 'jh_orders'
+// 平台收入账户：服务费与加急分成记在这里，不混入用户余额统计，也不开放提现。
+const PLATFORM = '__PLATFORM__'
 const LIMIT = 99999999
+const CATEGORY_NAME = { fast: '快令', art: '艺令', business: '商令' }
+const FEE_RULE = {
+  fast: '报酬 20%，封顶 10 元',
+  art: '报酬 10%，封顶 20 元',
+  business: '≤50 元收 3 元；50~200 元 10%；>200 元封顶 30 元'
+}
+// 平台服务费按整单报酬总额（不含加急费）向雇主收取，侠客端 0 抽成。单位：分。
+function feeOf(category, rewardFen) {
+  check(['fast','art','business'].includes(category), '任务类型不正确')
+  check(Number.isSafeInteger(rewardFen) && rewardFen > 0, '报酬金额不正确')
+  let fee
+  if (category === 'fast') fee = Math.round(rewardFen * 0.2)
+  else if (category === 'art') fee = Math.round(rewardFen * 0.1)
+  else if (rewardFen <= 5000) fee = 300
+  else fee = Math.round(rewardFen * 0.1)
+  const cap = category === 'fast' ? 1000 : category === 'art' ? 2000 : 3000
+  return Math.min(fee, cap)
+}
 // 业务校验失败就抛出异常，事务会放弃本次写入。页面可展示这里给出的提示。
 function check(ok, message) {
   if (!ok) { const e = new Error(message); e.business = true; throw e }
@@ -63,6 +83,51 @@ async function post(tx, a, change, title, ref, now) {
   await tx.put(ACC, a.id, a)
   await tx.put(LOG, log.id, log)
 }
+// 从任务冻结款释放时，按发布时资金来源（充值款/任务收入）的比例返还，累计不超过原充值部分。
+function splitRelease(t, fen) {
+  const base = Number(t.fen) || fen
+  const totalPaid = Number(t.source && t.source.paid) || 0
+  const target = Math.round(fen * totalPaid / base)
+  const paid = Math.max(0, Math.min(fen, Math.min(target, totalPaid - (Number(t.releasedPaid) || 0))))
+  t.releasedPaid = (Number(t.releasedPaid) || 0) + paid
+  return { paid, earned: fen - paid }
+}
+// 任务完成时分配加急费：50% 均分给已结算侠客，余下（含平分零头）归平台。仅执行一次。
+async function distributeUrgent(tx, t, id, now, label) {
+  const urgentFen = Number(t.urgentFen) || 0
+  if (!urgentFen || t.urgentSettled) return
+  t.urgentSettled = true
+  const settled = t.members.filter(m => m.settled)
+  const workerTotal = settled.length ? Math.ceil(urgentFen / 2) : 0
+  const per = settled.length ? Math.floor(workerTotal / settled.length) : 0
+  const workerActual = per * settled.length
+  const platformPart = urgentFen - workerActual
+  const publisher = await load(tx, t.owner)
+  if (platformPart) {
+    // 这部分冻结款直接划给平台，不返还雇主可用余额。
+    await post(tx, publisher, { taskHold: -platformPart }, '加急分成划出 · ' + label, id, now)
+    const pacc = await load(tx, PLATFORM)
+    await post(tx, pacc, { paid: platformPart }, '加急分成 · 平台 · ' + label, id, now)
+  }
+  for (let i = 0; i < settled.length && per > 0; ++i) {
+    const w = await load(tx, settled[i].uid)
+    await post(tx, w, { earned: per }, '加急奖励 · ' + label, id, now)
+    await post(tx, publisher, { taskHold: -per }, '加急奖励支出 · ' + label, id, now)
+  }
+}
+// 无人结算而关闭任务时，把发布时收的平台服务费按原资金来源退回雇主。
+async function refundFee(tx, t, id, now, label) {
+  const fee = Number(t.feeFen) || 0
+  if (!fee || t.feeRefunded) return
+  t.feeRefunded = true
+  const src = t.feeSource || { paid: fee, earned: 0 }
+  const pacc = await load(tx, PLATFORM)
+  await post(tx, pacc, { paid: -(Number(src.paid) || 0), earned: -(Number(src.earned) || 0) },
+    '服务费退还 · ' + label, id, now)
+  const a = await load(tx, t.owner)
+  await post(tx, a, { paid: Number(src.paid) || 0, earned: Number(src.earned) || 0 },
+    '取消退还服务费 · ' + label, id, now)
+}
 // 仅返回页面展示订单所需的字段，资金来源等内部数据保留在账本里。
 function summary(o) {
   if (!o) return null
@@ -121,8 +186,8 @@ function publicTask(t, uid, gender = '') {
     boys: t.boys, girls: t.girls, single: t.single === true, fen: t.fen, count, mine, joined: !!me, members, me: me || null,
     taskMode: t.taskMode === 'online' ? 'online' : 'offline', city: t.city || '',
     school: t.taskMode === 'online' ? '' : (t.school || ''),
-    // 加急标识和加急费；配图只在详情视图下发，列表不带
-    taskUrgent: t.taskUrgent === true, urgentFen: t.urgentFen || 0,
+    // 加急标识和加急费、平台服务费；配图只在详情视图下发，列表不带
+    taskUrgent: t.taskUrgent === true, urgentFen: t.urgentFen || 0, feeFen: t.feeFen || 0,
     // 物品规格：none/small/mid/large，旧任务没有这个字段
     packSize: t.packSize || '',
     taskImages: Array.isArray(t.taskImages) ? t.taskImages : [],
@@ -299,16 +364,18 @@ function engine(store, uid, orderKey, time = Date.now) {
     check([boys,girls].every(n => Number.isInteger(n) && n >= 0) && capacity > 0 && capacity <= 100,
       '每个任务合计需要 1 至 100 人')
     check(!single || boys + girls === 1 || boys + girls === 2, '单人任务的人数设置不正确')
-    // 加急：urgentFen 是加急费（分），1 至 1000 江湖币，和报酬一起冻结。
-    // 加急费没有平台账户可收，任务结束（结算或取消）时按原资金来源退回发布者。
+    // 加急：urgentFen 是加急费（分），1 至 1000 江湖币，随报酬一起冻结。
+    // 任务完成时 50% 均分给已结算侠客，50%（含零头）归平台；无人领取取消则全额退回雇主。
     const urgent = p.urgent === true || p.taskUrgent === true
     let urgentFen = 0
     if (urgent) {
       urgentFen = Number(p.urgentFen)
       check(Number.isSafeInteger(urgentFen) && urgentFen >= 100 && urgentFen <= 100000, '加急费请填 1 至 1000 江湖币')
     }
-    const fen = amount(unitFen * capacity + urgentFen)
     check(['fast','art','business'].includes(category), '任务类型不正确')
+    const rewardFen = amount(unitFen * capacity)
+    const feeFen = feeOf(category, rewardFen)
+    const fen = amount(rewardFen + urgentFen)
     const now = time()
     // 新版发布必须填写标题。旧版发布和旧任务补冻允许没有标题，仍按原字段核对重试。
     const title = typeof p.title === 'string' ? p.title.trim() : ''
@@ -320,7 +387,7 @@ function engine(store, uid, orderKey, time = Date.now) {
     const school = taskMode === 'offline' ? text(p.school || '', 20, true) : ''
     check(taskMode === 'online' || city || school, '请至少选择所在城市或所在学校')
     const fields = { desc: text(p.desc, 300), addr: text(p.addr, 120), remark: text(p.remark || '', 300, true),
-      date: text(p.date, 10), time: text(p.time, 5), category, boys, girls, unitFen, fen, taskMode }
+      date: text(p.date, 10), time: text(p.time, 5), category, boys, girls, unitFen, fen, feeFen, taskMode }
     if (city) fields.city = city
     if (school) fields.school = school
     if (title) fields.title = title
@@ -367,14 +434,25 @@ function engine(store, uid, orderKey, time = Date.now) {
       const members = legacy ? await legacy.readMembers(tx) : []
       check(at > now || members.length > 0, '任务时间须晚于当前时间')
       const a = await load(tx, uid)
-      const source = portion(a, fen)
-      // 任务和冻结流水一起提交。如果余额不够或写入失败，任务不会发布。
-      const t = { id, owner: uid, ...fields, now, at, capacity, source, state: 'ACTIVE', open: true,
+      const total = fen + feeFen
+      const src = portion(a, total)
+      // 冻结额优先用充值款，服务费占用剩余部分；两部分的来源分别记录，取消时可原路退还。
+      const holdPaid = Math.min(src.paid, fen)
+      const holdEarned = fen - holdPaid
+      const feeSource = { paid: src.paid - holdPaid, earned: src.earned - holdEarned }
+      const source = { paid: holdPaid, earned: holdEarned }
+      // 任务、冻结流水与平台服务费在同一事务内提交。余额不够或写入失败则全部回滚。
+      const t = { id, owner: uid, ...fields, now, at, capacity, source, feeSource, state: 'ACTIVE', open: true,
         members, participants: members.map(m => m.uid), version: 1 }
       if (legacy) t.legacyId = legacy.originalId
       t.open = seats(t).open
-      await post(tx, a, { paid: -source.paid, earned: -source.earned, taskHold: fen },
+      await post(tx, a, { paid: -src.paid, earned: -src.earned, taskHold: fen },
         '发布冻结 · ' + fields.desc.slice(0, 26), id, now)
+      if (feeFen) {
+        const pacc = await load(tx, PLATFORM)
+        await post(tx, pacc, { paid: feeSource.paid, earned: feeSource.earned },
+          '平台服务费 · ' + CATEGORY_NAME[category] + ' · ' + fields.desc.slice(0, 20), id, now)
+      }
       await tx.put(TASK, id, t)
       return view(t)
     })
@@ -439,19 +517,20 @@ function engine(store, uid, orderKey, time = Date.now) {
         const a = await load(tx, uid)
         const src = t.source || { paid: t.fen, earned: 0 }
         await post(tx, a, { ...src, taskHold: -t.fen }, '取消解冻 · ' + label, id, now)
+        await refundFee(tx, t, id, now, label)
         t.state = 'CANCELLED'
       } else if (op === 'adminClose') {
-        // 后台强制关闭：已结算款不动，剩余冻结款按原资金来源退回发布者，不向未结算侠客付款。
+        // 后台强制关闭：已结算款不动，加急费按已结算情况分配，其余冻结款按原资金来源退回发布者。
         check(admin, '仅管理后台可强制关闭任务')
         const settledFen = t.members.reduce((s, m) => s + (Number(m.settled) || 0), 0)
-        const remainHold = Math.max(0, t.fen - settledFen)
-        const a = await load(tx, t.owner)
-        // 早期任务可能没有 source 字段，默认按充值余额冻结处理，避免后台强制关闭时报服务异常
-        const src = t.source || { paid: remainHold, earned: 0 }
-        const paid = Math.min(Number(src.paid) || 0, remainHold)
-        const earned = remainHold - paid
+        if (settledFen > 0) await distributeUrgent(tx, t, id, now, label)
+        else await refundFee(tx, t, id, now, label)
+        const urgentOut = t.urgentSettled ? (Number(t.urgentFen) || 0) : 0
+        const remainHold = Math.max(0, t.fen - settledFen - urgentOut)
         if (remainHold) {
-          await post(tx, a, { taskHold: -remainHold, paid, earned },
+          const a = await load(tx, t.owner)
+          const rel = splitRelease(t, remainHold)
+          await post(tx, a, { taskHold: -remainHold, ...rel },
             '平台强制关闭 · 解冻 ' + money(remainHold), id, now)
         }
         t.state = 'CANCELLED'
@@ -468,9 +547,8 @@ function engine(store, uid, orderKey, time = Date.now) {
         const payees = close ? unpaid : unpaid.filter(m => m.uid === p.member)
         check((close || payees.length === 1) && payees.every(m => m.proof), '请先核实领取记录和凭证')
         const charge = payees.length * t.unitFen
-        // 整单关闭时，剩余名额报酬和加急费一起退回发布者
-        const urgentFen = Number.isSafeInteger(t.urgentFen) ? t.urgentFen : 0
-        const release = close ? (t.capacity - n) * t.unitFen + urgentFen : 0
+        // 整单关闭时退回空缺名额报酬；加急费在任务完成时按 50/50 单独分配。
+        const release = close ? (t.capacity - n) * t.unitFen : 0
         const publisher = await load(tx, uid)
         const people = []
         for (const m of payees) people.push(await load(tx, m.uid))
@@ -478,9 +556,8 @@ function engine(store, uid, orderKey, time = Date.now) {
         if (charge) await post(tx, publisher, { taskHold: -charge },
           '任务支出 ' + money(charge) + ' · ' + label, id, now)
         if (release) {
-          // 冻结和支出均优先用充值余额，未用部分按原资金来源释放。paid 不能超过本次释放额
-          const paid = Math.min(release, Math.max(0, (t.source ? Number(t.source.paid) || 0 : release) - n*t.unitFen))
-          await post(tx, publisher, { taskHold:-release, paid, earned:release-paid },
+          const rel = splitRelease(t, release)
+          await post(tx, publisher, { taskHold:-release, ...rel },
             '空缺名额解冻 · ' + label, id, now)
         }
         for (let i = 0; i < payees.length; ++i) {
@@ -488,7 +565,10 @@ function engine(store, uid, orderKey, time = Date.now) {
           payees[i].settledAt = now
           await post(tx, people[i], { earned: t.unitFen }, '任务收入 · ' + label, id, now)
         }
-        if (close || (t.capacity===n && t.members.every(m=>m.settled))) t.state = 'DONE'
+        if (close || (t.capacity===n && t.members.every(m=>m.settled))) {
+          await distributeUrgent(tx, t, id, now, label)
+          t.state = 'DONE'
+        }
       } else check(false, '不支持的操作')
       t.version++
       t.updated = now
@@ -567,4 +647,4 @@ function engine(store, uid, orderKey, time = Date.now) {
   }
   return { act, begin, finish, myOrder, fundLegacy: publish }
 }
-module.exports = { engine, parse, money, check, summary, validId, ACC, TASK, ORDER, LOG }
+module.exports = { engine, parse, money, check, summary, validId, feeOf, FEE_RULE, CATEGORY_NAME, PLATFORM, ACC, TASK, ORDER, LOG }

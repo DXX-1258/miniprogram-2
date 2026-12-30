@@ -44,6 +44,8 @@
       <view class="rule-item"><text class="rule-num">壹</text><text>发布任务时，报酬会先<text class="em">冻结</text>在江湖币账本中，安全保障。</text></view>
       <view class="rule-item"><text class="rule-num">贰</text><text>领取者完成任务并提交凭证，发布者确认后<text class="em">结算</text>报酬。</text></view>
       <view class="rule-item"><text class="rule-num">叁</text><text>1 江湖币 = 1 元，可充值、可提现，空缺名额自动解冻。</text></view>
+      <view class="rule-item"><text class="rule-num">肆</text><text>平台仅向发布者收取服务费（快令 20% 封顶 10 元、艺令 10% 封顶 20 元、商令阶梯封顶 30 元），<text class="em">侠客 0 抽成</text>；无人领取取消全额退还。</text></view>
+      <view class="rule-item"><text class="rule-num">伍</text><text>加急费在任务完成后 50% 均分给接单侠客、50% 归平台；无人领取取消全额退还。</text></view>
     </view>
   </view>
 

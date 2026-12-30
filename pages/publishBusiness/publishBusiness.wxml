@@ -24,7 +24,7 @@
         <input class="urgent-fee-input" type="number" value="{{urgentFee}}" placeholder="10" bindinput="onUrgentInput" bindblur="onUrgentBlur"/>
         <text class="urgent-fee-unit">江湖币</text>
       </view>
-      <view class="hint">加急任务在大厅置顶并标「急」，加急费与报酬一起冻结（1 江湖币 = 1 元）。</view>
+      <view class="hint">加急任务在大厅置顶并标「急」；加急费完成后 50% 均分给接单侠客、50% 归平台（1 江湖币 = 1 元，无人领取全退）。</view>
     </view>
 
     <view wx:if="{{taskMode==='offline'}}" class="city-row" bindtap="showLoc" hover-class="city-row-hover">
@@ -79,6 +79,13 @@
   <view class="form-item">
     <text class="label">每人报酬（江湖币） <text class="star">*</text></text>
     <input class="input" type="digit" maxlength="9" placeholder="请填写赏金金额（整数）" bindinput="onRewardInput" value="{{taskMoney}}"/>
+    <view class="fee-box" wx:if="{{feeInfo}}">
+      <view class="fee-row"><text>报酬小计</text><text>{{feeInfo.rewardText}} 江湖币</text></view>
+      <view class="fee-row" wx:if="{{feeInfo.urgentFen}}"><text>加急费 · 50% 给侠客 / 50% 归平台</text><text>{{feeInfo.urgentText}} 江湖币</text></view>
+      <view class="fee-row"><text>平台服务费 · {{feeRuleText}}</text><text>{{feeInfo.feeAmountText}} 江湖币</text></view>
+      <view class="fee-row fee-total"><text>本次实付</text><text>{{feeInfo.payText}} 江湖币</text></view>
+      <view class="fee-note">侠客 0 抽成；无人领取取消，服务费与加急费全额退回</view>
+    </view>
   </view>
 
   <view class="form-item">
