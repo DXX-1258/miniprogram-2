@@ -279,8 +279,12 @@ async function attachPeerTrust(tasks) {
   const users = await store.usersInfo(Array.from(ids))
   const trust = uid => {
     const u = users[uid] || {}
+    // 微信不给真实昵称，没填过资料的一律是「微信用户」。这里换成固定可读的「侠客·末4位」
+    const raw = String(u.name || '').trim()
+    const name = raw && raw !== '微信用户' ? raw : '侠客·' + String(uid || '').slice(-4)
     return { peerTrust: Number.isFinite(u.trustScore) ? u.trustScore : null,
-      peerVerified: verified(u.verifyStatus), peerName: u.name || '微信用户' }
+      peerCount: Number(u.trustCount) || 0,
+      peerVerified: verified(u.verifyStatus), peerName: name }
   }
   for (const t of tasks) {
     if (t.mine) (t.members || []).forEach(m => Object.assign(m, trust(m.uid)))

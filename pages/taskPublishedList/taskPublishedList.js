@@ -4,6 +4,17 @@ const tasks = require('../../services/tasks')
 const api = require('../../services/api')
 const media = require('../../services/media')
 const noProof = '任务未完成，暂时无法查看'
+
+// 信誉分是「平均星级 × 20」，这里还原成星星。缺省返回空，界面显示「暂无评价」
+function starsOf(trust) {
+  if (trust === null || trust === undefined || trust === '') return { stars: '', avgText: '' }
+  const score = Number(trust)
+  if (!Number.isFinite(score) || score <= 0) return { stars: '', avgText: '' }
+  const avg = Math.round(score / 20 * 10) / 10
+  const full = Math.max(1, Math.min(5, Math.round(score / 20)))
+  return { stars: '★★★★★'.slice(0, full) + '☆☆☆☆☆'.slice(0, 5 - full), avgText: avg.toFixed(1) }
+}
+
 Page({
   data: {
     detailId: "", proofUid: "", loaded: false, taskList: [], mock: api.mock, busy: false, reject: null, reason: ''
@@ -61,7 +72,12 @@ Page({
     return { ...task, members: members.map(m => {
       const { proof, ...info } = m
       const name = String(m.peerName || names.get(m.uid) || '').trim()
-      return { ...info, peerName: name || '接单人 ' + (task.members.indexOf(m) + 1),
+      // 微信不给真实昵称，没在个人资料里填过名字的一律显示成「侠客·末4位」
+      const display = name && name !== '微信用户' ? name : '侠客·' + String(m.uid || '').slice(-4)
+      const rating = starsOf(m.peerTrust)
+      return { ...info, peerName: display || '接单人 ' + (task.members.indexOf(m) + 1),
+        peerStars: rating.stars, peerAvgText: rating.avgText,
+        peerCount: Number(m.peerCount) || 0,
         submitted: !!proof, proof: uid ? proof : null,
         proofTime: uid && proof.now ? api.date(proof.now) : '' }
     }) }
@@ -325,8 +341,17 @@ Page({
   // 查看接单人的公开信誉档案
   goPeerProfile(e) {
     const openid = e.currentTarget.dataset.openid
-    if (!openid) return
-    wx.navigateTo({ url: '/pages/userProfile/userProfile?openid=' + encodeURIComponent(openid) })
+    if (!openid) {
+      api.toast('缺少该接单人信息，请刷新后重试')
+      return
+    }
+    wx.navigateTo({
+      url: '/pages/userProfile/userProfile?openid=' + encodeURIComponent(openid),
+      fail: err => {
+        console.error('打开名片失败', err)
+        api.toast('打开名片失败，请稍后重试')
+      }
+    })
   },
   // 和领取人聊天
   chatWithTaker(e) {
