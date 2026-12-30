@@ -91,7 +91,41 @@
 .mode-name { font-size: 28rpx; color: var(--ink); font-weight: bold; }
 .mode-desc { font-size: 22rpx; color: var(--ink-3); margin-top: 4rpx; }
 
-/* 物品规格：2×2 两列排布，选中有朱砂底 */
+/* 标题下的快捷类型小方块 */
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 14rpx;
+}
+.preset-chip {
+  padding: 10rpx 20rpx;
+  font-size: 24rpx;
+  color: var(--ink-2);
+  background: #fff;
+  border: 1rpx solid var(--line);
+  border-radius: 30rpx;
+}
+.preset-chip.active {
+  color: var(--cinnabar);
+  border-color: var(--cinnabar);
+  background: var(--cinnabar-soft);
+}
+.preset-chip-hover { opacity: 0.9; }
+
+/* 物品规格：嵌在任务描述里，2×2 两列排布，选中有朱砂底 */
+.pack-block {
+  margin-top: 18rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx dashed var(--line);
+}
+.pack-title {
+  margin-bottom: 12rpx;
+  font-size: 24rpx;
+  color: var(--ink-2);
+  font-family: var(--font-kai);
+}
+.pack-title-tip { font-size: 21rpx; color: var(--cinnabar); font-family: var(--font-body); }
 .pack-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -113,6 +147,7 @@
 .pack-name { font-size: 26rpx; color: var(--ink); font-weight: bold; font-family: var(--font-kai); }
 .pack-min { font-size: 21rpx; color: var(--cinnabar); flex-shrink: 0; }
 .pack-desc { display: block; margin-top: 4rpx; font-size: 20rpx; line-height: 1.4; color: var(--ink-3); }
+.pack-note { margin: 10rpx 2rpx 0; font-size: 22rpx; color: var(--ink-3); }
 .pack-warn {
   margin: 12rpx 2rpx 0;
   padding: 12rpx 16rpx;
