@@ -7,11 +7,12 @@ const MAX_SEATS = 100
 
 // 物品规格：涉及取送物件时用来兜住最低赏金，避免取到手才发现是大件。
 // min 单位是分；小件 1 元、中件 3 元、大件 5 元。云端 jhWallet 会再校验一次，两边必须一致。
+// desc 只放最短的判据，卡片两列排布，字多了会挤。
 const PACKS = [
-  { key: 'none', name: '不涉及物品', min: 0, minText: '不限', desc: '帮排队 / 帮打印 / 帮占座等' },
-  { key: 'small', name: '小件', min: 100, minText: '≥1元', desc: '≤30cm 且 ≤2kg' },
-  { key: 'mid', name: '中件', min: 300, minText: '≥3元', desc: '30–60cm 或 2–10kg' },
-  { key: 'large', name: '大件', min: 500, minText: '≥5元', desc: '>60cm 或 >10kg，需爬楼/两人抬' }
+  { key: 'none', name: '不涉及物品', min: 0, minText: '不限', desc: '排队 / 打印 / 占座' },
+  { key: 'small', name: '小件', min: 100, minText: '≥1元', desc: '≤30cm · ≤2kg' },
+  { key: 'mid', name: '中件', min: 300, minText: '≥3元', desc: '30–60cm · 2–10kg' },
+  { key: 'large', name: '大件', min: 500, minText: '≥5元', desc: '>60cm · 需爬楼' }
 ]
 // 命中这些词就提示可能是大件。只提示不拦发布，避免误判卡住发布
 const BIG_WORDS = ['猫砂', '狗粮', '猫粮', '一箱', '整箱', '矿泉水', '饮用水', '桶装水', '大米',
@@ -264,9 +265,7 @@ Page({
     const fee = this.data.taskUrgent ? Math.max(0, Number(this.data.urgentFen) || 0) * 100 : 0
     // 物品规格决定最低赏金，金额输入框的提示也跟着变
     const pack = PACKS.find(x => x.key === this.data.packSize) || PACKS[0]
-    const packNote = pack.min
-      ? pack.name + '：' + pack.desc + '，每人赏金最低 ' + (pack.min / 100) + ' 元'
-      : ''
+    const packNote = pack.min ? pack.name + '每人赏金最低 ' + (pack.min / 100) + ' 元' : ''
     this.setData({
       quotaText: p.text,
       countText: p.count ? p.count + ' 人' : '未设置人数',

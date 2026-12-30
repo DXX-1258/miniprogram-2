@@ -69,7 +69,7 @@
 
     <!-- 物品规格：涉及取送物件时必须选，用来卡住最低赏金，避免到手才发现是大件 -->
     <view class="form-item">
-      <text class="label">物品规格<text class="opt">（涉及取送快递/物品时选）</text></text>
+      <text class="label">物品规格<text class="opt">（取送物品时选）</text></text>
       <view class="pack-grid">
         <view wx:for="{{packs}}" wx:key="key" class="pack-btn {{packSize===item.key?'active':''}}"
           data-key="{{item.key}}" bindtap="onPackChange" hover-class="pack-btn-hover">
