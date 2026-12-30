@@ -106,6 +106,34 @@ Page({
       this.setData({ submitting: false })
     }
   },
+  // 规格不符（到手才发现是大件等）：未提交凭证前免费放弃，名额自动放开，不影响信誉
+  giveUpTask() {
+    const { task, submitting } = this.data
+    if (submitting || !task || task.legacy || task.myProofInfo) return
+    wx.showModal({
+      title: '放弃这个任务？',
+      content: '放弃后名额自动放开，赏金仍冻结在任务里，不影响你的信誉分。',
+      confirmText: '确认放弃',
+      cancelText: '再想想',
+      success: async res => {
+        if (!res.confirm) return
+        this.setData({ submitting: true })
+        wx.showLoading({ title: '处理中', mask: true })
+        try {
+          await tasks.submit('giveUp', task)
+          wx.hideLoading()
+          wx.showToast({ title: '已放弃', icon: 'success' })
+          setTimeout(() => wx.navigateBack(), 600)
+        } catch (err) {
+          wx.hideLoading()
+          api.error(err)
+          await this.onShow()
+        } finally {
+          this.setData({ submitting: false })
+        }
+      }
+    })
+  },
   // 凭证附件：视频和文档由 attach-picker 自己上传，这里只收结果
   onProofAttach(e) {
     const d = e.detail || {}

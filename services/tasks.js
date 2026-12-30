@@ -13,6 +13,13 @@ function pushNotice(event, taskId, member) {
   try { subscribe.push(event, taskId, member) } catch (e) {}
 }
 
+// 物品规格展示文案：大件标出 5 元起，避免接单人低估
+const PACK_TEXT = {
+  small: '小件 · 1元起',
+  mid: '中件 · 3元起',
+  large: '大件 · 5元起'
+}
+
 // 接口返回金额和每人的凭证。转换成原任务页使用的字段，原来的模板和按钮可继续使用。
 function display(task) {
   const { me, boys, girls, unitFen, capacity, count, settled, viewerGender } = task
@@ -57,6 +64,9 @@ function display(task) {
     // 加急：大厅里标「急」，详情页显示加急费
     taskUrgent: !!task.taskUrgent,
     urgentFenText: api.money(task.urgentFen || 0),
+    // 物品规格：大厅卡片和详情页都标出来，接单前就知道是不是大件
+    packSize: task.packSize || '',
+    packSizeText: PACK_TEXT[task.packSize] || '',
     // 任务配图，老任务没有这两个字段时统一补成空数组，页面可以直接取 .length
     taskImages: Array.isArray(task.taskImages) ? task.taskImages : [],
     addrImages: Array.isArray(task.addrImages) ? task.addrImages : [],

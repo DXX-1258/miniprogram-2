@@ -5,6 +5,19 @@ const api = require('../../services/api')
 // 人数上限。发布页、services/publish.js 和云函数 jhWallet 三处必须一致
 const MAX_SEATS = 100
 
+// 物品规格：涉及取送物件时用来兜住最低赏金，避免取到手才发现是大件。
+// min 单位是分；小件 1 元、中件 3 元、大件 5 元。云端 jhWallet 会再校验一次，两边必须一致。
+const PACKS = [
+  { key: 'none', name: '不涉及物品', min: 0, minText: '不限', desc: '帮排队 / 帮打印 / 帮占座等' },
+  { key: 'small', name: '小件', min: 100, minText: '≥1元', desc: '≤30cm 且 ≤2kg' },
+  { key: 'mid', name: '中件', min: 300, minText: '≥3元', desc: '30–60cm 或 2–10kg' },
+  { key: 'large', name: '大件', min: 500, minText: '≥5元', desc: '>60cm 或 >10kg，需爬楼/两人抬' }
+]
+// 命中这些词就提示可能是大件。只提示不拦发布，避免误判卡住发布
+const BIG_WORDS = ['猫砂', '狗粮', '猫粮', '一箱', '整箱', '矿泉水', '饮用水', '桶装水', '大米',
+  '纸巾', '被子', '被褥', '床垫', '行李箱', '收纳箱', '收纳盒', '显示器', '主机', '机箱',
+  '椅子', '桌子', '书箱', '洗衣机', '风扇', '衣架', '饮料']
+
 // 名额统一按 0 到上限的整数处理，避免手输出现小数或负数
 function seat(n) {
   const v = Number(n)
@@ -42,6 +55,12 @@ Page({
     // 描述配图 / 地点实景图，只存上传成功后的云文件编号
     taskImages: [],
     addrImages: [],
+    // 物品规格：none 不涉及 / small 小件 / mid 中件 / large 大件
+    packs: PACKS,
+    packSize: 'none',
+    packNote: '',
+    sizeWarn: '',
+    moneyPlaceholder: '请填写赏金金额（整数）',
     descUploading: false,
     addrUploading: false,
     submitting: false,
@@ -183,6 +202,36 @@ Page({
   // 键盘收起时再算一次冻结总额，避免边打字边重排
   onRewardBlur() { this.refresh() },
 
+  /* ------------------------- 物品规格 ------------------------- */
+  // 当前规格的最低价（分）。none 返回 0，表示不限制
+  packMin() {
+    const hit = PACKS.find(p => p.key === this.data.packSize)
+    return hit ? hit.min : 0
+  },
+
+  onPackChange(e) {
+    const key = e.currentTarget.dataset.key
+    if (!key || key === this.data.packSize) return
+    this.setData({ packSize: key }, () => {
+      this.refresh()
+      this.scanPackWords()
+    })
+  },
+
+  // 标题/描述里出现大件关键词时给一句提醒。键盘收起时才算，避免打字过程中页面重排
+  onPackScan() { this.scanPackWords() },
+
+  scanPackWords() {
+    if (this.data.packSize === 'large') {
+      if (this.data.sizeWarn) this.setData({ sizeWarn: '' })
+      return
+    }
+    const text = (this._f.title || '') + ' ' + (this._f.desc || '')
+    const hit = BIG_WORDS.filter(w => text.indexOf(w) >= 0)
+    const warn = hit.length ? '「' + hit[0] + '」可能是大件，建议改选大件（最低 5 元）' : ''
+    if (warn !== this.data.sizeWarn) this.setData({ sizeWarn: warn })
+  },
+
   onDateChange(e) { this.setData({ date: e.detail.value }) },
   onTimeChange(e) { this.setData({ time: e.detail.value }) },
 
@@ -213,11 +262,20 @@ Page({
     const money = api.parse(this._f.money || '')
     // 加急费和报酬一起冻结，所以总额要把加急费加进来
     const fee = this.data.taskUrgent ? Math.max(0, Number(this.data.urgentFen) || 0) * 100 : 0
+    // 物品规格决定最低赏金，金额输入框的提示也跟着变
+    const pack = PACKS.find(x => x.key === this.data.packSize) || PACKS[0]
+    const packNote = pack.min
+      ? pack.name + '：' + pack.desc + '，每人赏金最低 ' + (pack.min / 100) + ' 元'
+      : ''
     this.setData({
       quotaText: p.text,
       countText: p.count ? p.count + ' 人' : '未设置人数',
       totalText: money && p.count ? coin(money * p.count + fee) : '—',
-      feeText: fee ? ' · 含加急费 ' + (fee / 100) : ''
+      feeText: fee ? ' · 含加急费 ' + (fee / 100) : '',
+      packNote,
+      moneyPlaceholder: pack.min
+        ? '请填写赏金金额（最低 ' + (pack.min / 100) + ' 元）'
+        : '请填写赏金金额（整数）'
     })
   },
 
@@ -236,6 +294,7 @@ Page({
       taskAddr: this._f.addr || '',
       taskMoney: this._f.money || '',
       taskRemark: this._f.remark || '',
+      packSize: this.data.packSize,
       taskBoyNum: p.boys,
       taskGirlNum: p.girls,
       urgentFen: this.data.taskUrgent ? urgentFen : 0
@@ -253,6 +312,13 @@ Page({
     if (!p.count) return api.toast('请至少安排 1 个名额')
     if (form.taskType === 'multi' && p.count > MAX_SEATS) return api.toast('合计最多 ' + MAX_SEATS + ' 人')
     if (!String(form.taskMoney).trim()) return api.toast('请填写报酬')
+    // 物品规格对应的最低赏金，低于门槛直接拦住（云端还会再校验一次）
+    const moneyFen = api.parse(String(form.taskMoney).trim())
+    const packMin = this.packMin()
+    if (packMin && moneyFen < packMin) {
+      const pack = PACKS.find(x => x.key === this.data.packSize) || {}
+      return api.toast((pack.name || '该规格') + '每人赏金最低 ' + (packMin / 100) + ' 元')
+    }
 
     this._lock = true
     this.setData({ submitting: true })

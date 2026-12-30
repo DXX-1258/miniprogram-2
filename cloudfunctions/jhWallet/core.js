@@ -123,6 +123,8 @@ function publicTask(t, uid, gender = '') {
     school: t.taskMode === 'online' ? '' : (t.school || ''),
     // 加急标识和加急费；配图只在详情视图下发，列表不带
     taskUrgent: t.taskUrgent === true, urgentFen: t.urgentFen || 0,
+    // 物品规格：none/small/mid/large，旧任务没有这个字段
+    packSize: t.packSize || '',
     taskImages: Array.isArray(t.taskImages) ? t.taskImages : [],
     addrImages: Array.isArray(t.addrImages) ? t.addrImages : [],
     // 附件：视频最多 1 个、文档最多 2 个
@@ -323,6 +325,15 @@ function engine(store, uid, orderKey, time = Date.now) {
     if (school) fields.school = school
     if (title) fields.title = title
     if (single) fields.single = true
+    // 物品规格：快令涉及取送物件时选，服务端再兜一次最低赏金。
+    // 前端能被抓包绕过，所以这道校验必须在云端；和 pages/publish/publish.js 的 PACKS 保持一致。
+    const PACK_MIN = { none: 0, small: 100, mid: 300, large: 500 }
+    const packSize = category === 'fast' && Object.prototype.hasOwnProperty.call(PACK_MIN, p.packSize) ? p.packSize : ''
+    if (packSize && PACK_MIN[packSize]) {
+      check(unitFen >= PACK_MIN[packSize], '该物品规格每人赏金最低 ' + (PACK_MIN[packSize] / 100) + ' 元'
+        + '（小件 1 元 / 中件 3 元 / 大件 5 元）')
+      fields.packSize = packSize
+    }
     // 加急与配图：没填就不写字段，兼容老任务的重试比对
     if (urgent) { fields.taskUrgent = true; fields.urgentFen = urgentFen }
     const taskImages = taskImagesOf(p.taskImages, uid)
