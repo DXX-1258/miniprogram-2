@@ -188,7 +188,8 @@ function publicTask(t, uid, gender = '') {
     school: t.taskMode === 'online' ? '' : (t.school || ''),
     // 加急标识和加急费、平台服务费；配图只在详情视图下发，列表不带
     taskUrgent: t.taskUrgent === true, urgentFen: t.urgentFen || 0, feeFen: t.feeFen || 0,
-    // 物品规格：none/small/mid/large，旧任务没有这个字段
+    // 物品规格：按件数记 { small: 2, mid: 0, large: 1 }，老任务只有 packSize
+    packQty: t.packQty && typeof t.packQty === 'object' ? t.packQty : null,
     packSize: t.packSize || '',
     taskImages: Array.isArray(t.taskImages) ? t.taskImages : [],
     addrImages: Array.isArray(t.addrImages) ? t.addrImages : [],
@@ -394,12 +395,24 @@ function engine(store, uid, orderKey, time = Date.now) {
     if (single) fields.single = true
     // 物品规格：快令涉及取送物件时选，服务端再兜一次最低赏金。
     // 前端能被抓包绕过，所以这道校验必须在云端；和 pages/publish/publish.js 的 PACKS 保持一致。
+    // 一次取多件：每人最低赏金 = 各档单价 × 件数累加
     const PACK_MIN = { none: 0, small: 200, mid: 300, large: 500 }
-    const packSize = category === 'fast' && Object.prototype.hasOwnProperty.call(PACK_MIN, p.packSize) ? p.packSize : ''
-    if (packSize && PACK_MIN[packSize]) {
-      check(unitFen >= PACK_MIN[packSize], '该物品规格每人赏金最低 ' + (PACK_MIN[packSize] / 100) + ' 元'
-        + '（小件 2 元 / 中件 3 元 / 大件 5 元）')
-      fields.packSize = packSize
+    const PACK_ORDER = ['small', 'mid', 'large']
+    const packQty = {}
+    if (category === 'fast' && p.packQty && typeof p.packQty === 'object') {
+      PACK_ORDER.forEach(k => {
+        const n = Math.floor(Number(p.packQty[k]) || 0)
+        if (n > 0) packQty[k] = Math.min(99, n)
+      })
+    }
+    // 老版本只传 packSize，按 1 件算，保证新旧客户端都能发
+    if (category === 'fast' && !Object.keys(packQty).length && PACK_MIN[p.packSize]) packQty[p.packSize] = 1
+    const packMinFen = PACK_ORDER.reduce((sum, k) => sum + (packQty[k] || 0) * PACK_MIN[k], 0)
+    if (packMinFen) {
+      check(unitFen >= packMinFen, '按物品规格共 ' + PACK_ORDER.reduce((s, k) => s + (packQty[k] || 0), 0)
+        + ' 件，每人赏金最低 ' + (packMinFen / 100) + ' 元（小件 2 元 / 中件 3 元 / 大件 5 元）')
+      fields.packQty = packQty
+      fields.packSize = PACK_ORDER.filter(k => packQty[k]).pop() || ''
     }
     // 加急与配图：没填就不写字段，兼容老任务的重试比对
     if (urgent) { fields.taskUrgent = true; fields.urgentFen = urgentFen }
