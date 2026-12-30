@@ -49,17 +49,23 @@
     <view class="form-item">
       <text class="label">任务描述 <text class="star">*</text><text class="scope-tag locked">领取后可见</text></text>
       <textarea class="textarea" placeholder="请完整说明任务内容、交付时间与地点。示例：于东门驿站代取 1 件中型快递，18:00 前送达 3 栋楼下" bindinput="onDescInput" bindblur="onPackScan" cursor-spacing="120"></textarea>
-      <!-- 物品规格：点了「代取快递」这类快捷类型才出现，用来兜住最低赏金、避免到手才发现是大件 -->
+      <!-- 物品规格：一次可以取多件，按件数加减，最低赏金自动算进下方赏金框 -->
       <view class="pack-block" wx:if="{{packVisible}}">
-        <view class="pack-title">物品规格 <text class="pack-title-tip">{{packSize ? '' : '请选一档'}}</text></view>
-        <view class="pack-grid">
-          <view wx:for="{{packs}}" wx:key="key" class="pack-btn {{packSize===item.key?'active':''}}"
-            data-key="{{item.key}}" bindtap="onPackChange" hover-class="pack-btn-hover">
-            <view class="pack-head">
-              <text class="pack-name">{{item.name}}</text>
-              <text class="pack-min">{{item.minText}}</text>
+        <view class="pack-title">物品规格 <text class="pack-title-tip">按件数加，最低赏金自动算</text></view>
+        <view class="pack-rows">
+          <view wx:for="{{packRows}}" wx:key="key" class="pack-row {{item.qty>0?'active':''}}">
+            <view class="pack-info">
+              <view class="pack-head">
+                <text class="pack-name">{{item.name}}</text>
+                <text class="pack-min">{{item.minText}}</text>
+              </view>
+              <text class="pack-desc">{{item.desc}}</text>
             </view>
-            <text class="pack-desc">{{item.desc}}</text>
+            <view class="stepper">
+              <view class="step-btn {{item.qty<=0?'off':''}}" data-key="{{item.key}}" data-dir="-1" bindtap="onPackStep">−</view>
+              <text class="step-num">{{item.qty}}</text>
+              <view class="step-btn {{item.qty>=20?'off':''}}" data-key="{{item.key}}" data-dir="1" bindtap="onPackStep">＋</view>
+            </view>
           </view>
         </view>
         <view class="pack-note" wx:if="{{packNote}}">{{packNote}}</view>
@@ -136,7 +142,7 @@
 
     <view class="form-item">
       <text class="label">每人报酬（江湖币） <text class="star">*</text></text>
-      <input class="input" type="digit" maxlength="9" placeholder="{{moneyPlaceholder}}" bindinput="onRewardInput" bindblur="onRewardBlur" cursor-spacing="200"/>
+      <input class="input" type="digit" maxlength="9" value="{{moneyValue}}" placeholder="{{moneyPlaceholder}}" bindinput="onRewardInput" bindblur="onRewardBlur" cursor-spacing="200"/>
       <view class="hint">共冻结 <text class="hint-strong">{{totalText}}</text> 江湖币 · {{countText}}{{feeText}}</view>
       <view class="fee-box" wx:if="{{feeInfo}}">
         <view class="fee-row"><text>报酬小计</text><text>{{feeInfo.rewardText}} 江湖币</text></view>

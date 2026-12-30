@@ -6,25 +6,31 @@ const feeSvc = require('../../services/fee')
 // 人数上限。发布页、services/publish.js 和云函数 jhWallet 三处必须一致
 const MAX_SEATS = 100
 
-// 物品规格：涉及取送物件时用来兜住最低赏金，避免取到手才发现是大件。
+// 物品规格：一次取多件快递时按件数算，最低赏金 = 各档单价 × 件数累加。
 // min 单位是分；小件 2 元、中件 3 元、大件 5 元。云端 jhWallet 会再校验一次，两边必须一致。
-// desc 只放最短的判据，卡片两列排布，字多了会挤。
+// desc 只放最短的判据，右侧带加减号，字多了会挤。
 const PACKS = [
-  { key: 'none', name: '不涉及物品', min: 0, minText: '不限', desc: '排队 / 打印 / 占座' },
-  { key: 'small', name: '小件', min: 200, minText: '≥2元', desc: '≤30cm · ≤2kg' },
-  { key: 'mid', name: '中件', min: 300, minText: '≥3元', desc: '30–60cm · 2–10kg' },
-  { key: 'large', name: '大件', min: 500, minText: '≥5元', desc: '>60cm · 需爬楼' }
+  { key: 'small', name: '小件', min: 200, minText: '2 元/件', desc: '≤30cm · ≤2kg' },
+  { key: 'mid', name: '中件', min: 300, minText: '3 元/件', desc: '30–60cm · 2–10kg' },
+  { key: 'large', name: '大件', min: 500, minText: '5 元/件', desc: '>60cm · 需爬楼' }
 ]
+// 每一档最多记 20 件，避免手滑打出离谱数字
+const PACK_MAX_EACH = 20
+const PACK_ORDER = ['small', 'mid', 'large']
+// 规格行：把件数合进条目里，模板不用做对象下标运算
+function packRows(qty) {
+  return PACKS.map(p => Object.assign({}, p, { qty: Number(qty && qty[p.key]) || 0 }))
+}
 
 // 标题下的快捷类型：点了就切对应的表单形态
-// spec=true 取送物品，展开规格选择；false 无实物，收起规格；fill 是点完回填到标题的文案
+// spec=true 取送物品，展开物品规格；false 没有实物，不出规格块；fill 是点完回填到标题的文案
 const PRESETS = [
   { key: 'pick', name: '代取快递', spec: true, fill: '代取快递' },
   { key: 'send', name: '代送物品', spec: true, fill: '代送物品' },
   { key: 'buy', name: '代买跑腿', spec: true, fill: '代买跑腿' },
   { key: 'queue', name: '代排队', spec: false, fill: '代排队' },
   { key: 'print', name: '代打印', spec: false, fill: '代打印' },
-  { key: 'other', name: '其他', spec: null, fill: '' }
+  { key: 'other', name: '其他', spec: false, fill: '其他' }
 ]
 // 命中这些词就提示可能是大件。只提示不拦发布，避免误判卡住发布
 const BIG_WORDS = ['猫砂', '狗粮', '猫粮', '一箱', '整箱', '矿泉水', '饮用水', '桶装水', '大米',
@@ -68,16 +74,21 @@ Page({
     // 描述配图 / 地点实景图，只存上传成功后的云文件编号
     taskImages: [],
     addrImages: [],
-    // 物品规格：none 不涉及 / small 小件 / mid 中件 / large 大件
-    // packVisible 由标题下的快捷类型控制，选「代取快递」等才展开
+    // 物品规格：一次取多件时按件数记，{ small: 2, mid: 0, large: 1 }
+    // packVisible 由标题下的快捷类型控制，只有代取快递 / 代送物品 / 代买跑腿才展开
     packs: PACKS,
-    packSize: 'none',
+    packQty: { small: 0, mid: 0, large: 0 },
+    packRows: packRows({}),
     packVisible: false,
+    packTotal: 0,
+    packMinFen: 0,
     packNote: '',
     sizeWarn: '',
     presets: PRESETS,
     presetKey: '',
     titleValue: '',
+    // 赏金输入框：规格算出来的最低赏金会自动写进来，用户改过就不再覆盖
+    moneyValue: '',
     moneyPlaceholder: '请填写赏金金额（整数）',
     descUploading: false,
     addrUploading: false,
@@ -219,6 +230,8 @@ Page({
     this._f.title = e.detail.value
     // 用户自己改标题后，快捷类型的选中态就不再对应了
     if (this.data.presetKey) this.setData({ presetKey: '' })
+    // 改完的标题不再是自动填的那几个字，之后点别的方块不再覆盖它
+    if (this._autoTitle && String(this._f.title || '').trim() !== this._autoTitle) this._autoTitle = ''
   },
   onDescInput(e) { this._f.desc = e.detail.value },
   onAddrInput(e) { this._f.addr = e.detail.value },
@@ -234,23 +247,28 @@ Page({
     const preset = PRESETS.find(p => p.key === key)
     if (!preset) return
     const patch = { presetKey: key }
-    // 标题为空才回填，避免覆盖用户已经写好的内容
-    if (preset.fill && !String(this._f.title || '').trim()) {
+    // 标题只替换上一次自动填进去的那几个字：用户自己写的标题不动
+    const cur = String(this._f.title || '').trim()
+    if (preset.fill && (!cur || cur === this._autoTitle)) {
       patch.titleValue = preset.fill
       this._f.title = preset.fill
+      this._autoTitle = preset.fill
     }
-    if (preset.spec === true) {
-      // 取送物品：展开规格，且必须先选一档（默认不预设，避免默认「不涉及」误导）
+    if (preset.spec) {
       patch.packVisible = true
-      patch.packSize = this.data.packVisible ? this.data.packSize : ''
-    } else if (preset.spec === false) {
-      // 排队、打印这类没有实物：收起规格，按「不涉及物品」发布
-      patch.packVisible = false
-      patch.packSize = 'none'
     } else {
-      // 其他：展开规格让用户自己判断
-      patch.packVisible = true
-      patch.packSize = ''
+      // 代排队、代打印、其他：没有实物，不出规格块，件数清零
+      patch.packVisible = false
+      patch.packQty = { small: 0, mid: 0, large: 0 }
+      patch.packRows = packRows({})
+      patch.packTotal = 0
+      patch.packMinFen = 0
+      patch.packNote = ''
+      if (!String(this._f.money || '').trim() || String(this._f.money).trim() === this._autoMoney) {
+        this._f.money = ''
+        this._autoMoney = ''
+        patch.moneyValue = ''
+      }
     }
     this.setData(patch, () => {
       this.refresh()
@@ -258,17 +276,44 @@ Page({
     })
   },
 
-  /* ------------------------- 物品规格 ------------------------- */
-  // 当前规格的最低价（分）。未选或 none 返回 0，表示不限制
-  packMin() {
-    const hit = PACKS.find(p => p.key === this.data.packSize)
-    return hit ? hit.min : 0
+  /* ------------------------- 物品规格（按件数） ------------------------- */
+  // 加减号改件数：改完重算最低赏金，并把金额写进下面的赏金输入框
+  onPackStep(e) {
+    const { key, dir } = e.currentTarget.dataset
+    const step = Number(dir) || 0
+    if (!step || PACK_ORDER.indexOf(key) < 0) return
+    const qty = Object.assign({}, this.data.packQty)
+    const next = Math.min(PACK_MAX_EACH, Math.max(0, (Number(qty[key]) || 0) + step))
+    if (next === (Number(qty[key]) || 0)) return
+    qty[key] = next
+    this.applyPack(qty)
   },
 
-  onPackChange(e) {
-    const key = e.currentTarget.dataset.key
-    if (!key || key === this.data.packSize) return
-    this.setData({ packSize: key }, () => {
+  // 件数 → 件数合计、每人最低赏金，顺手同步赏金输入框
+  applyPack(qty) {
+    let total = 0
+    let minFen = 0
+    PACK_ORDER.forEach(k => {
+      const n = Number(qty[k]) || 0
+      const hit = PACKS.find(p => p.key === k)
+      total += n
+      minFen += n * (hit ? hit.min : 0)
+    })
+    const autoMoney = minFen ? coin(minFen) : ''
+    const patch = { packQty: qty, packRows: packRows(qty), packTotal: total, packMinFen: minFen }
+    // 金额框是空的，或者还是上次自动填的数，才跟着更新；用户自己加过价就不动
+    const cur = String(this._f.money || '').trim()
+    if (!cur || cur === this._autoMoney) {
+      this._f.money = autoMoney
+      this._autoMoney = autoMoney
+      patch.moneyValue = autoMoney
+    } else if (minFen && api.parse(cur) < minFen) {
+      // 用户自己填的金额低于新算出来的门槛时，抬到门槛，只会往上不加也不会往下砍
+      this._f.money = autoMoney
+      this._autoMoney = autoMoney
+      patch.moneyValue = autoMoney
+    }
+    this.setData(patch, () => {
       this.refresh()
       this.scanPackWords()
     })
@@ -278,13 +323,14 @@ Page({
   onPackScan() { this.scanPackWords() },
 
   scanPackWords() {
-    if (this.data.packSize === 'large') {
+    // 没有规格块，或者已经记了大件的件数，就不用再提醒
+    if (!this.data.packVisible || Number(this.data.packQty.large) > 0) {
       if (this.data.sizeWarn) this.setData({ sizeWarn: '' })
       return
     }
     const text = (this._f.title || '') + ' ' + (this._f.desc || '')
     const hit = BIG_WORDS.filter(w => text.indexOf(w) >= 0)
-    const warn = hit.length ? '「' + hit[0] + '」可能是大件，建议改选大件（最低 5 元）' : ''
+    const warn = hit.length ? '「' + hit[0] + '」可能是大件，建议在大件里加 1 件（5 元/件）' : ''
     if (warn !== this.data.sizeWarn) this.setData({ sizeWarn: warn })
   },
 
@@ -319,9 +365,12 @@ Page({
     const urgentFen = this.data.taskUrgent ? Math.max(0, Number(this.data.urgentFen) || 0) * 100 : 0
     const rewardFen = money * p.count
     const info = rewardFen > 0 ? feeSvc.summary('fast', rewardFen, urgentFen) : null
-    // 物品规格决定最低赏金，金额输入框的提示也跟着变
-    const pack = PACKS.find(x => x.key === this.data.packSize) || { min: 0, name: '' }
-    const packNote = pack.min ? pack.name + '每人赏金最低 ' + (pack.min / 100) + ' 元' : ''
+    // 物品规格按件数算最低赏金，金额输入框的提示也跟着变
+    const packMinFen = Number(this.data.packMinFen) || 0
+    const packNote = !this.data.packVisible ? ''
+      : packMinFen
+        ? '共 ' + this.data.packTotal + ' 件 · 每人最低赏金 ' + (packMinFen / 100) + ' 元（已自动填入下方）'
+        : '按件数加一加，最低赏金会自动算出来'
     this.setData({
       quotaText: p.text,
       countText: p.count ? p.count + ' 人' : '未设置人数',
@@ -329,8 +378,8 @@ Page({
       feeText: info ? ' · 含加急费 ' + info.urgentText + '、服务费 ' + info.feeAmountText : '',
       feeInfo: info,
       packNote,
-      moneyPlaceholder: pack.min
-        ? '请填写赏金金额（最低 ' + (pack.min / 100) + ' 元）'
+      moneyPlaceholder: packMinFen
+        ? '每人最低 ' + (packMinFen / 100) + ' 元，可再往上加'
         : '请填写赏金金额（整数）'
     })
   },
@@ -350,7 +399,8 @@ Page({
       taskAddr: this._f.addr || '',
       taskMoney: this._f.money || '',
       taskRemark: this._f.remark || '',
-      packSize: this.data.packSize,
+      packSize: PACK_ORDER.filter(k => Number(this.data.packQty[k]) > 0).pop() || '',
+      packQty: Object.assign({}, this.data.packQty),
       taskBoyNum: p.boys,
       taskGirlNum: p.girls,
       urgentFen: this.data.taskUrgent ? urgentFen : 0
@@ -368,14 +418,13 @@ Page({
     if (!p.count) return api.toast('请至少安排 1 个名额')
     if (form.taskType === 'multi' && p.count > MAX_SEATS) return api.toast('合计最多 ' + MAX_SEATS + ' 人')
     if (!String(form.taskMoney).trim()) return api.toast('请填写报酬')
-    // 选了取送类任务就必须挑一档规格，否则没法判断最低价
-    if (this.data.packVisible && !this.data.packSize) return api.toast('请选择物品规格')
+    // 取送类任务必须至少加 1 件，否则算不出最低赏金
+    if (this.data.packVisible && !Number(this.data.packTotal)) return api.toast('请在物品规格里至少加 1 件')
     // 物品规格对应的最低赏金，低于门槛直接拦住（云端还会再校验一次）
     const moneyFen = api.parse(String(form.taskMoney).trim())
-    const packMin = this.packMin()
+    const packMin = Number(this.data.packMinFen) || 0
     if (packMin && moneyFen < packMin) {
-      const pack = PACKS.find(x => x.key === this.data.packSize) || {}
-      return api.toast((pack.name || '该规格') + '每人赏金最低 ' + (packMin / 100) + ' 元')
+      return api.toast('按规格共 ' + this.data.packTotal + ' 件，每人赏金最低 ' + (packMin / 100) + ' 元')
     }
 
     this._lock = true

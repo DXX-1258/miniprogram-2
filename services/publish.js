@@ -67,8 +67,9 @@ module.exports = async function publish(category, data) {
     desc: data.taskDesc, addr: data.taskAddr,
     remark: data.taskRemark, date: data.date, time: data.time
   }
-  // 物品规格只在快令带，用来在云端兜住最低赏金（小 1 / 中 3 / 大 5 元）
+  // 物品规格只在快令带，用来在云端兜住最低赏金（小 2 / 中 3 / 大 5 元，按件累加）
   if (category === 'fast' && data.packSize) draft.packSize = data.packSize
+  if (category === 'fast' && data.packQty && typeof data.packQty === 'object') draft.packQty = data.packQty
   const placeText = [city, school].filter(Boolean).join(' · ')
   const scopeText = taskMode === 'online' ? '线上任务 · 全国侠客可见' : '线下任务 · ' + placeText + ' 附近可见'
   const peopleText = single

@@ -13,11 +13,19 @@ function pushNotice(event, taskId, member) {
   try { subscribe.push(event, taskId, member) } catch (e) {}
 }
 
-// 物品规格展示文案：大件标出 5 元起，避免接单人低估
+// 物品规格展示文案：按件数拼出来，老任务只有一档就退回单档文案
 const PACK_TEXT = {
-  small: '小件 · 1元起',
+  small: '小件 · 2元起',
   mid: '中件 · 3元起',
   large: '大件 · 5元起'
+}
+const PACK_ORDER = ['small', 'mid', 'large']
+const PACK_NAME = { small: '小件', mid: '中件', large: '大件' }
+function packText(task) {
+  const q = task.packQty && typeof task.packQty === 'object' ? task.packQty : null
+  if (!q) return PACK_TEXT[task.packSize] || ''
+  const parts = PACK_ORDER.filter(k => Number(q[k]) > 0).map(k => PACK_NAME[k] + ' ' + Number(q[k]) + ' 件')
+  return parts.join(' · ')
 }
 
 // 接口返回金额和每人的凭证。转换成原任务页使用的字段，原来的模板和按钮可继续使用。
@@ -66,7 +74,7 @@ function display(task) {
     urgentFenText: api.money(task.urgentFen || 0),
     // 物品规格：大厅卡片和详情页都标出来，接单前就知道是不是大件
     packSize: task.packSize || '',
-    packSizeText: PACK_TEXT[task.packSize] || '',
+    packSizeText: packText(task),
     // 任务配图，老任务没有这两个字段时统一补成空数组，页面可以直接取 .length
     taskImages: Array.isArray(task.taskImages) ? task.taskImages : [],
     addrImages: Array.isArray(task.addrImages) ? task.addrImages : [],
